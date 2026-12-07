@@ -251,6 +251,11 @@ def test_todo_snooze():
         assert cn.execute("SELECT COUNT(*) n FROM snooze").fetchone()["n"] == 2
 
 
+def test_snooze_non_string_fields_ok():
+    r = c.post("/api/todo/snooze", headers=AUTH, json={"key": "x|y", "title": 123, "chat": {"a": 1}, "due": [1], "hours": 1})
+    assert r.status_code == 200 and r.json()["ok"]
+
+
 def test_snooze_tomorrow_after_midnight_and_late_warning():
     from datetime import datetime, timedelta
     tz = app_mod.TZ
