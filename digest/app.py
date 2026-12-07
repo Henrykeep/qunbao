@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.775"
+VERSION="0.39.776"
 
 
 
@@ -456,7 +456,7 @@ async def push_msg(mid: int, *a, **k):
     return ok
 
 
-async def push_new_todos(todos, s=None) -> bool:
+async def push_new_todos(todos, s=None, _retry: bool = False) -> bool:
     """自动整理出新待办：每件事只推一次；它来自的那条消息已经即时推过（@我）就不再推。
     一件：标题 = 群名，正文 = 事项一句话，点开定位到这件待办；多件合并成一条。"""
     s = s or settings()
@@ -472,7 +472,12 @@ async def push_new_todos(todos, s=None) -> bool:
     if not fresh:
         return False
     title, body, url, lvl = todo_push_card(fresh)
-    return await push(title, body, force=True, level=lvl, url=url, tag=f"todo-{fresh[0]['id']}")
+    ok = await push(title, body, force=True, level=lvl, url=url, tag=f"todo-{fresh[0]['id']}")
+    if not ok and not _retry and has_push(s) and not in_quiet(s):  # 没送达（网络抖动）：撤销已推标记，60 秒后补一次，别让新待办悄悄丢掉
+        with db() as c:
+            c.executemany("DELETE FROM pushed WHERE k=?", [(f"item:{t['id']}",) for t in fresh])
+        asyncio.get_running_loop().call_later(60, lambda: asyncio.ensure_future(push_new_todos(fresh, s, _retry=True)))
+    return ok
 
 
 def hit_reason(chat, sender, text, at_me, s, source="QQ"):
