@@ -3944,3 +3944,11 @@ def test_sort_key_overdue_before_at_me():
     pin = dict(base, at_me=False, due="2099-01-01 08:00", pinned=True)
     k = A._sort_key({})
     assert [t is x for t, x in zip(sorted([fut, late, pin], key=k), [pin, late, fut])] == [True] * 3
+
+
+def test_sort_key_done_last():
+    import app as A
+    base = {"pinned": False, "source": "QQ", "chat": "g", "first_ts": 1, "at_me": False}
+    done = dict(base, pinned=True, due="2000-01-01 08:00", done=True)
+    op = dict(base, due="2099-01-01 08:00")
+    assert sorted([done, op], key=A._sort_key({})) == [op, done]
