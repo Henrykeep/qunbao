@@ -4307,3 +4307,15 @@ def test_snooze_msg_and_due_tail():
     assert late and "已过截止" in m
     assert due_tail("", None, now) == "" and due_tail("周五", now + timedelta(hours=1), now) == " · 截止 周五"
     assert due_tail("周五", now - timedelta(hours=1), now) == " · 已过截止 周五"
+
+
+def test_post_bodies_with_wrong_shapes_are_400_not_500():
+    c = TestClient(app_mod.app)
+    ok = {"chats": "乱写", "mode": "focus"}
+    assert c.post("/api/chat_mode", headers=AUTH, json=ok).status_code == 400
+    assert c.post("/api/chat_mode", headers=AUTH, json={"chats": [1, "x", {"chat": "群Z"}], "mode": "focus"}).status_code == 200
+    assert c.post("/api/chat_pin", headers=AUTH, json={"chat": {"a": 1}, "pin": True}).status_code == 400
+    assert c.post("/api/push/sub", headers=AUTH, json={"sub": "x", "keys": 5}).status_code == 400
+    assert c.post("/api/push/sub", headers=AUTH, json={"endpoint": "https://e/x", "keys": [1]}).status_code == 400
+    r = c.post("/api/ask", headers=AUTH, json={"q": "   ", "history": "乱写"})
+    assert r.status_code == 200 and r.json()["a"] == ""
