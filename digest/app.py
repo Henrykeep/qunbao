@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.786"
+VERSION="0.39.787"
 
 
 
@@ -2001,6 +2001,9 @@ def migrate_items():
     return n
 
 
+LOOP_RESTARTS: dict[str, int] = {}  # 守护循环重启次数，healthz 暴露：非零说明后台循环出过错，去看日志
+
+
 async def supervise(name: str, make, retry: float = 5.0, cap: float = 120.0):
     """常驻循环的守护：循环体意外抛错（数据库瞬时锁、坏数据）时记日志并重启，而不是悄悄死掉让整理/提醒永远停摆。
     连续失败时间隔翻倍直到 cap（稳定运行超过 cap 后重置），避免坏数据让它每 5 秒刷一条堆栈。"""
@@ -2015,6 +2018,7 @@ async def supervise(name: str, make, retry: float = 5.0, cap: float = 120.0):
         except Exception:
             if _clock() - t0 > cap:  # 跑了很久才出错是偶发，不该继承之前攒下的退避
                 wait = retry
+            LOOP_RESTARTS[name] = LOOP_RESTARTS.get(name, 0) + 1
             _log.exception("%s循环异常退出，%ss 后重启", name, wait)
             await asyncio.sleep(wait)
             wait = min(wait * 2, cap)
@@ -2408,7 +2412,7 @@ def state(id: int | None = None, hours: int | None = None):
                    "qq": {"online": qq_on, "seen": hb_ts or last_qq, "last": last_qq},
                    "wx": {"online": wx_on, "seen": wx_ts, "last": last_wx, "ready": bool(INGEST_TOKEN)},
                    "llm": bool(LLM_KEY), "llm_err": llm_err_shown(),
-                   "llm_err_ts": LLM_STATE["ts"], "version": VERSION, "backup_age_h": backup_age_h(), "disk_free_mb": disk_free_mb(), "loop_lag_s": _watchdog.lag_s()},
+                   "llm_err_ts": LLM_STATE["ts"], "version": VERSION, "backup_age_h": backup_age_h(), "disk_free_mb": disk_free_mb(), "loop_lag_s": _watchdog.lag_s(), "loop_restarts": dict(LOOP_RESTARTS)},
     }
 
 
@@ -2982,7 +2986,7 @@ def healthz():
     except Exception as e:
         _log.error("healthz 数据库不可用: %s", e)
         return JSONResponse({"ok": False, "version": VERSION}, status_code=503)
-    return {"ok": True, "version": VERSION, "backup_age_h": backup_age_h(), "disk_free_mb": disk_free_mb(), "loop_lag_s": _watchdog.lag_s()}
+    return {"ok": True, "version": VERSION, "backup_age_h": backup_age_h(), "disk_free_mb": disk_free_mb(), "loop_lag_s": _watchdog.lag_s(), "loop_restarts": dict(LOOP_RESTARTS)}
 
 
 migrate_items()
