@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.827"
+VERSION="0.39.828"
 
 
 
@@ -2685,7 +2685,7 @@ def suggest_quiet(s=None, days: int = 3):
                          "HAVING COUNT(*)>=15 AND SUM(at_me)=0", (since,)).fetchall()
         cand = [k for k in cand if chat_mode(k["source"], k["chat"], s) in ("normal", "focus") and not k["chat"].startswith("私聊")]
         rows = [r for k in cand for r in c.execute(
-            "SELECT * FROM msgs WHERE ts>=? AND source=? AND chat=?", (since, k["source"], k["chat"]))]
+            "SELECT id, source, chat, sender, text, at_me FROM msgs WHERE ts>=? AND source=? AND chat=?", (since, k["source"], k["chat"]))]
         has_items = {(r["source"], r["chat"]) for r in c.execute("SELECT DISTINCT source, chat FROM items")}
     by = {}
     for r in rows:
