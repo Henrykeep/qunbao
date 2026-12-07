@@ -4117,3 +4117,14 @@ def test_supervise_counts_restarts_in_healthz(monkeypatch):
     app_mod.LOOP_RESTARTS.clear()
     asyncio.run(app_mod.supervise("测试循环", flaky))
     assert c.get("/healthz").json()["loop_restarts"] == {"测试循环": 1}
+
+
+def test_todo_snooze_exposed_on_card(monkeypatch):
+    import app as A
+    body = {"todos": [{"title": "交材料", "chat": "群A"}]}
+    k = A.todo_key(body["todos"][0])
+    import time
+    with A.db() as c:
+        c.execute("INSERT OR REPLACE INTO snooze(k,title,until,chat,due) VALUES(?,?,?,?,?)", (k, "交材料", int(time.time()) + 3600, "群A", ""))
+    out = A.annotate_todos(body)
+    assert out["todos"][0]["snz"] > time.time()
