@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.810"
+VERSION="0.39.811"
 
 
 
@@ -1042,15 +1042,10 @@ async def todo_snooze(req: Request):
     with db() as c:
         c.execute("INSERT OR REPLACE INTO snooze(k,title,until,chat,due) VALUES(?,?,?,?,?)",
                   (key, _s(d.get("title")) or t0, until, _s(d.get("chat")) or ch0, due_txt))
-    when = ("今天" if at.date() == now.date() else "明天") + f" {at:%H:%M}" if h == "tomorrow" else f"{at:%H:%M}"
-    mins = max(1, round((at - now).total_seconds() / 60))  # 不足 1 小时按分钟说，别写成「0 小时后」
-    span = f"{mins} 分钟" if mins < 60 else f"{round(mins / 60)} 小时"
-    msg = f"{when} 提醒你" if h == "tomorrow" else f"{span}后（{when}）提醒你"
     due = parse_due(due_txt, now) if due_txt else None
-    if due and due <= at:  # 提醒晚于截止：提醒就没意义了，说清楚
-        msg = f"提醒设在 {when}，但那时已过截止（{due_txt}）"
+    msg, late = snooze_msg(h, now, at, due_txt, due)
     warn = "" if has_push() else "还没开启通知（设置 → 通知），到点发不出提醒"
-    return {"ok": True, "until": until, "warn": warn, "msg": msg, "late": bool(due and due <= at)}
+    return {"ok": True, "until": until, "warn": warn, "msg": msg, "late": late}
 
 
 # ================= 整理引擎（0.30.0）：按群增量 + 事项稳定 ID + 噪音预过滤 =================
@@ -1074,7 +1069,7 @@ ITEM_FIELDS = ("detail", "due", "urgency", "quote")
 # 线报/返利/砍一刀/代取：不送模型、不推送、不进链接（@我 的除外）
 # 0.34：只有「高置信度广告」才不送模型：至少两类强特征同时命中（其中一类是促销/拼团/代取兼职），且不带任何通知类字眼。
 # 拿不准一律送模型（例：「缴费链接今晚截止 https://… ¥50」只命中 链接+金额，照样送）
-from timing import snooze_until, digest_hours, weekly_title  # noqa: E402,F401 (0.34.35 拆出)
+from timing import snooze_until, snooze_msg, due_tail, digest_hours, weekly_title  # noqa: E402,F401 (0.34.35 拆出)
 from atme import at_me_view  # noqa: E402 (0.34.50 拆出)
 from textclean import _jparse, _int, AD_CATS, AD_VETO, DATE_IN_TITLE, URL_ONLY_RE, is_ad_sure, tidy_title, same_text  # noqa: E402,F401 (0.34.35 拆出)
 
@@ -1943,8 +1938,8 @@ async def check_snoozed():
             t = {"title": r["title"] or t0, "chat": r["chat"] or ch0, "due": r["due"] or ""}
             if find_match(t, done):
                 continue
-        dd = parse_due(t["due"], _nowdt()) if t.get("due") else None  # 响铃时已过截止就直说，别让人以为还来得及
-        tail = f" · 已过截止 {t['due']}" if dd and dd <= _nowdt() else (f" · 截止 {t['due']}" if t.get("due") else "")
+        nd = _nowdt()
+        tail = due_tail(t.get("due") or "", parse_due(t["due"], nd) if t.get("due") else None, nd)
         ok = await push("提醒：" + t["title"], t["chat"] + tail, force=True, level="timeSensitive", url=f"/#todo/{t['id']}" if t.get("id") else "",
                         _retrying=True)
         if not ok and not in_quiet(settings()) and now - (r["until"] or 0) < RETRY_WINDOW:  # 网络抖动没送达：留着，下一轮再试，别让用户亲手定的提醒悄悄丢掉
