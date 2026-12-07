@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.770"
+VERSION="0.39.771"
 
 
 
@@ -475,14 +475,14 @@ async def push_new_todos(todos, s=None) -> bool:
     tag = lambda t: "【@我】" if t.get("at_me") else "【紧急】" if t.get("urgency") == "high" else ""  # 锁屏上一眼分出要紧的
     one = lambda t: tag(t) + t.get("title", "") + (f"（{t['due']}）" if t.get("due") else "")
     chats = {(t.get("source") or "QQ", t.get("chat") or "") for t in fresh}
+    hot_n = sum(1 for t in fresh if is_hot(t))  # 合并推送都带上要紧件数，不点开也知道急不急
     more = f" 等 {len(fresh)} 件" if len(fresh) > 3 else ""  # 超过三件时说清还有几件，不让人以为只有三件
     if len(fresh) == 1:
         t = fresh[0]
         title, body, url = (t.get("chat") or "新待办"), "新待办：" + one(t), f"/#todo/{t['id']}"
     elif len(chats) == 1:
-        title, body, url = (fresh[0].get("chat") or "新待办"), f"{len(fresh)} 件新待办：" + "；".join(one(t) for t in fresh[:3]) + more, "/"
+        title, body, url = (fresh[0].get("chat") or "新待办"), f"{len(fresh)} 件新待办" + (f"（{hot_n} 件要紧）" if hot_n else "") + "：" + "；".join(one(t) for t in fresh[:3]) + more, "/"
     else:
-        hot_n = sum(1 for t in fresh if is_hot(t))  # 跨群合并时标题就带上要紧件数，不点开也知道急不急
         title, body, url = f"{len(fresh)} 件新待办 · {len(chats)} 个群" + (f" · {hot_n} 件要紧" if hot_n else ""), "；".join(f"{one(t)} · {t.get('chat', '')}" for t in fresh[:3]) + more, "/"
     lvl = "timeSensitive" if any(is_hot(t) for t in fresh) else "active"
     return await push(title, body, force=True, level=lvl, url=url, tag=f"todo-{fresh[0]['id']}")
