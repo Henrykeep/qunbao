@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.829"
+VERSION="0.39.830"
 
 
 
@@ -2631,7 +2631,7 @@ def messages(chat: str = "", q: str = "", before: int = 0, limit: int = 60, sour
         older = messages(chat=chat, source=source, before=around + 1, limit=clamp(limit, 2, 100) // 2 + 1)
         newer = messages(chat=chat, source=source, after=around, limit=clamp(limit, 2, 100) // 2)
         return sorted(older + newer, key=lambda m: (m["ts"], m["id"]))
-    sql, args = "SELECT * FROM msgs WHERE 1=1", []
+    sql, args = "SELECT id, ts, chat, sender, text, source, at_me, img FROM msgs WHERE 1=1", []
     if chat:
         sql += " AND chat=?"; args.append(chat)
     if source:
