@@ -4049,3 +4049,21 @@ def test_push_new_todos_retry_skips_done_items(monkeypatch):
     ts = [{"id": 990041, "chat": "甲群", "title": "开会"}, {"id": 990042, "chat": "甲群", "title": "交表"}]
     asyncio.run(A.push_new_todos(ts, _retry=True))
     assert len(sent) == 1 and "交表" in " ".join(sent) and "开会" not in " ".join(sent)
+
+
+def test_push_new_todos_urgent_failure_leaves_retry_to_push(monkeypatch):
+    import asyncio
+    import app as A
+    async def fake_push(*a, **k):
+        return False
+    monkeypatch.setattr(A, "push", fake_push)
+    monkeypatch.setattr(A, "todo_push_card", lambda f: ("t", "b", "/#todo/1", "timeSensitive"))
+    monkeypatch.setattr(A, "has_push", lambda s: True)
+    monkeypatch.setattr(A, "in_quiet", lambda s: False)
+    async def run():
+        loop = asyncio.get_running_loop()
+        later = []
+        monkeypatch.setattr(loop, "call_later", lambda d, f: later.append(d))
+        await A.push_new_todos([{"id": 990032, "chat": "甲群", "title": "今晚交表"}])
+        return later
+    assert asyncio.run(run()) == []
