@@ -221,6 +221,7 @@ mark{background:color-mix(in srgb,var(--amber) 30%,transparent);color:inherit;bo
 .todo.open .acts2{display:grid}
 .acts2 .btn{padding:0 var(--s2)}
 .todo:has(.chip.late) .acts2 .cal{display:none}  /* 逾期（含停在页面上跨过截止点）不再给「加到日历」，只由红标 .late 一处决定 */
+.acts2 .snz:last-child,.todo:has(.chip.late) .acts2 .snz{grid-column:1/-1}  /* 没有日历键时三键不留空位：「稍后提醒」占满整行 */
 .todo.pinned:not(.done) .acts2 .pinb{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .todos.fold .todo.done{display:none}
 .todo.done{background:transparent;box-shadow:none;opacity:.55}
