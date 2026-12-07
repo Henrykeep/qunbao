@@ -4032,3 +4032,20 @@ def test_push_new_todos_failed_push_unmarks_and_schedules_retry(monkeypatch):
     ok, later = asyncio.run(run())
     assert not ok and later == [60]
     assert not A.was_pushed(["item:990031"])
+
+
+def test_push_new_todos_retry_skips_done_items(monkeypatch):
+    import asyncio
+    import app as A
+    sent = []
+    async def fake_push(title, body, *a, **k):
+        sent.append(title + body)
+        return True
+    monkeypatch.setattr(A, "push", fake_push)
+    with A.db() as c:
+        c.execute("DELETE FROM items WHERE id IN (990041,990042)")
+        c.execute("INSERT INTO items(id,source,chat,kind,title,status,first_ts,updated_ts) VALUES(990041,'QQ','甲群','todo','开会','done',1,1)")
+        c.execute("INSERT INTO items(id,source,chat,kind,title,status,first_ts,updated_ts) VALUES(990042,'QQ','甲群','todo','交表','open',1,1)")
+    ts = [{"id": 990041, "chat": "甲群", "title": "开会"}, {"id": 990042, "chat": "甲群", "title": "交表"}]
+    asyncio.run(A.push_new_todos(ts, _retry=True))
+    assert len(sent) == 1 and "交表" in " ".join(sent) and "开会" not in " ".join(sent)
