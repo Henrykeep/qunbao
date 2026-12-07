@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.828"
+VERSION="0.39.829"
 
 
 
@@ -1288,7 +1288,7 @@ def rule_backfill(hours: int = 6, now=None) -> int:
     s = settings()
     by = {}
     with db() as c:  # 逐行扫描、只留命中的，不把时间窗内所有消息一次读进内存
-        for r in c.execute("SELECT * FROM msgs WHERE ts>=? ORDER BY id", (now - hours * 3600,)):
+        for r in c.execute("SELECT id, ts, source, chat, sender, text, at_me FROM msgs WHERE ts>=? ORDER BY id", (now - hours * 3600,)):
             if EVENT_RE.search(r["text"] or "") or "@全体" in (r["text"] or ""):
                 by.setdefault((r["source"], r["chat"]), []).append(r)
     n = 0
