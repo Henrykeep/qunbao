@@ -4136,3 +4136,18 @@ def test_todo_snooze_cancel():
     assert r["ok"] and r["until"] == 0
     with app_mod.db() as cn:
         assert cn.execute("SELECT COUNT(*) n FROM snooze WHERE k=?", ("取消我|群",)).fetchone()["n"] == 0
+
+
+def test_snooze_push_body_has_due(monkeypatch):
+    import asyncio
+    sent = []
+    async def fake(title, body, *a, **k):
+        sent.append((title, body))
+        return True
+    monkeypatch.setattr(app_mod, "push", fake)
+    with app_mod.db() as cn:
+        cn.execute("DELETE FROM snooze")
+        cn.execute("INSERT OR REPLACE INTO snooze(k,title,until,chat,due) VALUES(?,?,?,?,?)",
+                   ("催稿|某群", "催稿", 1, "某群", "周五 18:00"))
+    asyncio.run(app_mod.check_snoozed())
+    assert sent and sent[-1][1] == "某群 · 截止 周五 18:00"
