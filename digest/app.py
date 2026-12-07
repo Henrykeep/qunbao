@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.798"
+VERSION="0.39.799"
 
 
 
@@ -1921,13 +1921,13 @@ async def check_snoozed():
         if it is not None:  # 挂在事项 id 上：完成了 / 已关闭就不提醒
             if it["status"] != "open":
                 continue
-            t = {"title": it["title"], "chat": it["chat"], "id": it["id"]}
+            t = {"title": it["title"], "chat": it["chat"], "id": it["id"], "due": it["due"] or ""}
         else:
             t0, ch0 = split_key(r["k"])
             t = {"title": r["title"] or t0, "chat": r["chat"] or ch0, "due": r["due"] or ""}
             if find_match(t, done):
                 continue
-        await push("提醒：" + t["title"], t["chat"], force=True, level="timeSensitive", url=f"/#todo/{t['id']}" if t.get("id") else "")
+        await push("提醒：" + t["title"], t["chat"] + (f" · 截止 {t['due']}" if t.get("due") else ""), force=True, level="timeSensitive", url=f"/#todo/{t['id']}" if t.get("id") else "")
         sent += 1
     return sent
 
