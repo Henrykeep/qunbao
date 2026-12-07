@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.781"
+VERSION="0.39.782"
 
 
 
@@ -1604,6 +1604,13 @@ AUTO_FAIL_SHOW = 300          # 连续失败 5 分钟才在页面提示
 HEAD_GAP = 600                # 头条最多 10 分钟用模型重写一次；其间出现新的要紧事项用规则拼
 AUTO = {"running": {}, "last_run": {}, "last_end": {}, "fail": {}, "fatal": None, "ok_ts": 0.0, "done_ts": 0}
 AUTO_TASKS: set = set()
+
+
+def spawn(coro) -> None:
+    """起一个自动整理后台任务：留强引用（事件循环只弱引用，会被回收），结束自动移除。"""
+    t = asyncio.create_task(coro)
+    AUTO_TASKS.add(t)
+    t.add_done_callback(AUTO_TASKS.discard)
 AUTO_LOG: collections.deque = collections.deque(maxlen=500)   # 每次自动整理：群、原因、条数、送模型条数、调用次数、耗时、最久等待
 _BUMP = [0]
 
@@ -1786,9 +1793,7 @@ async def refresh_live(s: dict | None = None, stats: dict | None = None, now: fl
     if newtodo and s.get("push_digest"):  # 免打扰时 push 会攒着，到点合并成一条
         await push_new_todos(newtodo, s)
     if want_model and bg_head:  # 自动整理：模型头条放后台，不占这个群的「正在整理」时间
-        t = asyncio.create_task(_model_head(body, s, stats))
-        AUTO_TASKS.add(t)
-        t.add_done_callback(AUTO_TASKS.discard)
+        spawn(_model_head(body, s, stats))
     elif want_model:
         await _model_head(body, s, stats)
     return body
@@ -1822,9 +1827,7 @@ async def auto_tick(s: dict | None = None, now: float | None = None) -> float | 
     room = AUTO_PARALLEL - len(AUTO["running"])
     for k, rs, why in ready[:max(0, room)]:
         AUTO["running"][k] = now or _clock()  # 先占位，避免下一轮重复启动
-        t = asyncio.create_task(auto_run_chat(k, rs, s, now, why))
-        AUTO_TASKS.add(t)
-        t.add_done_callback(AUTO_TASKS.discard)
+        spawn(auto_run_chat(k, rs, s, now, why))
     if len(ready) > room:
         nxt = _clock() + 1
     return nxt
