@@ -17,6 +17,25 @@ def snooze_until(h, now: datetime) -> datetime:
 
 
 
+def snooze_msg(h, now: datetime, at: datetime, due_txt: str = "", due=None) -> tuple:
+    """设好稍后提醒后给用户的一句话与是否晚于截止：(文案, late)。文案只在这里定。"""
+    when = (("今天" if at.date() == now.date() else "明天") + f" {at:%H:%M}") if h == "tomorrow" else f"{at:%H:%M}"
+    if due and due <= at:  # 提醒晚于截止：提醒就没意义了，说清楚
+        return f"提醒设在 {when}，但那时已过截止（{due_txt}）", True
+    if h == "tomorrow":
+        return f"{when} 提醒你", False
+    mins = max(1, round((at - now).total_seconds() / 60))  # 不足 1 小时按分钟说，别写成「0 小时后」
+    span = f"{mins} 分钟" if mins < 60 else f"{round(mins / 60)} 小时"
+    return f"{span}后（{when}）提醒你", False
+
+
+def due_tail(due_txt: str, due, now: datetime) -> str:
+    """推送正文里的截止尾巴：响铃时已过截止就直说，别让人以为还来得及。"""
+    if not due_txt:
+        return ""
+    return f" · 已过截止 {due_txt}" if due and due <= now else f" · 截止 {due_txt}"
+
+
 def digest_hours(s: dict) -> set:
     hs = {int(s.get("digest_hour", 21))}
     h2 = int(s.get("digest_hour2", -1))
