@@ -11,6 +11,8 @@ def snooze_until(h, now: datetime) -> datetime:
         hrs = float(h or 1)
     except (TypeError, ValueError):
         hrs = 1.0
+    if hrs != hrs:  # "nan" 能被 float() 吃下，却会让 timedelta 抛错 → 当成默认 1 小时
+        hrs = 1.0
     return now + timedelta(hours=min(max(hrs, 0.1), 168))  # 负数/乱填不会设到过去，最长一周
 
 
