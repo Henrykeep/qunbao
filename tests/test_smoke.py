@@ -456,7 +456,7 @@ def test_incremental_per_chat_and_done_stays():
         assert fake.calls == [] and d4.get("unchanged")
         # 截止提醒挂在事项 id 上：已完成的不提醒
         sent = []
-        async def fp(title, body, key="", force=False, test=False):
+        async def fp(title, body, key="", force=False, test=False, **k):
             sent.append(title); return True
         op = app_mod.push; app_mod.push = fp
         app_mod.save_settings({"bark_url": "http://x", "remind_hours": 24 * 400})
@@ -4237,3 +4237,34 @@ def test_snooze_nan_and_short_span():
     r = c.post("/api/todo/snooze", headers=AUTH, json={"key": "短|群", "hours": 0.25}).json()
     assert "分钟后" in r["msg"] and "0 小时" not in r["msg"]
     assert c.post("/api/todo/snooze", headers=AUTH, json={"key": "nan|群", "hours": "nan"}).status_code == 200
+
+
+def test_reminder_retries_when_push_not_delivered(monkeypatch):
+    """截止提醒没送达（网络抖动）不记「已提醒」，下一轮再试；送达后才只提醒一次。"""
+    import asyncio
+    from datetime import timedelta
+    ok = {"v": False}
+    sent = []
+
+    async def fake(title, body, key="", force=False, **k):
+        sent.append(title)
+        return ok["v"]
+    monkeypatch.setattr(app_mod, "push", fake)
+    due = app_mod.datetime.now(app_mod.TZ) + timedelta(hours=1)
+    app_mod.save_settings({"bark_url": "http://x", "remind_hours": 3, "quiet_start": -1})
+    try:
+        with app_mod.db() as c:
+            c.execute("DELETE FROM items")
+            c.execute("DELETE FROM digests")
+            c.execute("DELETE FROM snooze")
+            c.execute("INSERT INTO items(kind,title,chat,source,status,due,reminded) VALUES('todo','补发测试','群','QQ','open',?,0)",
+                      (due.strftime("%m月%d日 %H:%M"),))
+        assert asyncio.run(app_mod.check_reminders()) == 0
+        ok["v"] = True
+        assert asyncio.run(app_mod.check_reminders()) == 1
+        assert asyncio.run(app_mod.check_reminders()) == 0
+        assert len(sent) == 2
+    finally:
+        with app_mod.db() as c:
+            c.execute("DELETE FROM items WHERE title='补发测试'")
+        app_mod.save_settings({"bark_url": "", "remind_hours": 3, "quiet_start": -1})
