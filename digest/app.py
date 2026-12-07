@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.799"
+VERSION="0.39.800"
 
 
 
@@ -1922,6 +1922,8 @@ async def check_snoozed():
             if it["status"] != "open":
                 continue
             t = {"title": it["title"], "chat": it["chat"], "id": it["id"], "due": it["due"] or ""}
+            with db() as c:  # 用户亲手定的时间到了，系统自动的「还剩 N 小时」就不必再响一遍
+                c.execute("UPDATE items SET reminded=1 WHERE id=?", (it["id"],))
         else:
             t0, ch0 = split_key(r["k"])
             t = {"title": r["title"] or t0, "chat": r["chat"] or ch0, "due": r["due"] or ""}
@@ -1951,7 +1953,9 @@ async def check_reminders():
                    url=f"/#todo/{t['id']}" if t.get("id") else "", tag=f"due-{t.get('id') or todo_key(t)}")
         return True
     with db() as c:  # 新：挂在事项 id 上，每件事只提醒一次，完成的不提醒
-        its = c.execute("SELECT * FROM items WHERE kind='todo' AND status='open' AND reminded=0 AND due!=''").fetchall()
+        # 已设了稍后提醒的事项：用户自己选了时间，自动提醒让路，免得同一件事连响两次
+        its = c.execute("SELECT * FROM items WHERE kind='todo' AND status='open' AND reminded=0 AND due!='' "
+                        "AND 'item:'||id NOT IN (SELECT k FROM snooze WHERE until>?)", (_clock(),)).fetchall()
     for it in its:
         if in_digest(it["source"], it["chat"], s) and await fire(dict(it)):
             with db() as c:
