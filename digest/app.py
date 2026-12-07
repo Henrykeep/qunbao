@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.800"
+VERSION="0.39.801"
 
 
 
@@ -2497,8 +2497,10 @@ async def todo(req: Request):
             if "pin" in d:
                 c.execute("UPDATE items SET pinned=? WHERE id=?", (int(_flag(d["pin"])), it["id"]))
             else:
-                c.execute("UPDATE items SET status=?, updated_ts=? WHERE id=?",
-                          ("done" if _flag(d.get("done")) else "open", _now(), it["id"]))
+                fin = _flag(d.get("done"))
+                c.execute("UPDATE items SET status=?, updated_ts=? WHERE id=?", ("done" if fin else "open", _now(), it["id"]))
+                if fin:  # 勾掉了：挂着的稍后提醒一并撤掉，取消勾选后也不会凭空响
+                    c.execute("DELETE FROM snooze WHERE k=?", (d["key"],))
         head = None
         if "pin" not in d:
             with contextlib.suppress(Exception):
@@ -2511,6 +2513,8 @@ async def todo(req: Request):
         if on:
             c.execute(f"INSERT OR REPLACE INTO {table}(k,ts,title,chat,due) VALUES(?,?,?,?,?)",
                       (d["key"], _now(), t["title"], t["chat"], t["due"]))
+            if table == "todo_done":
+                c.execute("DELETE FROM snooze WHERE k=?", (d["key"],))
         else:  # 取消时把模糊匹配到的旧记录一起删掉，否则下次整理又会被认成已完成
             ks = [r["k"] for r in _records(c, table) if r["k"] == d["key"] or same_todo(t, r)]
             c.executemany(f"DELETE FROM {table} WHERE k=?", [(k,) for k in ks])
