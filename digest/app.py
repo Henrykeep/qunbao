@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.811"
+VERSION="0.39.812"
 
 
 
@@ -735,6 +735,11 @@ async def json_obj(req: Request) -> dict:
     if not isinstance(d, dict):
         raise HTTPException(400, "请求应为 JSON 对象")
     return d
+
+
+def dicts(v) -> list:
+    """请求里本该是「对象数组」的字段：不是数组就当空，数组里混进的非对象丢掉。"""
+    return [x for x in v if isinstance(x, dict)] if isinstance(v, list) else []
 
 
 @app.post("/onebot")
@@ -2517,7 +2522,7 @@ async def todo(req: Request):
                 fin = _flag(d.get("done"))
                 c.execute("UPDATE items SET status=?, updated_ts=? WHERE id=?", ("done" if fin else "open", _now(), it["id"]))
                 if fin:  # 勾掉了：挂着的稍后提醒一并撤掉，取消勾选后也不会凭空响
-                    c.execute("DELETE FROM snooze WHERE k=?", (d["key"],))
+                    c.execute("DELETE FROM snooze WHERE k=?", (str(d["key"]),))
         head = None
         if "pin" not in d:
             with contextlib.suppress(Exception):
@@ -2585,7 +2590,7 @@ def set_chat_pin(source, chat, on):
 async def chat_pin_api(req: Request):
     """置顶 / 取消置顶一个群：{"source":"QQ","chat":"群名","pin":true}"""
     d = await json_obj(req)
-    if not d.get("chat"):
+    if not d.get("chat") or not isinstance(d["chat"], str):
         raise HTTPException(400, "没有选群")
     set_chat_pin(str(d.get("source") or "QQ"), str(d["chat"]), _flag(d.get("pin")))
     return {"ok": True, "pin": _flag(d.get("pin"))}
@@ -2663,7 +2668,7 @@ async def chat_mode_api(req: Request):
     mode = d.get("mode")
     if mode not in MODES:
         raise HTTPException(400, "档位只能是 focus / normal / atonly / off")
-    pairs = [(str(x.get("source") or "QQ"), str(x.get("chat") or "")) for x in (d.get("chats") or []) if x.get("chat")]
+    pairs = [(str(x.get("source") or "QQ"), str(x.get("chat") or "")) for x in dicts(d.get("chats")) if x.get("chat")]
     if not pairs:
         raise HTTPException(400, "没有选群")
     set_modes(pairs, mode)
@@ -2754,11 +2759,11 @@ MAX_SUBS = 20
 async def push_sub(req: Request):
     """存一台设备的订阅（PushSubscription.toJSON()）；同一 endpoint 覆盖。带 remove:true 等同删除。"""
     d = await json_obj(req)
-    sub = d.get("sub") or d
+    sub = d.get("sub") if isinstance(d.get("sub"), dict) else d
     ep = str(sub.get("endpoint") or "")
     if d.get("remove"):
         return push_unsub_ep(ep)
-    keys = sub.get("keys") or {}
+    keys = sub.get("keys") if isinstance(sub.get("keys"), dict) else {}
     if not ep.startswith("https://") or len(ep) > 1000 or not keys.get("p256dh") or not keys.get("auth"):
         raise HTTPException(400, "订阅信息不完整")
     now = _now()
@@ -2867,8 +2872,8 @@ async def ask(req: Request):
         return {"a": "", "citations": []}
     chat, source = str(body.get("chat") or ""), str(body.get("source") or "")
     since_id = _toint(body.get("since_id"))
-    hist = [{"role": m["role"], "content": str(m["content"])[:2000]} for m in body.get("history", [])[-6:]
-            if isinstance(m, dict) and m.get("role") in ("user", "assistant")]
+    hist = [{"role": m["role"], "content": str(m["content"])[:2000]} for m in dicts(body.get("history"))[-6:]
+            if m.get("role") in ("user", "assistant")]
     s = settings()
     prior = " ".join(m["content"] for m in hist if m["role"] == "user")[-200:]
     rows, lines = ask_context(q, s, chat, source, since_id, hours=168 if since_id else 72, prior=prior)
