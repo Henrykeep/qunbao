@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.796"
+VERSION="0.39.797"
 
 
 
@@ -1024,6 +1024,10 @@ async def todo_snooze(req: Request):
     d = await json_obj(req)
     h = d.get("hours")
     now = _nowdt()
+    if h == "off":  # 取消已设的提醒
+        with db() as c:
+            c.execute("DELETE FROM snooze WHERE k=?", (d["key"],))
+        return {"ok": True, "until": 0, "warn": "", "msg": "已取消提醒", "late": False}
     at = snooze_until(h, now)
     until = int(at.timestamp())
     t0, ch0 = split_key(d["key"])
