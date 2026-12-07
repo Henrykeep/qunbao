@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.783"
+VERSION="0.39.784"
 
 
 
@@ -2001,6 +2001,19 @@ def migrate_items():
     return n
 
 
+async def supervise(name: str, make, retry: float = 5.0):
+    """常驻循环的守护：循环体意外抛错（数据库瞬时锁、坏数据）时记日志并重启，而不是悄悄死掉让整理/提醒永远停摆。"""
+    while True:
+        try:
+            await make()
+            return
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            _log.exception("%s循环异常退出，%ss 后重启", name, retry)
+            await asyncio.sleep(retry)
+
+
 async def scheduler():
     async def loop():
         last, cleaned, qq_cleaned = set(), None, 0.0
@@ -2057,7 +2070,7 @@ async def scheduler():
                     if probs:  # 备份失败 / 磁盘将满：不再只写日志，Bark 提醒一次（每天凌晨最多一条）
                         await push("群报需要留意", "；".join(probs), key="sys-health", force=True, level="active", web=False)
             await asyncio.sleep(60)
-    return asyncio.gather(loop(), auto_loop())
+    return asyncio.gather(supervise("定时任务", loop), supervise("自动整理", auto_loop))
 
 
 # 保留期表：每天凌晨统一清理，新增要清的表只改这里。(表, 时间列, 保留天数, 额外条件)
