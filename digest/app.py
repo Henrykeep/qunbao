@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.776"
+VERSION="0.39.777"
 
 
 
@@ -460,6 +460,11 @@ async def push_new_todos(todos, s=None, _retry: bool = False) -> bool:
     """自动整理出新待办：每件事只推一次；它来自的那条消息已经即时推过（@我）就不再推。
     一件：标题 = 群名，正文 = 事项一句话，点开定位到这件待办；多件合并成一条。"""
     s = s or settings()
+    if _retry and todos:  # 补发时这些事可能已被勾掉/删了，别再打扰
+        with db() as c:
+            alive = {r[0] for r in c.execute(
+                f"SELECT id FROM items WHERE status='open' AND id IN ({','.join('?' * len(todos))})", [t.get("id") for t in todos])}
+        todos = [t for t in todos if t.get("id") in alive]
     fresh = []
     for t in todos:
         if not t.get("id") or was_pushed([f"item:{t['id']}"]):
