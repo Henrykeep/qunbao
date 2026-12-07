@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.814"
+VERSION="0.39.815"
 
 
 
@@ -2562,9 +2562,11 @@ def activity_stats(days: int = 7, source: str = "", now: int = 0):
     hours = [0] * 24
     groups = {}
     with db() as c:
-        for r in c.execute("SELECT ts, chat FROM msgs WHERE ts>=? AND (?='' OR source=?)", (since, source, source)):
-            hours[_dt(r["ts"]).hour] += 1
-            groups[r["chat"]] = groups.get(r["chat"], 0) + 1
+        # 数据库里按分钟 / 按群先聚合，不把几万条消息逐条搬进 Python
+        for r in c.execute("SELECT ts/60 AS m, COUNT(*) AS n FROM msgs WHERE ts>=? AND (?='' OR source=?) GROUP BY m", (since, source, source)):
+            hours[_dt(r["m"] * 60).hour] += r["n"]
+        for r in c.execute("SELECT chat, COUNT(*) AS n FROM msgs WHERE ts>=? AND (?='' OR source=?) GROUP BY chat", (since, source, source)):
+            groups[r["chat"]] = r["n"]
     top = sorted(groups.items(), key=lambda x: -x[1])[:5]
     return {"days": days, "hours": hours, "total": sum(hours), "top": [{"chat": k, "n": v} for k, v in top]}
 
