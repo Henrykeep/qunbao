@@ -4295,3 +4295,15 @@ def test_snooze_key_length_capped():
     assert r.status_code == 200
     with app_mod.db() as cn:
         assert cn.execute("SELECT MAX(LENGTH(k)) m FROM snooze").fetchone()["m"] <= 400
+
+
+def test_snooze_msg_and_due_tail():
+    from datetime import datetime, timedelta
+    from timing import snooze_msg, due_tail
+    now = datetime(2026, 12, 8, 10, 0)
+    assert snooze_msg(1, now, now + timedelta(minutes=20)) == ("20 分钟后（10:20）提醒你", False)
+    assert snooze_msg(3, now, now + timedelta(hours=3))[0] == "3 小时后（13:00）提醒你"
+    m, late = snooze_msg(3, now, now + timedelta(hours=3), "今天", now + timedelta(hours=1))
+    assert late and "已过截止" in m
+    assert due_tail("", None, now) == "" and due_tail("周五", now + timedelta(hours=1), now) == " · 截止 周五"
+    assert due_tail("周五", now - timedelta(hours=1), now) == " · 已过截止 周五"
