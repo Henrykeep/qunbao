@@ -3998,3 +3998,16 @@ def test_push_new_todos_multi_chat_opens_hottest(monkeypatch):
     assert got["url"] == "/#todo/990022"
     asyncio.run(A.push_new_todos([{"id": 990023, "chat": "甲群", "title": "开会"}, {"id": 990024, "chat": "乙群", "title": "吃饭"}]))
     assert got["url"] == "/"
+
+
+def test_todo_push_card_shapes():
+    from headline import todo_push_card
+    a = {"id": 1, "chat": "甲", "title": "交报告", "due": "周五"}
+    b = {"id": 2, "chat": "甲", "title": "开会", "at_me": 1}
+    c = {"id": 3, "chat": "乙", "title": "缴费"}
+    assert todo_push_card([a]) == ("甲", "新待办：交报告（周五）", "/#todo/1", "active")
+    t, body, url, lvl = todo_push_card([a, b])
+    assert t == "甲" and "2 件新待办（1 件要紧）：【@我】开会" in body and url == "/#todo/2" and lvl == "timeSensitive"
+    t, body, url, lvl = todo_push_card([a, c])
+    assert t == "2 件新待办 · 2 个群" and url == "/" and lvl == "active"
+    assert todo_push_card([a, c, b])[2] == "/#todo/2"
