@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.812"
+VERSION="0.39.813"
 
 
 
@@ -2867,7 +2867,7 @@ async def ask(req: Request):
     """问答。可限定一个群（chat + source；「不看」的群也能问），也可从上次已读位置起（since_id）。
     回答里的引用只能是给定消息的 id，返回 citations 供前端跳到原文。"""
     body = await json_obj(req)
-    q = str(body.get("q", "")).strip()
+    q = str(body.get("q") or "").strip()[:500]  # 限长：问题会进提示词、检索和缓存键，粘贴整屏聊天记录不该烧一次大模型调用
     if not q:
         return {"a": "", "citations": []}
     chat, source = str(body.get("chat") or ""), str(body.get("source") or "")
