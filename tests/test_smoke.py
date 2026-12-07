@@ -4202,3 +4202,8 @@ def test_done_clears_snooze():
     c.post("/api/todo", headers=AUTH, json={"key": k, "title": "清稍后", "chat": "群Z", "done": True})
     with app_mod.db() as cn:
         assert cn.execute("SELECT COUNT(*) FROM snooze WHERE k=?", (k,)).fetchone()[0] == 0
+
+
+def test_todo_snooze_requires_key():
+    for body in ({}, {"hours": 1}, {"key": "", "hours": 1}, {"key": 5, "hours": "off"}):
+        assert c.post("/api/todo/snooze", headers=AUTH, json=body).status_code == 400
