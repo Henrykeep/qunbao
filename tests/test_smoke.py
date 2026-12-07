@@ -2770,6 +2770,26 @@ def test_failed_push_does_not_consume_rate_limit(monkeypatch):
     assert "QQ|g" not in A._last_push
 
 
+def test_urgent_push_retry_is_scheduled_with_valid_args(monkeypatch):
+    import asyncio, app as A
+    async def fail(*a, **k): return False
+    monkeypatch.setattr(A, "send_bark", fail)
+    monkeypatch.setattr(A, "has_push", lambda s: True)
+    monkeypatch.setattr(A, "in_quiet", lambda s: False)
+    monkeypatch.setattr(A, "open_todo_count", lambda s=None: 0)
+    async def nw(*a, **k): return 0
+    monkeypatch.setattr(A, "webpush_all", nw)
+    got = []
+    monkeypatch.setattr(A, "later", lambda d, mk: got.append(mk))
+    asyncio.run(A.push("t", "b", key="QQ|g", level="timeSensitive"))
+    assert len(got) == 1
+    calls = []
+    async def rec(*a, **k): calls.append(k)
+    monkeypatch.setattr(A, "push", rec)
+    asyncio.run(got[0]())  # 之前把 level 当 key 传，补发必抛 TypeError
+    assert calls and calls[0]["level"] == "timeSensitive" and calls[0]["key"] == "QQ|g"
+
+
 def test_bark_clip_keeps_codes_whole():
     from digest.bark import clip
     assert clip("取件码是 A1234567890 请尽快", 12) == "取件码是…"
