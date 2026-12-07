@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.802"
+VERSION="0.39.803"
 
 
 
@@ -1022,20 +1022,23 @@ def annotate_todos(body: dict) -> dict:
 @app.post("/api/todo/snooze", dependencies=[Depends(auth)])
 async def todo_snooze(req: Request):
     d = await json_obj(req)
+    key = d.get("key")
+    if not isinstance(key, str) or not key.strip():
+        raise HTTPException(400, "缺少待办标识")
     h = d.get("hours")
     now = _nowdt()
     if h == "off":  # 取消已设的提醒
         with db() as c:
-            c.execute("DELETE FROM snooze WHERE k=?", (d["key"],))
+            c.execute("DELETE FROM snooze WHERE k=?", (key,))
         return {"ok": True, "until": 0, "warn": "", "msg": "已取消提醒", "late": False}
     at = snooze_until(h, now)
     until = int(at.timestamp())
-    t0, ch0 = split_key(d["key"])
-    it = _item_from_key(d["key"])
+    t0, ch0 = split_key(key)
+    it = _item_from_key(key)
     due_txt = (it["due"] if it is not None else d.get("due")) or ""
     with db() as c:
         c.execute("INSERT OR REPLACE INTO snooze(k,title,until,chat,due) VALUES(?,?,?,?,?)",
-                  (d["key"], d.get("title") or t0, until, d.get("chat") or ch0, due_txt))
+                  (key, d.get("title") or t0, until, d.get("chat") or ch0, due_txt))
     when = ("今天" if at.date() == now.date() else "明天") + f" {at:%H:%M}" if h == "tomorrow" else f"{at:%H:%M}"
     msg = f"{when} 提醒你" if h == "tomorrow" else f"{round((at - now).total_seconds() / 3600)} 小时后（{when}）提醒你"
     due = parse_due(due_txt, now) if due_txt else None
