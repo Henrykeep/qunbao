@@ -1064,12 +1064,12 @@ function bindHome(m){
   sortTodos(false);updateProg();
   $$(".todo").forEach(el=>{if(!el._b){el._b=1;bindTodo(el,m)}});
 }
-/* 「稍后提醒」可选项：晚于截止时间的选项没有意义，不给；一个都不剩时只留取消 */
 /* 「稍后提醒」按钮文案：已设了提醒就写出几点，不用再点开确认；到点后回到默认 */
 function snzLbl(ts){if(!(ts>Date.now()/1e3))return"稍后提醒";const d=new Date(ts*1e3),n=new Date(),p=x=>String(x).padStart(2,"0");return`${d.getDate()===n.getDate()?"":"明天 "}${p(d.getHours())}:${p(d.getMinutes())} 提醒`}
+/* 「稍后提醒」可选项：晚于截止时间的选项没有意义，不给；一个都不剩时只留取消 */
 function snzOpts(due,on){
   const now=Date.now()/1e3,t9=new Date();t9.setHours(9,0,0,0);if(t9.getTime()/1e3<=now)t9.setDate(t9.getDate()+1);
-  const all=[[1,"1 小时后",now+3600],[3,"3 小时后",now+10800],["tomorrow","明早 9 点",t9.getTime()/1e3]];
+  const all=[[1,"1 小时后",now+3600],[3,"3 小时后",now+10800],["tomorrow",t9.getDate()===new Date().getDate()?"今早 9 点":"明早 9 点",t9.getTime()/1e3]];
   const pre=due-3600;if(due&&pre>now+600)all.push([(pre-now)/3600,"截止前 1 小时",pre]);  // 有截止时间：对准「死线前一小时」，小时数客户端算好，服务端不需新字段
   return (on?[["off","取消提醒"]]:[]).concat(all.filter(o=>!due||o[2]<due).sort((x,y)=>x[2]-y[2]).map(o=>[o[0],o[1]]),[["","关闭"]]);
 }
