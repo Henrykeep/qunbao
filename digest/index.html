@@ -1678,6 +1678,20 @@ function closeSubUI(sy){
 function closeSub(){const l=navTop("sub");if(!l||!navClose(l))closeSubUI()}
 $$(".row.nav").forEach(b=>b.onclick=()=>{tick();openSub(b.dataset.sub)});
 $$("#v-set [data-back]").forEach(b=>b.onclick=()=>{tick();closeSub()});
+// 设置页「数据」「关于」两行：正常只显示要点，备份停了/磁盘将满/后台出过错才追加一句警示
+function dataLine(s,S){
+  const h=S.backup_age_h,parts=[`保留 ${s.keep_days||30} 天`];
+  parts.push(h==null?"暂无备份":h>=48?`备份已 ${Math.floor(h/24)} 天未更新，请检查磁盘`:`备份 ${h<1?"刚刚":Math.round(h)+" 小时前"}`);
+  if(S.disk_free_mb!=null&&S.disk_free_mb<500)parts.push(`磁盘仅剩 ${S.disk_free_mb} MB`);
+  return parts.join(" · ");
+}
+function aboutLine(S){
+  if(!S.version)return"";
+  const parts=[`v${S.version}`],rs=Object.values(S.loop_restarts||{}).reduce((a,b)=>a+b,0);
+  if((S.loop_lag_s||0)>120)parts.push("后台疑似卡住");
+  else if(rs)parts.push(`后台重启 ${rs} 次`);
+  return parts.join(" · ");
+}
 function setSummary(){
   if(!SET)return;const s=SET,put=(k,t)=>{const e=$("#sum-"+k);if(e)e.textContent=t};
   const n1=(s.my_names||[]).length,n2=(s.vip||[]).length;
@@ -1689,8 +1703,7 @@ function setSummary(){
   put("remind",`${pad(s.digest_hour)}:00${h2>=0?" · "+pad(h2)+":00":""} · ${qs<0?"免打扰关":`免打扰 ${pad(qs)}–${pad(s.quiet_end)}`}`);
   const S=(SST&&SST.status)||{},on=o=>o?.online?"在线":o?.seen?"离线":"未接";
   put("conn",`QQ ${on(S.qq)} · 微信 ${on(S.wx)}`);
-  put("data",`保留 ${s.keep_days||30} 天${S.backup_age_h==null?" · 暂无备份":` · 备份 ${S.backup_age_h<1?"刚刚":S.backup_age_h>=48?`已 ${Math.floor(S.backup_age_h/24)} 天未更新，请检查磁盘`:Math.round(S.backup_age_h)+" 小时前"}`}${S.disk_free_mb!=null&&S.disk_free_mb<500?` · 磁盘仅剩 ${S.disk_free_mb} MB`:""}`);
-  put("acct","");const rs=Object.values(S.loop_restarts||{}).reduce((a,b)=>a+b,0);put("about",S.version?`v${S.version}${rs?` · 后台重启 ${rs} 次`:""}`:"");
+  put("data",dataLine(s,S));put("acct","");put("about",aboutLine(S));
 }
 function tagbox(el){
   const k=el.dataset.k,inp=el.querySelector("input");
