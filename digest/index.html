@@ -1070,7 +1070,8 @@ function snzLbl(ts){if(!(ts>Date.now()/1e3))return"稍后提醒";const d=new Dat
 function snzOpts(due,on){
   const now=Date.now()/1e3,t9=new Date();t9.setHours(9,0,0,0);if(t9.getTime()/1e3<=now)t9.setDate(t9.getDate()+1);
   const all=[[1,"1 小时后",now+3600],[3,"3 小时后",now+10800],["tomorrow","明早 9 点",t9.getTime()/1e3]];
-  return (on?[["off","取消提醒"]]:[]).concat(all.filter(o=>!due||o[2]<due).map(o=>[o[0],o[1]]),[["","关闭"]]);
+  const pre=due-3600;if(due&&pre>now+600)all.push([(pre-now)/3600,"截止前 1 小时",pre]);  // 有截止时间：对准「死线前一小时」，小时数客户端算好，服务端不需新字段
+  return (on?[["off","取消提醒"]]:[]).concat(all.filter(o=>!due||o[2]<due).sort((x,y)=>x[2]-y[2]).map(o=>[o[0],o[1]]),[["","关闭"]]);
 }
 function bindTodo(el,m){
   const T=m.todos[+el.dataset.i]||{},who={key:el.dataset.k,title:T.title||"",chat:T.chat||"",due:T.due||""};
