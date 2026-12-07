@@ -14,6 +14,11 @@ def is_hot(t) -> bool:
     return bool(t.get("at_me") or t.get("urgency") == "high")
 
 
+def hot_tag(t) -> str:
+    """锁屏上一眼分出要紧的：@我 优先于 紧急；普通待办不加标。与 is_hot 同一判据。"""
+    return "【@我】" if t.get("at_me") else "【紧急】" if t.get("urgency") == "high" else ""
+
+
 def tidy_headline(t: str, limit: int = 30) -> str:
     """头条只留一件完整的事：太长就在标点处截断，绝不从半个词中间切开。"""
     t = (t or "").strip().strip("\"“”「」'").strip()
