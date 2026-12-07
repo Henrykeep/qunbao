@@ -4268,3 +4268,18 @@ def test_reminder_retries_when_push_not_delivered(monkeypatch):
         with app_mod.db() as c:
             c.execute("DELETE FROM items WHERE title='补发测试'")
         app_mod.save_settings({"bark_url": "", "remind_hours": 3, "quiet_start": -1})
+
+
+def test_snooze_deleted_item_not_pushed_as_key():
+    import asyncio, app as A
+    sent = []
+    async def fake(title, *a, **k):
+        sent.append(title); return True
+    old = A.push; A.push = fake
+    try:
+        with A.db() as cn:
+            cn.execute("INSERT OR REPLACE INTO snooze(k,title,until,chat,due) VALUES('item:99999','item:99999',1,'群','')")
+        asyncio.run(A.check_snoozed())
+    finally:
+        A.push = old
+    assert sent == []
