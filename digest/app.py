@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.801"
+VERSION="0.39.802"
 
 
 
@@ -1929,7 +1929,9 @@ async def check_snoozed():
             t = {"title": r["title"] or t0, "chat": r["chat"] or ch0, "due": r["due"] or ""}
             if find_match(t, done):
                 continue
-        await push("提醒：" + t["title"], t["chat"] + (f" · 截止 {t['due']}" if t.get("due") else ""), force=True, level="timeSensitive", url=f"/#todo/{t['id']}" if t.get("id") else "")
+        dd = parse_due(t["due"], _nowdt()) if t.get("due") else None  # 响铃时已过截止就直说，别让人以为还来得及
+        tail = f" · 已过截止 {t['due']}" if dd and dd <= _nowdt() else (f" · 截止 {t['due']}" if t.get("due") else "")
+        await push("提醒：" + t["title"], t["chat"] + tail, force=True, level="timeSensitive", url=f"/#todo/{t['id']}" if t.get("id") else "")
         sent += 1
     return sent
 
