@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.813"
+VERSION="0.39.814"
 
 
 
@@ -2624,6 +2624,12 @@ def chats(hours: int = 168, source: str = ""):
     return out
 
 
+def like_pat(t) -> str:
+    """搜索词 → LIKE 模式：% _ 按字面匹配（搜「100%」不再命中所有消息），限长 200。"""
+    t = str(t)[:200]
+    return "%" + t.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+
+
 @app.get("/api/messages", dependencies=[Depends(auth)])
 def messages(chat: str = "", q: str = "", before: int = 0, limit: int = 60, source: str = "",
              sender: str = "", since: int = 0, until: int = 0, after: int = 0, around: int = 0):
@@ -2637,9 +2643,9 @@ def messages(chat: str = "", q: str = "", before: int = 0, limit: int = 60, sour
     if source:
         sql += " AND source=?"; args.append(source)
     if q:
-        sql += " AND (text LIKE ? OR sender LIKE ?)"; args += [f"%{q}%", f"%{q}%"]
+        sql += " AND (text LIKE ? ESCAPE '\\' OR sender LIKE ? ESCAPE '\\')"; args += [like_pat(q)] * 2
     if sender:
-        sql += " AND sender LIKE ?"; args.append(f"%{sender}%")
+        sql += " AND sender LIKE ? ESCAPE '\\'"; args.append(like_pat(sender))
     if since:
         sql += " AND ts>=?"; args.append(since)
     if until:
