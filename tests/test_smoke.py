@@ -4066,3 +4066,17 @@ def test_push_new_todos_urgent_failure_leaves_retry_to_push(monkeypatch):
         await A.push_new_todos([{"id": 990032, "chat": "甲群", "title": "今晚交表"}])
         return later
     assert asyncio.run(run()) == []
+
+
+def test_supervise_restarts_crashed_loop():
+    import asyncio
+    import app as m
+    n = {"c": 0}
+
+    async def flaky():
+        n["c"] += 1
+        if n["c"] < 3:
+            raise RuntimeError("boom")
+
+    asyncio.run(m.supervise("t", flaky, retry=0))
+    assert n["c"] == 3
