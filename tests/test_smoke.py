@@ -4178,3 +4178,13 @@ def test_snooze_pending_mutes_auto_reminder_and_fired_marks_reminded(monkeypatch
     assert [t for t in sent if t.startswith("提醒：")] and not [t for t in sent if t.startswith("还剩")]
     with app_mod.db() as x:
         assert x.execute("SELECT reminded FROM items WHERE id=?", (i,)).fetchone()["reminded"] == 1
+
+
+def test_done_clears_snooze():
+    k = "清稍后|群Z"
+    c.post("/api/todo/snooze", headers=AUTH, json={"key": k, "title": "清稍后", "hours": 3})
+    with app_mod.db() as cn:
+        assert cn.execute("SELECT COUNT(*) FROM snooze WHERE k=?", (k,)).fetchone()[0] == 1
+    c.post("/api/todo", headers=AUTH, json={"key": k, "title": "清稍后", "chat": "群Z", "done": True})
+    with app_mod.db() as cn:
+        assert cn.execute("SELECT COUNT(*) FROM snooze WHERE k=?", (k,)).fetchone()[0] == 0
