@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.768"
+VERSION="0.39.769"
 
 
 
@@ -472,7 +472,8 @@ async def push_new_todos(todos, s=None) -> bool:
     if not fresh:
         return False
     fresh.sort(key=lambda t: not is_hot(t))  # 只列前三件时，@我/紧急的排最前（稳定排序，其余保持原序）
-    one = lambda t: t.get("title", "") + (f"（{t['due']}）" if t.get("due") else "")
+    tag = lambda t: "【@我】" if t.get("at_me") else "【紧急】" if t.get("urgency") == "high" else ""  # 锁屏上一眼分出要紧的
+    one = lambda t: tag(t) + t.get("title", "") + (f"（{t['due']}）" if t.get("due") else "")
     chats = {(t.get("source") or "QQ", t.get("chat") or "") for t in fresh}
     more = f" 等 {len(fresh)} 件" if len(fresh) > 3 else ""  # 超过三件时说清还有几件，不让人以为只有三件
     if len(fresh) == 1:
