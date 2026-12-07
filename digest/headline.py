@@ -28,14 +28,14 @@ QUIET_HEADS = ("", "群里没什么要你管的", "这段时间群里很安静")
 
 
 def rule_headline(items) -> str:
-    """不调模型的头条：挑最要紧的一件（@我 > 截止最早 > 高优先级），标题 + 截止。"""
+    """不调模型的头条：挑最要紧的一件（@我/紧急 > 截止最早），标题 + 截止。"""
     if not items:
         return ""
     now = _tznow()
     far = datetime(2100, 1, 1, tzinfo=TZ)
     def k(t):
         d = parse_due(t.get("due", ""), now)
-        return (bool(d and d < now), not t.get("at_me"), d or far, t.get("urgency") != "high")  # 已过截止的不当头条（除非只剩它）
+        return (bool(d and d < now), not (t.get("at_me") or t.get("urgency") == "high"), d or far)  # 已过截止的不当头条（除非只剩它）
     t = sorted(items, key=k)[0]
     lead = t["title"] + (f"，{t['due']}" if t.get("due") else "")
     if len(items) > 1:  # 头条是概括不是复制：多件时点出最急的一件 + 总数，首页待办列表里就不会再看到一模一样的一行
