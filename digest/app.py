@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.822"
+VERSION="0.39.823"
 
 
 
@@ -2356,9 +2356,8 @@ def state(id: int | None = None, hours: int | None = None):
         wx = c.execute("SELECT v FROM kv WHERE k='seen_wx'").fetchone()
         last_qq = c.execute("SELECT MAX(ts) t FROM msgs WHERE source='QQ'").fetchone()["t"]
         last_wx = c.execute("SELECT MAX(ts) t FROM msgs WHERE source='微信'").fetchone()["t"]
-        srcs = {r["chat"]: r["source"] for r in c.execute("SELECT chat, source FROM msgs WHERE ts>=? GROUP BY chat",
-                                                            (ref - span,)).fetchall()}
         latest = latest_id
+    srcs = {r["chat"]: r["source"] for r in per}  # 群→来源直接取自上面按群计数的结果，不再单查一遍
     hb_ts = int(hb["v"]) if hb else None
     wx_ts = max(int(wx["v"]) if wx else 0, last_wx or 0) or None
     qq_on = bool(hb_ts and now - hb_ts < 180) or bool(last_qq and now - last_qq < 1800)
