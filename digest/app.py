@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.782"
+VERSION="0.39.783"
 
 
 
@@ -233,6 +233,13 @@ def _locked(ip: str) -> bool:
 _bg: set = set()  # 补发任务的强引用：事件循环只弱引用 task，不留着可能被回收而没跑完
 
 
+def hold(coro, pool: set) -> None:
+    """后台任务统一入口：放进 pool 留强引用（事件循环只弱引用，会被回收），结束自动移除。"""
+    t = asyncio.get_running_loop().create_task(coro)
+    pool.add(t)
+    t.add_done_callback(pool.discard)
+
+
 def later(delay: float, make) -> None:
     """delay 秒后跑 make() 返回的协程（推送补发）；失败只记日志，不让异常变成无人认领的 task 报错。"""
     async def run():
@@ -241,9 +248,7 @@ def later(delay: float, make) -> None:
             await make()
         except Exception:
             _log.exception("延迟任务失败")
-    t = asyncio.get_running_loop().create_task(run())
-    _bg.add(t)
-    t.add_done_callback(_bg.discard)
+    hold(run(), _bg)
 
 
 def _fail(ip: str) -> None:  # 记一次口令错；只留最近 8 条（够判锁定），长时间被扫也不涨内存
@@ -1608,9 +1613,7 @@ AUTO_TASKS: set = set()
 
 def spawn(coro) -> None:
     """起一个自动整理后台任务：留强引用（事件循环只弱引用，会被回收），结束自动移除。"""
-    t = asyncio.create_task(coro)
-    AUTO_TASKS.add(t)
-    t.add_done_callback(AUTO_TASKS.discard)
+    hold(coro, AUTO_TASKS)
 AUTO_LOG: collections.deque = collections.deque(maxlen=500)   # 每次自动整理：群、原因、条数、送模型条数、调用次数、耗时、最久等待
 _BUMP = [0]
 
