@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.778"
+VERSION="0.39.779"
 
 
 
@@ -480,7 +480,7 @@ async def push_new_todos(todos, s=None, _retry: bool = False) -> bool:
     ok = await push(title, body, force=True, level=lvl, url=url, tag=f"todo-{fresh[0]['id']}")
     if not ok and _retry:
         _log.warning("新待办推送补发仍失败，放弃（%d 件）：%s", len(fresh), title)
-    if not ok and not _retry and has_push(s) and not in_quiet(s):  # 没送达（网络抖动）：撤销已推标记，60 秒后补一次，别让新待办悄悄丢掉
+    if not ok and not _retry and lvl != "timeSensitive" and has_push(s) and not in_quiet(s):  # 没送达（网络抖动）：撤销已推标记，60 秒后补一次，别让新待办悄悄丢掉（紧急的 push() 自己 30 秒后补，这里不再叠一次免得重复推）
         with db() as c:
             c.executemany("DELETE FROM pushed WHERE k=?", [(f"item:{t['id']}",) for t in fresh])
         asyncio.get_running_loop().call_later(60, lambda: asyncio.ensure_future(push_new_todos(fresh, s, _retry=True)))
