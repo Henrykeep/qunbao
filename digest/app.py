@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.817"
+VERSION="0.39.818"
 
 
 
@@ -449,8 +449,9 @@ def open_todo_count(s=None) -> int:
     """主屏幕图标角标：还没完成的待办数（不看 / 只看@我 的群不算）。"""
     s = s or settings()
     with db() as c:
-        rows = c.execute("SELECT source, chat FROM items WHERE kind='todo' AND status='open'").fetchall()
-    return sum(1 for r in rows if in_digest(r["source"], r["chat"], s))
+        rows = c.execute("SELECT source, chat, COUNT(*) n FROM items WHERE kind='todo' AND status='open' "
+                         "GROUP BY source, chat").fetchall()
+    return sum(r["n"] for r in rows if in_digest(r["source"], r["chat"], s))
 
 
 def was_pushed(keys) -> bool:
