@@ -4288,3 +4288,10 @@ def test_snooze_deleted_item_not_pushed_as_key():
     finally:
         A.push = old
     assert sent == []
+
+
+def test_snooze_key_length_capped():
+    r = c.post("/api/todo/snooze", headers=AUTH, json={"key": "长" * 5000 + "|群", "hours": 1})
+    assert r.status_code == 200
+    with app_mod.db() as cn:
+        assert cn.execute("SELECT MAX(LENGTH(k)) m FROM snooze").fetchone()["m"] <= 400
