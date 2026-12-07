@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.785"
+VERSION="0.39.786"
 
 
 
@@ -2003,15 +2003,18 @@ def migrate_items():
 
 async def supervise(name: str, make, retry: float = 5.0, cap: float = 120.0):
     """常驻循环的守护：循环体意外抛错（数据库瞬时锁、坏数据）时记日志并重启，而不是悄悄死掉让整理/提醒永远停摆。
-    连续失败时间隔翻倍直到 cap，避免坏数据让它每 5 秒刷一条堆栈。"""
+    连续失败时间隔翻倍直到 cap（稳定运行超过 cap 后重置），避免坏数据让它每 5 秒刷一条堆栈。"""
     wait = retry
     while True:
+        t0 = _clock()
         try:
             await make()
             return
         except asyncio.CancelledError:
             raise
         except Exception:
+            if _clock() - t0 > cap:  # 跑了很久才出错是偶发，不该继承之前攒下的退避
+                wait = retry
             _log.exception("%s循环异常退出，%ss 后重启", name, wait)
             await asyncio.sleep(wait)
             wait = min(wait * 2, cap)
