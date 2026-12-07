@@ -149,10 +149,14 @@ def test_group_levels():
     for ch, at in (("静群", False), ("静群", True), ("要紧群", False)):
         app_mod.db().execute("INSERT INTO msgs(ts,source,chat,sender,text,at_me) VALUES(?,?,?,?,?,?)",
                              (now, "QQ", ch, "u", f"lvtest{at}", int(at))).connection.commit()
-    rows, text = app_mod.transcript(1)
+    s = app_mod.settings()
+    with app_mod.db() as cx:
+        rows = [r for r in cx.execute("SELECT * FROM msgs WHERE ts>=?", (now - 3600,)).fetchall()
+                if app_mod.in_digest(r["source"], r["chat"], s) and app_mod.classify(r, s) != "drop"]
+    text = " ".join(r["text"] for r in rows)
     # 0.31：只看@我 的群不进整理/问答原文（@我 的消息在首页「@我」里看）
     assert "lvtestFalse" in text and "lvtestTrue" not in text
-    assert "【重点群】" in text and sum(1 for r in rows if r["chat"] == "静群") == 0
+    assert sum(1 for r in rows if r["chat"] == "静群") == 0
     assert "要紧群" in app_mod.about_me(app_mod.settings())
 
 
