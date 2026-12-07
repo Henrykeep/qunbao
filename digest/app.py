@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.767"
+VERSION="0.39.768"
 
 
 
@@ -471,7 +471,7 @@ async def push_new_todos(todos, s=None) -> bool:
         fresh.append(t)
     if not fresh:
         return False
-    fresh.sort(key=lambda t: not (t.get("at_me") or t.get("urgency") == "high"))  # 只列前三件时，@我/紧急的排最前（稳定排序，其余保持原序）
+    fresh.sort(key=lambda t: not is_hot(t))  # 只列前三件时，@我/紧急的排最前（稳定排序，其余保持原序）
     one = lambda t: t.get("title", "") + (f"（{t['due']}）" if t.get("due") else "")
     chats = {(t.get("source") or "QQ", t.get("chat") or "") for t in fresh}
     more = f" 等 {len(fresh)} 件" if len(fresh) > 3 else ""  # 超过三件时说清还有几件，不让人以为只有三件
@@ -482,7 +482,7 @@ async def push_new_todos(todos, s=None) -> bool:
         title, body, url = (fresh[0].get("chat") or "新待办"), f"{len(fresh)} 件新待办：" + "；".join(one(t) for t in fresh[:3]) + more, "/"
     else:
         title, body, url = f"{len(fresh)} 件新待办 · {len(chats)} 个群", "；".join(f"{one(t)} · {t.get('chat', '')}" for t in fresh[:3]) + more, "/"
-    lvl = "timeSensitive" if any(t.get("at_me") or t.get("urgency") == "high" for t in fresh) else "active"
+    lvl = "timeSensitive" if any(is_hot(t) for t in fresh) else "active"
     return await push(title, body, force=True, level=lvl, url=url, tag=f"todo-{fresh[0]['id']}")
 
 
@@ -1026,7 +1026,7 @@ CHUNK_CHARS = env_int("CHUNK_CHARS", 6000, lo=1)   # 每块最多这么多字（
 LLM_PARALLEL = 4             # 手动/定时整理时同时整理的群数
 from auto_stats import summarize  # noqa: E402
 from auto_due import plan_chats  # noqa: E402
-from headline import check_headline, live_head_plan, tidy_headline, rule_headline, QUIET_HEADS, _head_score, HEAD_MATCH  # noqa: E402,F401 (0.34.31 拆出)
+from headline import is_hot, check_headline, live_head_plan, tidy_headline, rule_headline, QUIET_HEADS, _head_score, HEAD_MATCH  # noqa: E402,F401 (0.34.31 拆出)
 from auto_due import chat_due, fail_record, should_give_up  # noqa: E402 (0.34.29 拆出)
 from noise import is_noise, NOISE_WORDS, NOISE_PH, PLACEHOLDER_RE, RECALL_RE, SYS_RE  # noqa: E402 (0.34.28 拆出)
 
@@ -1465,7 +1465,7 @@ def _sort_key(s):
 
     def k(t):
         d = parse_due(t.get("due", ""), now) or far
-        return (bool(t.get("done")), not t["pinned"], not (d < now), not (t["at_me"] or t.get("urgency") == "high"), chat_mode(t["source"], t["chat"], s) != "focus", d, -(t["first_ts"] or 0))
+        return (bool(t.get("done")), not t["pinned"], not (d < now), not is_hot(t), chat_mode(t["source"], t["chat"], s) != "focus", d, -(t["first_ts"] or 0))
     return k
 
 
