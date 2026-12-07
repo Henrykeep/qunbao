@@ -9,6 +9,11 @@ import os
 from tz import TZ, now as _tznow  # 0.39.625
 
 
+def is_hot(t) -> bool:
+    """@我 或 AI 标紧急：全站「要紧待办」的唯一判据（排序、头条、推送级别共用）。"""
+    return bool(t.get("at_me") or t.get("urgency") == "high")
+
+
 def tidy_headline(t: str, limit: int = 30) -> str:
     """头条只留一件完整的事：太长就在标点处截断，绝不从半个词中间切开。"""
     t = (t or "").strip().strip("\"“”「」'").strip()
@@ -35,7 +40,7 @@ def rule_headline(items) -> str:
     far = datetime(2100, 1, 1, tzinfo=TZ)
     def k(t):
         d = parse_due(t.get("due", ""), now)
-        return (bool(d and d < now), not (t.get("at_me") or t.get("urgency") == "high"), d or far)  # 已过截止的不当头条（除非只剩它）
+        return (bool(d and d < now), not is_hot(t), d or far)  # 已过截止的不当头条（除非只剩它）
     t = sorted(items, key=k)[0]
     lead = t["title"] + (f"，{t['due']}" if t.get("due") else "")
     if len(items) > 1:  # 头条是概括不是复制：多件时点出最急的一件 + 总数，首页待办列表里就不会再看到一模一样的一行
@@ -62,7 +67,7 @@ def live_head_plan(prev_body: dict, body: dict, has_latest: bool, last_model_ts:
     出现新的要紧事项（高紧急 / @我）、或头条还是「没事」而现在有事、或没有旧期 → 重写（先用规则拼）；模型头条受 gap 限流。"""
     old_ids = {(t.get("id"), t.get("title")) for t in (prev_body.get("todos") or []) + (prev_body.get("notices") or [])}
     new = [t for t in body["todos"] + body["notices"] if (t.get("id"), t.get("title")) not in old_ids and not t.get("done")]
-    hot = [t for t in new if t.get("urgency") == "high" or t.get("at_me")]
+    hot = [t for t in new if is_hot(t)]
     head = prev_body.get("headline") or ""
     opens = [t for t in body["todos"] if not t["done"]] + body["notices"]
     rewrite = bool(hot or (head in QUIET_HEADS and opens) or not has_latest)
