@@ -1064,6 +1064,12 @@ function bindHome(m){
   sortTodos(false);updateProg();
   $$(".todo").forEach(el=>{if(!el._b){el._b=1;bindTodo(el,m)}});
 }
+/* 「稍后提醒」可选项：晚于截止时间的选项没有意义，不给；一个都不剩时只留取消 */
+function snzOpts(due){
+  const now=Date.now()/1e3,t9=new Date();t9.setHours(9,0,0,0);if(t9.getTime()/1e3<=now)t9.setDate(t9.getDate()+1);
+  const all=[[1,"1 小时后",now+3600],[3,"3 小时后",now+10800],["tomorrow","明早 9 点",t9.getTime()/1e3]];
+  return all.filter(o=>!due||o[2]<due).map(o=>[o[0],o[1]]).concat([["","取消"]]);
+}
 function bindTodo(el,m){
   const T=m.todos[+el.dataset.i]||{},who={key:el.dataset.k,title:T.title||"",chat:T.chat||"",due:T.due||""};
   const fail=e=>toast("没保存上："+why(e));
@@ -1083,7 +1089,7 @@ function bindTodo(el,m){
   el.querySelector(".snz")?.addEventListener("click",e=>{
     e.stopPropagation();const old=el.querySelector(".snzmenu");if(old){old.remove();return}
     const sm=document.createElement("div");sm.className="snzmenu acts2";
-    sm.innerHTML=`<button class="btn line lg" data-h="1">1 小时后</button><button class="btn line lg" data-h="3">3 小时后</button><button class="btn line lg" data-h="tomorrow">明早 9 点</button><button class="btn line lg mute" data-h="">取消</button>`;
+    sm.innerHTML=snzOpts(T.due_ts).map(([h,tx])=>`<button class="btn line lg${h?"":" mute"}" data-h="${h}">${tx}</button>`).join("");
     el.querySelector(".acts2").after(sm);
     sm.onclick=ev=>{const b=ev.target.closest("button");if(!b)return;ev.stopPropagation();sm.remove();if(!b.dataset.h)return;tick();
       const h=b.dataset.h==="tomorrow"?"tomorrow":+b.dataset.h;
