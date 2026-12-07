@@ -4128,3 +4128,11 @@ def test_todo_snooze_exposed_on_card(monkeypatch):
         c.execute("INSERT OR REPLACE INTO snooze(k,title,until,chat,due) VALUES(?,?,?,?,?)", (k, "交材料", int(time.time()) + 3600, "群A", ""))
     out = A.annotate_todos(body)
     assert out["todos"][0]["snz"] > time.time()
+
+
+def test_todo_snooze_cancel():
+    c.post("/api/todo/snooze", headers=AUTH, json={"key": "取消我|群", "hours": 1})
+    r = c.post("/api/todo/snooze", headers=AUTH, json={"key": "取消我|群", "hours": "off"}).json()
+    assert r["ok"] and r["until"] == 0
+    with app_mod.db() as cn:
+        assert cn.execute("SELECT COUNT(*) n FROM snooze WHERE k=?", ("取消我|群",)).fetchone()["n"] == 0
