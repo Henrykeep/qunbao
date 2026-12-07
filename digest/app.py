@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.809"
+VERSION="0.39.810"
 
 
 
@@ -1025,6 +1025,7 @@ async def todo_snooze(req: Request):
     key = d.get("key")
     if not isinstance(key, str) or not key.strip():
         raise HTTPException(400, "缺少待办标识")
+    key = key.strip()[:400]  # 标识由「标题|群」拼成，正常不过百字；限长免得乱传的超长串塞进库
     h = d.get("hours")
     now = _nowdt()
     if h == "off":  # 取消已设的提醒
