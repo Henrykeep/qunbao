@@ -1018,7 +1018,7 @@ function todoCard(m,t,i){
     <div class="tbody"><div class="t">${pin?'<span class="pinmark">置顶</span>':""}${esc(t.title)}</div>${det?`<div class="d">${esc(det)}</div>`:""}
     <div class="meta">${t.due?`<span class="chip due ${late?"late":""}">${ICON.clock}${esc(t.due)}<span class="lt" data-ts="${t.due_ts||""}">${leftTxt(t.due_ts,now,dn)}</span></span>`:""}<span class="mi" title="${esc(src||"")}">${srcIcon(src)}<span class="cn2">${esc(t.chat)}</span>${(t.also||[]).length?`<span class="tag" title="${esc(t.also.join("、"))}">另 ${t.also.length} 个群也提到</span>`:""}${atBy.has(t.key)?'<span class="tag at">@我</span>':""}</span></div>
     ${t.quote?`<div class="quote"><div><blockquote>${hlAt(t.quote)}<cite>— ${esc(t.sender||"")}${t.sender?" · ":""}${esc(t.chat)}</cite></blockquote></div></div>`:""}
-    <div class="acts2"><button class="btn line lg go">去原文${ICON.arrow}</button><button class="btn line lg pinb">${pin?"取消置顶":"置顶"}</button><button class="btn line lg snz">稍后提醒</button>${t.due?`<a class="btn line lg acc cal" href="/api/ics?${new URLSearchParams({title:t.title,due:t.due,detail:t.detail||"",chat:t.chat||""})}">加到日历</a>`:""}</div></div>${ICON.down.replace("<svg",'<svg class="more" aria-hidden="true"')}</div>`;
+    <div class="acts2"><button class="btn line lg go">去原文${ICON.arrow}</button><button class="btn line lg pinb">${pin?"取消置顶":"置顶"}</button><button class="btn line lg snz">${snzLbl(t.snz)}</button>${t.due?`<a class="btn line lg acc cal" href="/api/ics?${new URLSearchParams({title:t.title,due:t.due,detail:t.detail||"",chat:t.chat||""})}">加到日历</a>`:""}</div></div>${ICON.down.replace("<svg",'<svg class="more" aria-hidden="true"')}</div>`;
 }
 function todoSection(m){
   const body=m.todos.length?m.todos.map((t,i)=>todoCard(m,t,i)).join(""):`<div class="empty"><div class="big">没有要你动手的事</div><span id="emptysub">${emptySub(m.st)}</span></div>`;
@@ -1065,6 +1065,8 @@ function bindHome(m){
   $$(".todo").forEach(el=>{if(!el._b){el._b=1;bindTodo(el,m)}});
 }
 /* 「稍后提醒」可选项：晚于截止时间的选项没有意义，不给；一个都不剩时只留取消 */
+/* 「稍后提醒」按钮文案：已设了提醒就写出几点，不用再点开确认；到点后回到默认 */
+function snzLbl(ts){if(!(ts>Date.now()/1e3))return"稍后提醒";const d=new Date(ts*1e3),n=new Date(),p=x=>String(x).padStart(2,"0");return`${d.getDate()===n.getDate()?"":"明天 "}${p(d.getHours())}:${p(d.getMinutes())} 提醒`}
 function snzOpts(due){
   const now=Date.now()/1e3,t9=new Date();t9.setHours(9,0,0,0);if(t9.getTime()/1e3<=now)t9.setDate(t9.getDate()+1);
   const all=[[1,"1 小时后",now+3600],[3,"3 小时后",now+10800],["tomorrow","明早 9 点",t9.getTime()/1e3]];
@@ -1093,7 +1095,7 @@ function bindTodo(el,m){
     el.querySelector(".acts2").after(sm);
     sm.onclick=ev=>{const b=ev.target.closest("button");if(!b)return;ev.stopPropagation();sm.remove();if(!b.dataset.h)return;tick();
       const h=b.dataset.h==="tomorrow"?"tomorrow":+b.dataset.h;
-      api("/api/todo/snooze",{...who,hours:h}).then(r=>toast(r.warn||r.msg||"已设好提醒")).catch(e=>toast("没设上："+why(e)))};
+      api("/api/todo/snooze",{...who,hours:h}).then(r=>{T.snz=r.until;el.querySelector(".snz").textContent=snzLbl(r.until);toast(r.warn||r.msg||"已设好提醒")}).catch(e=>toast("没设上："+why(e)))};
   });
   el.querySelector(".pinb")?.addEventListener("click",e=>{
     e.stopPropagation();const on=!el.classList.contains("pinned");el.classList.toggle("pinned",on);
