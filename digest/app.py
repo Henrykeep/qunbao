@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.826"
+VERSION="0.39.827"
 
 
 
@@ -2680,9 +2680,10 @@ def suggest_quiet(s=None, days: int = 3):
     s = s or settings()
     since = _now() - days * 86400
     with db() as c:
-        # 先在库里按群聚合，只把「够多条且没人 @ 过我」的群的消息读进内存
+        # 先在库里按群聚合，只把「够多条、没人 @ 过我、且不是已静音/私聊」的群的消息读进内存
         cand = c.execute("SELECT source, chat FROM msgs WHERE ts>=? GROUP BY source, chat "
                          "HAVING COUNT(*)>=15 AND SUM(at_me)=0", (since,)).fetchall()
+        cand = [k for k in cand if chat_mode(k["source"], k["chat"], s) in ("normal", "focus") and not k["chat"].startswith("私聊")]
         rows = [r for k in cand for r in c.execute(
             "SELECT * FROM msgs WHERE ts>=? AND source=? AND chat=?", (since, k["source"], k["chat"]))]
         has_items = {(r["source"], r["chat"]) for r in c.execute("SELECT DISTINCT source, chat FROM items")}
