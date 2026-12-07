@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.821"
+VERSION="0.39.822"
 
 
 
@@ -2592,20 +2592,25 @@ def chats(hours: int = 168, source: str = ""):
     with db() as c:
         today = {(r["source"], r["chat"]): r["n"] for r in c.execute(
             "SELECT source, chat, COUNT(*) n FROM msgs WHERE ts>=? GROUP BY source, chat", (day0,))}
-        rows = c.execute("""SELECT chat, source, COUNT(*) n, MAX(ts) last_ts, SUM(at_me) ats FROM msgs
+        since = _now() - hours * 3600
+        rows = c.execute("""SELECT chat, source, COUNT(*) n, MAX(ts) last_ts, SUM(at_me) ats, MAX(id) last_id FROM msgs
                             WHERE ts>=? AND (?='' OR source=?) GROUP BY chat, source ORDER BY last_ts DESC""",
-                         (_now() - hours * 3600, source, source)).fetchall()
+                         (since, source, source)).fetchall()
         nopen = {(r["source"], r["chat"]): r["n"] for r in c.execute(
             "SELECT source, chat, COUNT(*) n FROM items WHERE status='open' AND kind='todo' GROUP BY source, chat")}
+        # 每群最后一条、每群最近 50 个 @我：各一次查完，不再每群查两次
+        last = {r["id"]: r for r in c.execute("SELECT id, sender, text FROM msgs WHERE id IN (%s)"
+                                              % ",".join(str(r["last_id"]) for r in rows))} if rows else {}
+        at_ids = {}
+        for r in c.execute("""SELECT id, source, chat FROM (SELECT id, source, chat, ROW_NUMBER() OVER
+                              (PARTITION BY source, chat ORDER BY id DESC) rn FROM msgs WHERE at_me=1 AND ts>=?) WHERE rn<=50
+                              ORDER BY id DESC""", (since,)):
+            at_ids.setdefault((r["source"], r["chat"]), []).append(r["id"])
         out = []
         for r in rows:
-            m = c.execute("SELECT sender, text FROM msgs WHERE chat=? AND source=? ORDER BY id DESC LIMIT 1",
-                          (r["chat"], r["source"])).fetchone()
-            at_ids = [x["id"] for x in c.execute(
-                "SELECT id FROM msgs WHERE chat=? AND source=? AND at_me=1 AND ts>=? ORDER BY id DESC LIMIT 50",
-                (r["chat"], r["source"], _now() - hours * 3600))]
+            m = last.get(r["last_id"])
             out.append({"chat": r["chat"], "source": r["source"], "n": r["n"], "last_ts": r["last_ts"],
-                        "ats": r["ats"] or 0, "at_ids": at_ids, "last": f"{m['sender']}：{m['text']}" if m else "",
+                        "ats": r["ats"] or 0, "at_ids": at_ids.get((r["source"], r["chat"]), []), "last": f"{m['sender']}：{m['text']}" if m else "",
                         "open": nopen.get((r["source"], r["chat"]), 0),
                         "pin": (s.get("chat_pins") or {}).get(ckey(r["source"], r["chat"]), 0),
                         "mode": chat_mode(r["source"], r["chat"], s), "today": today.get((r["source"], r["chat"]), 0),
