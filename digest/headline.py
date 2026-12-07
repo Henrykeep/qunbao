@@ -19,6 +19,26 @@ def hot_tag(t) -> str:
     return "【@我】" if t.get("at_me") else "【紧急】" if t.get("urgency") == "high" else ""
 
 
+def todo_push_card(fresh) -> tuple:
+    """新待办推送的整张卡：(标题, 正文, 点开地址, Bark 级别)。纯函数，调用方只管发。
+    一件：标题=群名；同群多件：正文带件数/要紧数；跨群：标题带群数。
+    有要紧的事就直达最要紧的一件，都不要紧的跨群才落首页总览。"""
+    fresh = sorted(fresh, key=lambda t: not is_hot(t))  # 稳定排序：@我/紧急的排最前，其余保持原序
+    one = lambda t: hot_tag(t) + t.get("title", "") + (f"（{t['due']}）" if t.get("due") else "")
+    n, hot_n = len(fresh), sum(1 for t in fresh if is_hot(t))
+    chats = {(t.get("source") or "QQ", t.get("chat") or "") for t in fresh}
+    more = f" 等 {n} 件" if n > 3 else ""
+    deep = f"/#todo/{fresh[0]['id']}"
+    lvl = "timeSensitive" if hot_n else "active"
+    if n == 1:
+        return (fresh[0].get("chat") or "新待办"), "新待办：" + one(fresh[0]), deep, lvl
+    if len(chats) == 1:
+        body = f"{n} 件新待办" + (f"（{hot_n} 件要紧）" if hot_n else "") + "：" + "；".join(one(t) for t in fresh[:3]) + more
+        return (fresh[0].get("chat") or "新待办"), body, deep, lvl
+    title = f"{n} 件新待办 · {len(chats)} 个群" + (f" · {hot_n} 件要紧" if hot_n else "")
+    return title, "；".join(f"{one(t)} · {t.get('chat', '')}" for t in fresh[:3]) + more, (deep if hot_n else "/"), lvl
+
+
 def tidy_headline(t: str, limit: int = 30) -> str:
     """头条只留一件完整的事：太长就在标点处截断，绝不从半个词中间切开。"""
     t = (t or "").strip().strip("\"“”「」'").strip()
