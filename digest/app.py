@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.820"
+VERSION="0.39.821"
 
 
 
@@ -2476,17 +2476,21 @@ async def digest_now(req: Request):
 @app.get("/api/digests", dependencies=[Depends(auth)])
 def digests(limit: int = 30):
     limit = clamp(limit, 1, 200)
-    with db() as c:
-        rows = c.execute("SELECT * FROM digests ORDER BY ts DESC, id DESC LIMIT ?", (limit * 40,)).fetchall()
-    out, seen = [], set()
+    with db() as c:  # 先只读 id/ts/hours 挑出每天一期，再只取选中的那几期正文，不把几千期整段正文读进内存
+        light = c.execute("SELECT id, ts, hours FROM digests ORDER BY ts DESC, id DESC LIMIT ?", (limit * 40,)).fetchall()
+        pick, seen = [], set()
+        for r in light:
+            # 往期每天只留一期（当天最新那期；周报单独一期）：旧版每半小时整理一次会存一堆几乎一样的
+            k = (_ymd(r["ts"]), r["hours"] >= 168)
+            if k in seen:
+                continue
+            seen.add(k)
+            pick.append(r["id"])
+            if len(pick) >= limit:
+                break
+        rows = [c.execute("SELECT * FROM digests WHERE id=?", (i,)).fetchone() for i in pick]
+    out = []
     for r in rows:
-        # 往期每天只留一期（当天最新那期；周报单独一期）：旧版每半小时整理一次会存一堆几乎一样的
-        k = (_ymd(r["ts"]), r["hours"] >= 168)
-        if k in seen:
-            continue
-        seen.add(k)
-        if len(out) >= limit:
-            break
         b = body_of(r)
         out.append({"id": r["id"], "ts": r["ts"], "hours": r["hours"], "headline": b.get("headline", ""),
                     "todos": len([t for t in b.get("todos", []) if not t.get("done")]), "count": b.get("count", 0), "auto": bool(b.get("auto"))})
