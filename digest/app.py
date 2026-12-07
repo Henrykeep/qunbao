@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.772"
+VERSION="0.39.773"
 
 
 
@@ -480,7 +480,7 @@ async def push_new_todos(todos, s=None) -> bool:
         t = fresh[0]
         title, body, url = (t.get("chat") or "新待办"), "新待办：" + one(t), f"/#todo/{t['id']}"
     elif len(chats) == 1:
-        title, body, url = (fresh[0].get("chat") or "新待办"), f"{len(fresh)} 件新待办" + (f"（{hot_n} 件要紧）" if hot_n else "") + "：" + "；".join(one(t) for t in fresh[:3]) + more, "/"
+        title, body, url = (fresh[0].get("chat") or "新待办"), f"{len(fresh)} 件新待办" + (f"（{hot_n} 件要紧）" if hot_n else "") + "：" + "；".join(one(t) for t in fresh[:3]) + more, f"/#todo/{fresh[0]['id']}"  # 点开直达最要紧的一件，而不是落在首页再找
     else:
         title, body, url = f"{len(fresh)} 件新待办 · {len(chats)} 个群" + (f" · {hot_n} 件要紧" if hot_n else ""), "；".join(f"{one(t)} · {t.get('chat', '')}" for t in fresh[:3]) + more, "/"
     lvl = "timeSensitive" if any(is_hot(t) for t in fresh) else "active"
