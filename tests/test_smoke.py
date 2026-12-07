@@ -4151,3 +4151,30 @@ def test_snooze_push_body_has_due(monkeypatch):
                    ("催稿|某群", "催稿", 1, "某群", "周五 18:00"))
     asyncio.run(app_mod.check_snoozed())
     assert sent and sent[-1][1] == "某群 · 截止 周五 18:00"
+
+
+def test_snooze_pending_mutes_auto_reminder_and_fired_marks_reminded(monkeypatch):
+    """用户设了稍后提醒：自动「还剩 N 小时」让路；稍后提醒响过之后，自动提醒也不再补一遍。"""
+    import asyncio
+    from datetime import datetime, timedelta
+    _fresh()
+    now = int(time.time())
+    due = (datetime.fromtimestamp(now, app_mod.TZ) + timedelta(minutes=50)).strftime("%Y-%m-%d %H:%M")
+    with app_mod.db() as x:
+        i = x.execute("INSERT INTO items(source,chat,kind,title,due,urgency,status,first_ts,updated_ts,reminded) "
+                      "VALUES('QQ','让路群','todo','交表',?,'mid','open',?,?,0)", (due, now, now)).lastrowid
+        x.execute("INSERT OR REPLACE INTO snooze(k,title,until,chat,due) VALUES(?,?,?,?,?)", (f"item:{i}", "交表", now + 600, "让路群", due))
+    sent = []
+    async def fake(title, body, *a, **k):
+        sent.append(title); return True
+    monkeypatch.setattr(app_mod, "push", fake)
+    monkeypatch.setattr(app_mod, "has_push", lambda *a, **k: True)
+    monkeypatch.setattr(app_mod, "in_digest", lambda *a, **k: True)
+    asyncio.run(app_mod.check_reminders())
+    assert not [t for t in sent if t.startswith("还剩")]
+    with app_mod.db() as x:
+        x.execute("UPDATE snooze SET until=1 WHERE k=?", (f"item:{i}",))
+    asyncio.run(app_mod.check_reminders())
+    assert [t for t in sent if t.startswith("提醒：")] and not [t for t in sent if t.startswith("还剩")]
+    with app_mod.db() as x:
+        assert x.execute("SELECT reminded FROM items WHERE id=?", (i,)).fetchone()["reminded"] == 1
