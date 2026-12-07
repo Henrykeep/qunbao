@@ -3952,3 +3952,9 @@ def test_sort_key_done_last():
     done = dict(base, pinned=True, due="2000-01-01 08:00", done=True)
     op = dict(base, due="2099-01-01 08:00")
     assert sorted([done, op], key=A._sort_key({})) == [op, done]
+
+
+def test_rule_headline_urgent_ranks_with_at_me():
+    from headline import rule_headline
+    items = [{"title": "交材料", "due": "12月30日 23:59"}, {"title": "查寝", "due": "12月31日 23:59", "urgency": "high"}]
+    assert "最急：查寝" in rule_headline(items)
