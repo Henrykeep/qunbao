@@ -4080,3 +4080,26 @@ def test_supervise_restarts_crashed_loop():
 
     asyncio.run(m.supervise("t", flaky, retry=0))
     assert n["c"] == 3
+
+
+def test_supervise_backoff_resets_after_long_run(monkeypatch):
+    import asyncio
+    import app as m
+    clk = {"t": 0.0}
+    monkeypatch.setattr(m, "_clock", lambda: clk["t"])
+    waits, n = [], {"c": 0}
+
+    async def fake_sleep(w):
+        waits.append(w)
+
+    monkeypatch.setattr(m.asyncio, "sleep", fake_sleep)
+
+    async def loop():
+        n["c"] += 1
+        if n["c"] == 3:
+            clk["t"] += 1000  # 稳定跑了很久
+        if n["c"] < 4:
+            raise RuntimeError("boom")
+
+    asyncio.run(m.supervise("t", loop, retry=5, cap=120))
+    assert waits == [5, 10, 5]
