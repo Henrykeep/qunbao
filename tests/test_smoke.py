@@ -3934,3 +3934,13 @@ def test_env_half_suffix(monkeypatch):
     assert env_int("X_H", 1, unit="s") == 210
     monkeypatch.setenv("X_H", "一刻钟")
     assert env_int("X_H", 1, unit="s") == 900
+
+
+def test_sort_key_overdue_before_at_me():
+    import app as A
+    base = {"pinned": False, "source": "QQ", "chat": "g", "first_ts": 1}
+    late = dict(base, at_me=False, due="2000-01-01 08:00")
+    fut = dict(base, at_me=True, due="2099-01-01 08:00")
+    pin = dict(base, at_me=False, due="2099-01-01 08:00", pinned=True)
+    k = A._sort_key({})
+    assert [t is x for t, x in zip(sorted([fut, late, pin], key=k), [pin, late, fut])] == [True] * 3
