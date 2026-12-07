@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.779"
+VERSION="0.39.780"
 
 
 
@@ -230,6 +230,22 @@ def _locked(ip: str) -> bool:
     return len(fails) >= 8
 
 
+_bg: set = set()  # 补发任务的强引用：事件循环只弱引用 task，不留着可能被回收而没跑完
+
+
+def later(delay: float, make) -> None:
+    """delay 秒后跑 make() 返回的协程（推送补发）；失败只记日志，不让异常变成无人认领的 task 报错。"""
+    async def run():
+        await asyncio.sleep(delay)
+        try:
+            await make()
+        except Exception:
+            _log.exception("延迟任务失败")
+    t = asyncio.get_running_loop().create_task(run())
+    _bg.add(t)
+    t.add_done_callback(_bg.discard)
+
+
 def _fail(ip: str) -> None:  # 记一次口令错；只留最近 8 条（够判锁定），长时间被扫也不涨内存
     _fails[ip] = (_fails.get(ip, []) + [_clock()])[-8:]
 
@@ -408,8 +424,7 @@ async def push(title: str, body: str, key: str = "", force=False, test=False, le
         if key:
             _last_push.pop(key, None)  # 没送达就不占限频名额，下一条同群消息可以马上再试
         if level == "timeSensitive" and not test and not _retrying:  # 紧急的 30 秒后再补发一次
-            asyncio.get_running_loop().call_later(30, lambda: asyncio.ensure_future(
-                push(title, body, level, key=key, force=True, url=url, tag=tag, web=web, bark=bark, _retrying=True)))
+            later(30, lambda: push(title, body, level, key=key, force=True, url=url, tag=tag, web=web, bark=bark, _retrying=True))
     return ok_b or ok_w
 
 
@@ -483,7 +498,7 @@ async def push_new_todos(todos, s=None, _retry: bool = False) -> bool:
     if not ok and not _retry and lvl != "timeSensitive" and has_push(s) and not in_quiet(s):  # 没送达（网络抖动）：撤销已推标记，60 秒后补一次，别让新待办悄悄丢掉（紧急的 push() 自己 30 秒后补，这里不再叠一次免得重复推）
         with db() as c:
             c.executemany("DELETE FROM pushed WHERE k=?", [(f"item:{t['id']}",) for t in fresh])
-        asyncio.get_running_loop().call_later(60, lambda: asyncio.ensure_future(push_new_todos(fresh, s, _retry=True)))
+        later(60, lambda: push_new_todos(fresh, s, _retry=True))
     return ok
 
 
