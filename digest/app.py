@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.780"
+VERSION="0.39.781"
 
 
 
@@ -565,8 +565,8 @@ async def save(source, chat, sender, text, ts=None, at_me=False, imgs="", dedup=
         why, level = hit
         # 标题直接说是什么事：「@你 · 计科2201」+ 原话；非 @我 的每群 10 分钟最多一条
         brief = re.sub(r"\s+", " ", text)[:120]
-        asyncio.create_task(push_msg(cur.lastrowid, f"{why} · {chat}", f"{sender}：{brief}", key=ckey(source, chat),
-                                     level=level, gap=60 if level == "timeSensitive" else 600))
+        later(0, lambda: push_msg(cur.lastrowid, f"{why} · {chat}", f"{sender}：{brief}", key=ckey(source, chat),
+                                  level=level, gap=60 if level == "timeSensitive" else 600))
     return True
 
 
