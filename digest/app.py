@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.807"
+VERSION="0.39.808"
 
 
 
@@ -1933,6 +1933,9 @@ async def check_snoozed():
             with db() as c:  # 用户亲手定的时间到了，系统自动的「还剩 N 小时」就不必再响一遍
                 c.execute("UPDATE items SET reminded=1 WHERE id=?", (it["id"],))
         else:
+            if r["k"].startswith("item:") and r["k"][5:].isdigit():  # 事项已被清理：不能拿「item:123」当标题推出去
+                if not r["title"] or r["title"] == r["k"]:
+                    continue
             t0, ch0 = split_key(r["k"])
             t = {"title": r["title"] or t0, "chat": r["chat"] or ch0, "due": r["due"] or ""}
             if find_match(t, done):
