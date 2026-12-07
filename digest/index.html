@@ -971,7 +971,7 @@ function homeModel(st){
   const todos=d.todos||[],allAts=st.at_me||[];
   const ats=allAts.filter(a=>!a.covered);  // 已整理进待办的 @我 不再单列，在那张待办上标「@我」
   const open=todos.filter(t=>!isDone(t));
-  const soon=open.filter(t=>t.due_ts&&t.due_ts-now<48*3600&&t.due_ts>now).length;
+  const soon=open.filter(t=>t.due_ts&&t.due_ts-now<48*3600).length;
   const gN=g=>ps[(g.source||"QQ")+"|"+g.chat]??per[g.chat]??0;
   const groups=(d.groups||[]).map(g=>({...g,n:gN(g)})).sort(byTier(g=>chatTier(g.focus?"focus":"normal",g.open||0,0),g=>g.n,g=>pinOf(g.source,g.chat,st.chat_pins)));
   return {st,d,now,isDone,isPin,todos,notices:d.notices||[],ats,allAts,open,soon,groups,links:st.links||[],atBy:new Set(allAts.filter(a=>a.covered).map(a=>a.by||""))};
@@ -995,7 +995,7 @@ function homeHero(m){
   return `<div class="greet fade">${st.is_latest?greet()+" · ":""}${RANGE[st.hours]||"最近"} ${d.count??0} 条消息 · ${d.chats??0} 个群</div>
   <div class="headline fade">${esc(headLine(st))}</div>
   <div class="stats fade" data-sec="stats"><button class="stat" data-go="todo"><div class="n" id="prog-n">${open.length}</div><div class="l">件待办</div></button>
-  <button class="stat ${soon?"hot":""}" id="st-soon" data-go="todo"><div class="n">${soon}</div><div class="l">48 小时内截止</div></button>
+  <button class="stat ${soon?"hot":""}" id="st-soon" data-go="todo"><div class="n">${soon}</div><div class="l">快到期或已逾期</div></button>
   <button class="stat" id="st-at" data-go="${ats.length?"at":"todo"}"><div class="n">0</div><div class="l">条 @我 没处理</div></button></div>`;
 }
 function leftTxt(ts,now,dn){// 截止前 48 小时内补「还剩 X」；已过期不论多久都补「已过 X」（拖了几天一眼看出），尚远的不显示
@@ -1168,7 +1168,7 @@ function updateProg(){
   if(ST&&ST.is_latest!==false&&!viewId)setBadge(all-done);
   // 其余数字都跟着勾选实时重算，不等下一次刷新：待办数、48 小时内截止、没处理的 @我、今天新增
   const now=Date.now()/1000,open=$$(".todo:not(.done)");
-  const soon=open.filter(e=>{const d=+e.dataset.due;return d&&d>now&&d-now<48*3600}).length;
+  const soon=open.filter(e=>{const d=+e.dataset.due;return d&&d-now<48*3600}).length;
   const ss=$("#st-soon");if(ss){ss.querySelector(".n").textContent=String(soon);ss.classList.toggle("hot",soon>0)}
   const openKeys=new Set(open.map(e=>e.dataset.ik).filter(Boolean));
   const at=(window._atFree||0)+(window._atCov||[]).filter(k=>k&&openKeys.has(k)).length;
