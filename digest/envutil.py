@@ -18,6 +18,39 @@ _SEC = {"s": 1, "sec": 1, "秒钟": 1, "秒": 1, "分钟": 60, "分": 60, "min":
 _CN = {c: i for i, c in enumerate('零一二三四五六七八九十')}
 _CN['两'] = 2
 
+def _cn_num(t):
+    """中文数字 0-99：三 / 两 / 十五 / 二十 / 二十五。"""
+    if "十" in t:
+        a, _, b = t.partition("十")
+        return (_CN[a] if a else 1) * 10 + (_CN[b] if b else 0)
+    return _CN[t]
+
+
+def _cn_digits(v):
+    import re
+    return re.sub(r"[零一二两三四五六七八九十]+", lambda m: str(_cn_num(m.group())), v)
+
+
+_U = r"(?:个?小时|h|天|d|分钟|分|min|秒钟|秒|s)"
+_UN = {"小时": "小时", "h": "小时", "天": "天", "d": "天", "分钟": "分钟", "分": "分钟", "min": "分钟", "秒钟": "秒", "秒": "秒", "s": "秒"}
+
+
+def _dur_words(v):
+    """口语时长归一成「数字+单位」：一刻钟 / 半小时 / 1个半小时 / 2小时半 / 2分半 / 1小时30分 / 1天12小时。"""
+    import re
+    v = re.sub(r"^1?\s*刻钟?$", "15分钟", v)
+    v = re.sub(r"^半\s*个?(?=小时|分钟|天)", "0.5", v)
+    v = re.sub(r"^(\d+)\s*个半(?=小时|分钟|天)", lambda m: str(int(m.group(1)) + 0.5), v)
+    v = re.sub(r"^(\d+)\s*个?(小时|天|分)半(?:钟)?$", lambda m: str(int(m.group(1)) + 0.5) + ("分钟" if m.group(2) == "分" else m.group(2)), v)
+    m = re.fullmatch(r"(\d+)\s*(个?小时|h)\s*(\d+)\s*(?:分钟|分|min)?", v, flags=re.I)
+    if m:
+        return f"{int(m.group(1)) * 60 + int(m.group(3))}分钟"
+    m = re.fullmatch(r"(\d+)\s*(天|d)\s*(\d+)\s*(?:个?小时|h)?", v, flags=re.I)
+    if m:
+        return f"{int(m.group(1)) * 24 + int(m.group(3))}小时"
+    return v
+
+
 
 def _num(name, default, unit=None):
     """数字字符串：全角数字转半角，去掉末尾单位（30s/30秒/8点），中文输入法常见。"""
@@ -26,22 +59,8 @@ def _num(name, default, unit=None):
     v = v.replace("．", ".").replace("－", "-")
     if re.fullmatch(r"\d{1,3}(?:[,，]\d{3})+(?:\.\d+)?", v):
         v = re.sub(r"[,，]", "", v)  # 千分位 1,000 否则读不出回退默认值
-    m = re.fullmatch(r"(\d+)\s*(?:个?小时|h)\s*(\d+)\s*(?:分钟|分|min)?", v, flags=re.I)
-    if m:  # 1小时30分 → 90分钟
-        v = f"{int(m.group(1)) * 60 + int(m.group(2))}分钟"
-    m = re.fullmatch(r"(\d+)\s*(?:天|d)\s*(\d+)\s*(?:个?小时|h)?", v, flags=re.I)
-    if m:  # 1天12小时 → 36小时
-        v = f"{int(m.group(1)) * 24 + int(m.group(2))}小时"
-    v = re.sub(r"^(\d+)\s*个?(?=小时|天)(小时|天)半$", lambda m: str(int(m.group(1)) + 0.5) + m.group(2), v)  # 2小时半
-    v = re.sub(r"^([一二两三四五六七八九十])个?(小时|天)半$", lambda m: str(_CN[m.group(1)] + 0.5) + m.group(2), v)  # 三小时半
-    v = re.sub(r"^(一|1)\s*刻钟?$", "15分钟", v)  # 一刻钟
-    v = re.sub(r"^(\d+)\s*分半(?:钟)?$", lambda m: str(int(m.group(1)) + 0.5) + "分钟", v)  # 2分半
-    v = re.sub(r"^([一二两三四五六七八九十])分半(?:钟)?$", lambda m: str(_CN[m.group(1)] + 0.5) + "分钟", v)  # 两分半
-    v = re.sub(r"^半\s*个?(?=小时|分钟|天)", "0.5", v)  # 半小时
-    v = re.sub(r"^([一二两三四五六七八九十])个半(?=小时|分钟|天)", lambda m: str(_CN[m.group(1)] + 0.5), v)  # 一个半小时
-    v = re.sub(r"^([一二两三四五六七八九]?十)([一二三四五六七八九]?)(?=\s*个?\s*(?:小时|分钟|分|秒钟|秒|天)$)",
-               lambda m: str((_CN.get(m.group(1)[0], 1) if len(m.group(1)) == 2 else 1) * 10 + _CN.get(m.group(2), 0)), v)  # 十五分钟/二十分钟
-    v = re.sub(r"^([一二两三四五六七八九十])(?=\s*个?\s*(?:小时|分钟|分|秒钟|秒|天)$)", lambda m: str(_CN[m.group(1)]), v)  # 三分钟
+    v = _cn_digits(v)
+    v = _dur_words(v)
     m = re.fullmatch(r"(.*?)\s*个?\s*(s|sec|秒钟|秒|点|个|次|分钟|分|min|小时|h|天|d)", v, flags=re.I)
     if not m:
         return v
