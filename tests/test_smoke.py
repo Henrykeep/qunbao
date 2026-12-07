@@ -4337,3 +4337,11 @@ def test_ask_question_is_capped():
         app_mod.llm = ol
     assert r.status_code == 200
     assert max(len(x["content"]) for x in seen["q"] if x["role"] == "user") < 3000
+
+
+def test_search_like_wildcards_literal():
+    like_pat = app_mod.like_pat
+    assert like_pat("100%_a") == "%100\\%\\_a%"
+
+    assert c.get("/api/messages?q=%25", headers=AUTH).status_code == 200
+    assert len(c.get("/api/messages?q=" + "x" * 5000, headers=AUTH).json()) == 0
