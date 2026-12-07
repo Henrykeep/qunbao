@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.816"
+VERSION="0.39.817"
 
 
 
@@ -74,7 +74,6 @@ WEB_USER = env_str("WEB_USER", "me")
 WEB_PASS = env_str("WEB_PASS", "", literal=True)
 INGEST_TOKEN = env_token("INGEST_TOKEN", "")
 ONEBOT_TOKEN = env_token("ONEBOT_TOKEN", "")
-MAX_CHARS = env_int("MAX_CHARS", 60000, lo=1)
 KEEP_DAYS = env_int("KEEP_DAYS", 30, lo=1, unit="d")   # 0 或负数会让清理删光消息
 BACKUP_KEEP = env_int("BACKUP_KEEP", 3, lo=1)  # 数据库快照保留份数
 NAPCAT_DATA = env_path("NAPCAT_DATA", "/napcat_qq")   # NapCat 的 QQ 数据目录（docker-compose 挂进来），用来清图片缓存
@@ -952,21 +951,6 @@ async def llm(messages, as_json=False):
     if code != 451:  # 审核拦截由调用方拆块跳过，不算「大模型坏了」，不挂红色报错
         LLM_STATE.update(ok=False, err=err, ts=_now(), code=code, fail_since=LLM_STATE.get("fail_since") or _clock())
     raise HTTPException(502, err, headers={"x-llm-code": str(code)})
-
-
-def transcript(hours: int):
-    s = settings()
-    since = _now() - hours * 3600
-    with db() as c:
-        rows = c.execute("SELECT * FROM msgs WHERE ts>=? ORDER BY ts", (since,)).fetchall()
-    rows = [r for r in rows if in_digest(r["source"], r["chat"], s) and classify(r, s) != "drop"]
-    lines = [f"[{_dt(r['ts']):%m-%d %H:%M}][{r['source']}·{r['chat']}]"
-             f"{'【重点群】' if chat_mode(r['source'], r['chat'], s) == 'focus' else ''}"
-             f"{' (@我)' if r['at_me'] else ''} {r['sender']}: {r['text']}" for r in rows]
-    text = "\n".join(lines)
-    if len(text) > MAX_CHARS:  # 太长时保留最新的部分
-        text = text[-MAX_CHARS:]
-    return rows, text
 
 
 def about_me(s):
