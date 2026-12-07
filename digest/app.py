@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.825"
+VERSION="0.39.826"
 
 
 
@@ -2589,12 +2589,13 @@ def chats(hours: int = 168, source: str = ""):
     s = settings()
     day0 = _day0()
     with db() as c:
-        today = {(r["source"], r["chat"]): r["n"] for r in c.execute(
-            "SELECT source, chat, COUNT(*) n FROM msgs WHERE ts>=? GROUP BY source, chat", (day0,))}
         since = _now() - hours * 3600
-        rows = c.execute("""SELECT chat, source, COUNT(*) n, MAX(ts) last_ts, SUM(at_me) ats, MAX(id) last_id FROM msgs
-                            WHERE ts>=? AND (?='' OR source=?) GROUP BY chat, source ORDER BY last_ts DESC""",
-                         (since, source, source)).fetchall()
+        # 一次扫表同时得出「时间窗内」和「今天」两组计数，不再各扫一遍
+        rows = c.execute("""SELECT chat, source, SUM(ts>=?1) n, SUM(ts>=?2) today,
+                            MAX(CASE WHEN ts>=?1 THEN ts END) last_ts, SUM(at_me AND ts>=?1) ats,
+                            MAX(CASE WHEN ts>=?1 THEN id END) last_id FROM msgs
+                            WHERE ts>=MIN(?1,?2) AND (?3='' OR source=?3) GROUP BY chat, source
+                            HAVING SUM(ts>=?1)>0 ORDER BY last_ts DESC""", (since, day0, source)).fetchall()
         nopen = {(r["source"], r["chat"]): r["n"] for r in c.execute(
             "SELECT source, chat, COUNT(*) n FROM items WHERE status='open' AND kind='todo' GROUP BY source, chat")}
         # 每群最后一条、每群最近 50 个 @我：各一次查完，不再每群查两次
@@ -2612,7 +2613,7 @@ def chats(hours: int = 168, source: str = ""):
                         "ats": r["ats"] or 0, "at_ids": at_ids.get((r["source"], r["chat"]), []), "last": f"{m['sender']}：{m['text']}" if m else "",
                         "open": nopen.get((r["source"], r["chat"]), 0),
                         "pin": (s.get("chat_pins") or {}).get(ckey(r["source"], r["chat"]), 0),
-                        "mode": chat_mode(r["source"], r["chat"], s), "today": today.get((r["source"], r["chat"]), 0),
+                        "mode": chat_mode(r["source"], r["chat"], s), "today": r["today"],
                         "muted": chat_mode(r["source"], r["chat"], s) == "off"})
     return out
 
