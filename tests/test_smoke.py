@@ -4153,6 +4153,20 @@ def test_snooze_push_body_has_due(monkeypatch):
     assert sent and sent[-1][1] == "某群 · 截止 周五 18:00"
 
 
+def test_snooze_push_body_flags_overdue(monkeypatch):
+    import asyncio
+    sent = []
+    async def fake(title, body, *a, **k):
+        sent.append(body); return True
+    monkeypatch.setattr(app_mod, "push", fake)
+    with app_mod.db() as cn:
+        cn.execute("DELETE FROM snooze")
+        cn.execute("INSERT OR REPLACE INTO snooze(k,title,until,chat,due) VALUES(?,?,?,?,?)",
+                   ("过期|某群", "过期", 1, "某群", "2020-01-01 10:00"))
+    asyncio.run(app_mod.check_snoozed())
+    assert sent[-1] == "某群 · 已过截止 2020-01-01 10:00"
+
+
 def test_snooze_pending_mutes_auto_reminder_and_fired_marks_reminded(monkeypatch):
     """用户设了稍后提醒：自动「还剩 N 小时」让路；稍后提醒响过之后，自动提醒也不再补一遍。"""
     import asyncio
