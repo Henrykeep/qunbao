@@ -8,10 +8,10 @@ import httpx
 import watchdog as _watchdog
 from envutil import env_name, env_int, env_float, env_str, env_path, env_url, env_token, norm_url
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
-from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.824"
+VERSION="0.39.825"
 
 
 
@@ -2730,13 +2730,29 @@ def api_backup_db():
 
 @app.get("/api/export", dependencies=[Depends(auth)])
 def export_all():
-    with db() as c:
-        msgs = [dict(r) for r in c.execute("SELECT * FROM msgs ORDER BY id")]
-        dg = [dict(r) for r in c.execute("SELECT * FROM digests ORDER BY id")]
+    """导出 JSON：消息/往期逐行流式输出，不把整库先读进内存再序列化；格式不变。"""
     st = settings()
     st.pop("bark_url", None)
-    data = {"version": VERSION, "exported": _now(), "settings": st, "digests": dg, "messages": msgs}
-    return JSONResponse(data, headers={"Content-Disposition": f'attachment; filename="qunbao-{_nowdt():%Y%m%d}.json"'})
+
+    def rows(table):
+        with db() as c:
+            for r in c.execute(f"SELECT * FROM {table} ORDER BY id"):
+                yield json.dumps(dict(r), ensure_ascii=False)
+
+    def gen():
+        yield '{"version": %s, "exported": %s, "settings": %s' % (
+            json.dumps(VERSION), json.dumps(_now()), json.dumps(st, ensure_ascii=False))
+        for key, table in (("digests", "digests"), ("messages", "msgs")):
+            yield ', "%s": [' % key
+            first = True
+            for line in rows(table):
+                yield line if first else ", " + line
+                first = False
+            yield "]"
+        yield "}"
+
+    return StreamingResponse(gen(), media_type="application/json",
+                             headers={"Content-Disposition": f'attachment; filename="qunbao-{_nowdt():%Y%m%d}.json"'})
 
 
 @app.post("/api/settings", dependencies=[Depends(auth)])
