@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.823"
+VERSION="0.39.824"
 
 
 
@@ -2822,7 +2822,7 @@ from askfmt import CITE_RE, _q_terms, cite, tidy_bullets  # noqa: E402,F401 (0.3
 def ask_context(q: str, s: dict, chat: str = "", source: str = "", since_id: int = 0, hours: int = 72, prior: str = ""):
     """问答检索：限定群（任何档位都能问）或全局（排除「不看」的群）；先去噪，消息太多时按关键词 + 重点 + 最新挑一部分。"""
     since = _now() - hours * 3600
-    sql, args = "SELECT * FROM msgs WHERE ts>=?", [since]
+    sql, args = "SELECT id, ts, source, chat, sender, text, at_me FROM msgs WHERE ts>=?", [since]  # 只取问答用到的列
     if chat:
         sql += " AND chat=?"; args.append(chat)
         if source:
