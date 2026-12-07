@@ -1004,7 +1004,9 @@ function leftTxt(ts,now,dn){// 截止前 48 小时内补「还剩 X」；已过�
   return d>0?" · 还剩"+x:" · 已过"+x;
 }
 function tickLeft(){// 刷新「还剩/已过」，不用等重绘
-  const now=Date.now()/1e3;document.querySelectorAll(".todo:not(.done) .lt[data-ts]").forEach(e=>{const x=leftTxt(+e.dataset.ts,now,false);if(e.textContent!==x)e.textContent=x;});
+  const now=Date.now()/1e3;document.querySelectorAll(".todo:not(.done) .lt[data-ts]").forEach(e=>{const x=leftTxt(+e.dataset.ts,now,false);if(e.textContent!==x)e.textContent=x;
+    const c=e.closest(".chip");if(c&&e.dataset.ts)c.classList.toggle("late",+e.dataset.ts<now)});  // 停在页面上跨过截止点：红标和「快到期或已逾期」数字一起变
+  if(curView==="home"&&$("#st-soon"))updateProg();
 }
 function todoCard(m,t,i){
   const {st,now,isDone,isPin,atBy}=m,dn=isDone(t),pin=isPin(t),src=t.source||(st.chat_src||{})[t.chat],late=t.due_ts&&t.due_ts<now&&!dn;
