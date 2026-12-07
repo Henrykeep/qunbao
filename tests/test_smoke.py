@@ -4024,9 +4024,8 @@ def test_push_new_todos_failed_push_unmarks_and_schedules_retry(monkeypatch):
     monkeypatch.setattr(A, "has_push", lambda s: True)
     monkeypatch.setattr(A, "in_quiet", lambda s: False)
     async def run():
-        loop = asyncio.get_running_loop()
         later = []
-        monkeypatch.setattr(loop, "call_later", lambda d, f: later.append(d))
+        monkeypatch.setattr(A, "later", lambda d, f: later.append(d))
         ok = await A.push_new_todos([{"id": 990031, "chat": "甲群", "title": "开会"}])
         return ok, later
     ok, later = asyncio.run(run())
