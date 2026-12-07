@@ -3958,3 +3958,16 @@ def test_rule_headline_urgent_ranks_with_at_me():
     from headline import rule_headline
     items = [{"title": "交材料", "due": "12月30日 23:59"}, {"title": "查寝", "due": "12月31日 23:59", "urgency": "high"}]
     assert "最急：查寝" in rule_headline(items)
+
+
+def test_push_new_todos_multi_chat_title_counts_hot(monkeypatch):
+    import asyncio, app as A
+    got = {}
+    async def fake(title, body, **kw):
+        got["title"] = title
+        return True
+    monkeypatch.setattr(A, "push", fake)
+    ts = [{"id": 990001, "chat": "甲群", "title": "交表", "at_me": 1},
+          {"id": 990002, "chat": "乙群", "title": "开会"}]
+    asyncio.run(A.push_new_todos(ts))
+    assert got["title"] == "2 件新待办 · 2 个群 · 1 件要紧"
