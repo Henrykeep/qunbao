@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.819"
+VERSION="0.39.820"
 
 
 
@@ -1083,13 +1083,12 @@ def classify(r, s) -> str:
 def _scan_rows(full=False):
     """自上次整理以来的新消息（按全局水位 + 每群 last_msg_id）。没有水位时只看最近 24 小时。"""
     wm = None if full else kv_get("scan_id")
-    with db() as c:
-        if wm is None:
-            rows = c.execute("SELECT * FROM msgs WHERE ts>=? ORDER BY id", (_now() - 86400,)).fetchall()
-        else:
-            rows = c.execute("SELECT * FROM msgs WHERE id>? ORDER BY id", (int(wm),)).fetchall()
-        last = {} if full else {(r["source"], r["chat"]): r["last_msg_id"] for r in c.execute("SELECT * FROM chat_state")}
-    return [r for r in rows if r["id"] > (last.get((r["source"], r["chat"])) or 0)]
+    cond, args = ("m.ts>=?", [_now() - 86400]) if wm is None else ("m.id>?", [int(wm)])
+    join = "" if full else ("LEFT JOIN chat_state cs ON cs.source=m.source AND cs.chat=m.chat "
+                            "AND m.id<=COALESCE(cs.last_msg_id,0) ")
+    where = cond if full else cond + " AND cs.chat IS NULL"
+    with db() as c:  # 已整理过的消息在库里就排除，不把它们读进内存
+        return c.execute(f"SELECT m.* FROM msgs m {join}WHERE {where} ORDER BY m.id", args).fetchall()
 
 
 _pend_cache = {"key": None, "cls": {}}
