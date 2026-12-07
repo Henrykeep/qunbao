@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.818"
+VERSION="0.39.819"
 
 
 
@@ -1287,12 +1287,11 @@ def rule_backfill(hours: int = 6, now=None) -> int:
     """升级后补一遍：最近几小时里已经整理过、但当时没变成待办的查寝/点名/开会（每个版本只跑一次）。"""
     now = int(now or _clock())
     s = settings()
-    with db() as c:
-        rows = c.execute("SELECT * FROM msgs WHERE ts>=? ORDER BY id", (now - hours * 3600,)).fetchall()
     by = {}
-    for r in rows:
-        if EVENT_RE.search(r["text"] or "") or "@全体" in (r["text"] or ""):
-            by.setdefault((r["source"], r["chat"]), []).append(r)
+    with db() as c:  # 逐行扫描、只留命中的，不把时间窗内所有消息一次读进内存
+        for r in c.execute("SELECT * FROM msgs WHERE ts>=? ORDER BY id", (now - hours * 3600,)):
+            if EVENT_RE.search(r["text"] or "") or "@全体" in (r["text"] or ""):
+                by.setdefault((r["source"], r["chat"]), []).append(r)
     n = 0
     for (src, chat), rs in by.items():
         if in_digest(src, chat, s):
