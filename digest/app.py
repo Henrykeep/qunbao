@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.774"
+VERSION="0.39.775"
 
 
 
@@ -471,19 +471,7 @@ async def push_new_todos(todos, s=None) -> bool:
         fresh.append(t)
     if not fresh:
         return False
-    fresh.sort(key=lambda t: not is_hot(t))  # 只列前三件时，@我/紧急的排最前（稳定排序，其余保持原序）
-    one = lambda t: hot_tag(t) + t.get("title", "") + (f"（{t['due']}）" if t.get("due") else "")
-    chats = {(t.get("source") or "QQ", t.get("chat") or "") for t in fresh}
-    hot_n = sum(1 for t in fresh if is_hot(t))  # 合并推送都带上要紧件数，不点开也知道急不急
-    more = f" 等 {len(fresh)} 件" if len(fresh) > 3 else ""  # 超过三件时说清还有几件，不让人以为只有三件
-    if len(fresh) == 1:
-        t = fresh[0]
-        title, body, url = (t.get("chat") or "新待办"), "新待办：" + one(t), f"/#todo/{t['id']}"
-    elif len(chats) == 1:
-        title, body, url = (fresh[0].get("chat") or "新待办"), f"{len(fresh)} 件新待办" + (f"（{hot_n} 件要紧）" if hot_n else "") + "：" + "；".join(one(t) for t in fresh[:3]) + more, f"/#todo/{fresh[0]['id']}"  # 点开直达最要紧的一件，而不是落在首页再找
-    else:
-        title, body, url = f"{len(fresh)} 件新待办 · {len(chats)} 个群" + (f" · {hot_n} 件要紧" if hot_n else ""), "；".join(f"{one(t)} · {t.get('chat', '')}" for t in fresh[:3]) + more, (f"/#todo/{fresh[0]['id']}" if hot_n else "/")  # 有要紧的就直达它；都不要紧才落首页总览
-    lvl = "timeSensitive" if any(is_hot(t) for t in fresh) else "active"
+    title, body, url, lvl = todo_push_card(fresh)
     return await push(title, body, force=True, level=lvl, url=url, tag=f"todo-{fresh[0]['id']}")
 
 
@@ -1027,7 +1015,7 @@ CHUNK_CHARS = env_int("CHUNK_CHARS", 6000, lo=1)   # 每块最多这么多字（
 LLM_PARALLEL = 4             # 手动/定时整理时同时整理的群数
 from auto_stats import summarize  # noqa: E402
 from auto_due import plan_chats  # noqa: E402
-from headline import is_hot, hot_tag, check_headline, live_head_plan, tidy_headline, rule_headline, QUIET_HEADS, _head_score, HEAD_MATCH  # noqa: E402,F401 (0.34.31 拆出)
+from headline import is_hot, hot_tag, todo_push_card, check_headline, live_head_plan, tidy_headline, rule_headline, QUIET_HEADS, _head_score, HEAD_MATCH  # noqa: E402,F401 (0.34.31 拆出)
 from auto_due import chat_due, fail_record, should_give_up  # noqa: E402 (0.34.29 拆出)
 from noise import is_noise, NOISE_WORDS, NOISE_PH, PLACEHOLDER_RE, RECALL_RE, SYS_RE  # noqa: E402 (0.34.28 拆出)
 
