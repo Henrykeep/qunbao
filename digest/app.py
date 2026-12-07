@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.806"
+VERSION="0.39.807"
 
 
 
@@ -1913,6 +1913,9 @@ def _item_from_key(k: str):
     return None
 
 
+RETRY_WINDOW = 600  # 稍后提醒没送达时最多补试 10 分钟
+
+
 async def check_snoozed():
     now = _now()
     with db() as c:
@@ -1936,7 +1939,13 @@ async def check_snoozed():
                 continue
         dd = parse_due(t["due"], _nowdt()) if t.get("due") else None  # 响铃时已过截止就直说，别让人以为还来得及
         tail = f" · 已过截止 {t['due']}" if dd and dd <= _nowdt() else (f" · 截止 {t['due']}" if t.get("due") else "")
-        await push("提醒：" + t["title"], t["chat"] + tail, force=True, level="timeSensitive", url=f"/#todo/{t['id']}" if t.get("id") else "")
+        ok = await push("提醒：" + t["title"], t["chat"] + tail, force=True, level="timeSensitive", url=f"/#todo/{t['id']}" if t.get("id") else "",
+                        _retrying=True)
+        if not ok and not in_quiet(settings()) and now - (r["until"] or 0) < RETRY_WINDOW:  # 网络抖动没送达：留着，下一轮再试，别让用户亲手定的提醒悄悄丢掉
+            with db() as c:
+                c.execute("INSERT OR REPLACE INTO snooze(k,title,until,chat,due) VALUES(?,?,?,?,?)",
+                          (r["k"], r["title"], r["until"], r["chat"], r["due"]))
+            continue
         sent += 1
     return sent
 
@@ -1956,9 +1965,9 @@ async def check_reminders():
             return False
         left = int((due - now).total_seconds() // 60)
         when = f"{left // 60} 小时 {left % 60} 分钟" if left >= 60 else f"{left} 分钟"
-        await push(f"还剩 {when}：{t.get('title', '')}", f"截止 {t.get('due')} · {t.get('chat', '')}", force=True, level="timeSensitive",
-                   url=f"/#todo/{t['id']}" if t.get("id") else "", tag=f"due-{t.get('id') or todo_key(t)}")
-        return True
+        ok = await push(f"还剩 {when}：{t.get('title', '')}", f"截止 {t.get('due')} · {t.get('chat', '')}", force=True, level="timeSensitive",
+                        url=f"/#todo/{t['id']}" if t.get("id") else "", tag=f"due-{t.get('id') or todo_key(t)}", _retrying=True)
+        return ok or in_quiet(s)  # 没送达就不记「已提醒」，下一轮再试（截止前一直有效）；免打扰期间已攒起来，算送达
     with db() as c:  # 新：挂在事项 id 上，每件事只提醒一次，完成的不提醒
         # 已设了稍后提醒的事项：用户自己选了时间，自动提醒让路，免得同一件事连响两次
         its = c.execute("SELECT * FROM items WHERE kind='todo' AND status='open' AND reminded=0 AND due!='' "
