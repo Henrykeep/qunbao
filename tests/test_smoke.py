@@ -3984,3 +3984,17 @@ def test_push_new_todos_same_chat_opens_hottest(monkeypatch):
           {"id": 990012, "chat": "甲群", "title": "交表", "at_me": 1}]
     asyncio.run(A.push_new_todos(ts))
     assert got["url"] == "/#todo/990012"
+
+
+def test_push_new_todos_multi_chat_opens_hottest(monkeypatch):
+    import asyncio, app as A
+    got = {}
+    async def fake(title, body, **kw):
+        got["url"] = kw.get("url")
+        return True
+    monkeypatch.setattr(A, "push", fake)
+    asyncio.run(A.push_new_todos([{"id": 990021, "chat": "甲群", "title": "开会"},
+                                  {"id": 990022, "chat": "乙群", "title": "交表", "at_me": 1}]))
+    assert got["url"] == "/#todo/990022"
+    asyncio.run(A.push_new_todos([{"id": 990023, "chat": "甲群", "title": "开会"}, {"id": 990024, "chat": "乙群", "title": "吃饭"}]))
+    assert got["url"] == "/"
