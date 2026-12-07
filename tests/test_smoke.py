@@ -4103,3 +4103,17 @@ def test_supervise_backoff_resets_after_long_run(monkeypatch):
 
     asyncio.run(m.supervise("t", loop, retry=5, cap=120))
     assert waits == [5, 10, 5]
+
+
+def test_supervise_counts_restarts_in_healthz(monkeypatch):
+    import asyncio
+    n = {"i": 0}
+    async def flaky():
+        n["i"] += 1
+        if n["i"] < 2:
+            raise RuntimeError("boom")
+    async def nosleep(_): pass
+    monkeypatch.setattr(app_mod.asyncio, "sleep", nosleep)
+    app_mod.LOOP_RESTARTS.clear()
+    asyncio.run(app_mod.supervise("测试循环", flaky))
+    assert c.get("/healthz").json()["loop_restarts"] == {"测试循环": 1}
