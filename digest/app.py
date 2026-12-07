@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.764"
+VERSION="0.39.765"
 
 
 
@@ -1459,13 +1459,13 @@ async def run_update(full=False):
 
 
 def _sort_key(s):
-    """置顶 > 已逾期（红标的先处理，不被后面的 @我 压下去）> @我 > 重点群 > 截止早的"""
+    """已完成垫底（与首页列表一致）> 置顶 > 已逾期（红标的先处理，不被后面的 @我 压下去）> @我 > 重点群 > 截止早的"""
     far = datetime(2100, 1, 1, tzinfo=TZ)
     now = _nowdt()
 
     def k(t):
         d = parse_due(t.get("due", ""), now) or far
-        return (not t["pinned"], not (d < now), not t["at_me"], chat_mode(t["source"], t["chat"], s) != "focus", d, -(t["first_ts"] or 0))
+        return (bool(t.get("done")), not t["pinned"], not (d < now), not t["at_me"], chat_mode(t["source"], t["chat"], s) != "focus", d, -(t["first_ts"] or 0))
     return k
 
 
