@@ -4319,3 +4319,21 @@ def test_post_bodies_with_wrong_shapes_are_400_not_500():
     assert c.post("/api/push/sub", headers=AUTH, json={"endpoint": "https://e/x", "keys": [1]}).status_code == 400
     r = c.post("/api/ask", headers=AUTH, json={"q": "   ", "history": "乱写"})
     assert r.status_code == 200 and r.json()["a"] == ""
+
+
+def test_ask_question_is_capped():
+    ids = _seed_chat("限长群", ["周五 23:59 前交实验报告"])
+    seen = {}
+
+    def reply(m):
+        seen["q"] = m
+        return f"好 [#{ids[0]}]"
+    calls, fake = _llm_spy(reply)
+    ol = app_mod.llm
+    app_mod.llm = fake
+    try:
+        r = c.post("/api/ask", headers=AUTH, json={"q": "实验报告" + "啊" * 5000, "chat": "限长群", "source": "QQ"})
+    finally:
+        app_mod.llm = ol
+    assert r.status_code == 200
+    assert max(len(x["content"]) for x in seen["q"] if x["role"] == "user") < 3000
