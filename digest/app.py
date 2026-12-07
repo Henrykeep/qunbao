@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.805"
+VERSION="0.39.806"
 
 
 
@@ -429,7 +429,7 @@ async def push(title: str, body: str, key: str = "", force=False, test=False, le
         if key:
             _last_push.pop(key, None)  # 没送达就不占限频名额，下一条同群消息可以马上再试
         if level == "timeSensitive" and not test and not _retrying:  # 紧急的 30 秒后再补发一次
-            later(30, lambda: push(title, body, level, key=key, force=True, url=url, tag=tag, web=web, bark=bark, _retrying=True))
+            later(30, lambda: push(title, body, key=key, level=level, force=True, url=url, tag=tag, web=web, bark=bark, _retrying=True))
     return ok_b or ok_w
 
 
