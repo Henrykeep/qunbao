@@ -4011,3 +4011,24 @@ def test_todo_push_card_shapes():
     t, body, url, lvl = todo_push_card([a, c])
     assert t == "2 件新待办 · 2 个群" and url == "/" and lvl == "active"
     assert todo_push_card([a, c, b])[2] == "/#todo/2"
+
+
+def test_push_new_todos_failed_push_unmarks_and_schedules_retry(monkeypatch):
+    import asyncio
+    import app as A
+    calls = []
+    async def fake_push(*a, **k):
+        calls.append(1)
+        return False
+    monkeypatch.setattr(A, "push", fake_push)
+    monkeypatch.setattr(A, "has_push", lambda s: True)
+    monkeypatch.setattr(A, "in_quiet", lambda s: False)
+    async def run():
+        loop = asyncio.get_running_loop()
+        later = []
+        monkeypatch.setattr(loop, "call_later", lambda d, f: later.append(d))
+        ok = await A.push_new_todos([{"id": 990031, "chat": "甲群", "title": "开会"}])
+        return ok, later
+    ok, later = asyncio.run(run())
+    assert not ok and later == [60]
+    assert not A.was_pushed(["item:990031"])
