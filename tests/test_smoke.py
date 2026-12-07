@@ -4207,3 +4207,13 @@ def test_done_clears_snooze():
 def test_todo_snooze_requires_key():
     for body in ({}, {"hours": 1}, {"key": "", "hours": 1}, {"key": 5, "hours": "off"}):
         assert c.post("/api/todo/snooze", headers=AUTH, json=body).status_code == 400
+
+
+def test_snooze_nan_and_short_span():
+    from timing import snooze_until
+    from datetime import datetime, timezone
+    now = datetime(2026, 10, 9, 22, 0, tzinfo=timezone.utc)
+    assert snooze_until("nan", now) == snooze_until(1, now)
+    r = c.post("/api/todo/snooze", headers=AUTH, json={"key": "短|群", "hours": 0.25}).json()
+    assert "分钟后" in r["msg"] and "0 小时" not in r["msg"]
+    assert c.post("/api/todo/snooze", headers=AUTH, json={"key": "nan|群", "hours": "nan"}).status_code == 200
