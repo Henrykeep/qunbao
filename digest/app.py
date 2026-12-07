@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.795"
+VERSION="0.39.796"
 
 
 
@@ -1001,14 +1001,17 @@ def annotate_todos(body: dict) -> dict:
         done, pins = _records(c, "todo_done"), _records(c, "pins")
         ids = [t["id"] for t in (body.get("todos", []) or []) if isinstance(t, dict) and t.get("id")]
         live = {r["id"]: r for r in c.execute(f"SELECT id,status,pinned FROM items WHERE id IN ({','.join('?' * len(ids))})", ids)} if ids else {}
+        snz = {r["k"]: r["until"] for r in c.execute("SELECT k,until FROM snooze WHERE until>?", (_clock(),))}
     for t in body.get("todos", []) or []:
         if t.get("id"):  # 新版：以 items 表为准（用户勾完成后立刻生效，任何整理都不会复活）
             r = live.get(t["id"])
             t["key"] = f"item:{t['id']}"
             t["done"] = bool(r and r["status"] == "done")
             t["pinned"] = bool(r and r["pinned"])
+            t["snz"] = snz.get(t["key"], 0)
             continue
         t["key"] = todo_key(t)
+        t["snz"] = snz.get(t["key"], 0)
         t["done"] = bool(find_match(t, done))
         t["pinned"] = bool(find_match(t, pins))
     if isinstance(body.get("todos"), list):
