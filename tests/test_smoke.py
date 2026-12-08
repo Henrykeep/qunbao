@@ -4458,3 +4458,9 @@ def test_private_pages_no_store():
     r = c.get("/api/auto/log", headers=AUTH)
     assert r.headers.get("cache-control") == "no-store"
     assert c.get("/login").headers.get("cache-control") == "no-store"
+
+
+def test_security_headers_913():
+    r = c.get("/login")
+    assert "frame-ancestors 'none'" in r.headers["Content-Security-Policy"]
+    assert "camera=()" in r.headers["Permissions-Policy"]
