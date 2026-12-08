@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.868"
+VERSION = "0.39.869"
 
 
 
@@ -1891,7 +1891,7 @@ async def auto_loop():
             nxt = await auto_tick()
         except Exception as ex:
             _log.warning("自动整理调度出错: %s", ex)
-        wait = AUTO_TICK if nxt is None else min(AUTO_TICK, max(0.3, nxt - _clock() + 0.05))
+        wait = AUTO_TICK if nxt is None else clamp(nxt - _clock() + 0.05, 0.3, AUTO_TICK)
         try:
             await asyncio.wait_for(ev.wait(), wait)
             await asyncio.sleep(0.3)  # 收到消息被唤醒：稍等一下，让同一批消息一起落库
