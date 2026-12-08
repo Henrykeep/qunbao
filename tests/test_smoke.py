@@ -84,6 +84,9 @@ def test_login_rate_limit():
     codes = [s.post("/api/login", json={"password": "x"}).status_code for _ in range(9)]
     assert codes[-1] == 429
     app_mod._fails.clear()
+    msgs = [s.post("/api/login", json={"password": "x"}).json()["detail"] for _ in range(7)]
+    assert "还能试" not in msgs[0] and msgs[4].endswith("还能试 3 次") and msgs[6].endswith("还能试 1 次")
+    app_mod._fails.clear()
 
 
 def test_parse_due_and_reminders(monkeypatch):
