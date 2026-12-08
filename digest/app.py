@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.866"
+VERSION = "0.39.867"
 
 
 
@@ -761,7 +761,7 @@ async def onebot(req: Request):
     s = e.get("sender", {}) or {}
     sender = s.get("card") or s.get("nickname") or str(e.get("user_id"))
     if e.get("message_type") == "group":
-        gid = _as_int(e.get("group_id"))
+        gid = int_or(e.get("group_id"))
         chat = await group_name(gid) if gid else "QQ群"  # group_id 缺失/脏值：归到「QQ群」，别让 /onebot 500 导致 NapCat 反复重投
     else:
         chat, at_me = f"私聊·{sender}", True
@@ -820,17 +820,9 @@ def kv_get(k, default=None, c=None):
     return r["v"] if r else default
 
 
-def _as_int(v, default=0):
-    """脏值（空串/非数字/inf/nan）一律回 default。"""
-    try:
-        return int(float(v))
-    except (TypeError, ValueError, OverflowError):
-        return default
-
-
 def kv_int(k, default=0, c=None):
     """整数型 kv：缺失或被写脏时回 default，不让统计/水位读取抛 500。"""
-    return _as_int(kv_get(k, default, c), default)
+    return int_or(kv_get(k, default, c), default)
 
 
 def kv_json(k, default):
@@ -1069,7 +1061,7 @@ ITEM_FIELDS = ("detail", "due", "urgency", "quote")
 # 拿不准一律送模型（例：「缴费链接今晚截止 https://… ¥50」只命中 链接+金额，照样送）
 from timing import snooze_until, snooze_msg, due_tail, digest_hours, weekly_title  # noqa: E402,F401 (0.34.35 拆出)
 from atme import at_me_view  # noqa: E402 (0.34.50 拆出)
-from textclean import _jparse, _int, clamp, AD_CATS, AD_VETO, DATE_IN_TITLE, URL_ONLY_RE, is_ad_sure, tidy_title, same_text  # noqa: E402,F401 (0.34.35 拆出)
+from textclean import _jparse, _int, int_or, clamp, AD_CATS, AD_VETO, DATE_IN_TITLE, URL_ONLY_RE, is_ad_sure, tidy_title, same_text  # noqa: E402,F401 (0.34.35 拆出)
 
 
 def classify(r, s) -> str:
