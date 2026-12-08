@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.913"
+VERSION = "0.39.914"
 
 
 
@@ -83,6 +83,7 @@ KEEP_DAYS = env_int("KEEP_DAYS", 30, lo=1, unit="d")   # 0 或负数会让清理
 BACKUP_KEEP = env_int("BACKUP_KEEP", 3, lo=1)  # 数据库快照保留份数
 NAPCAT_DATA = env_path("NAPCAT_DATA", "/napcat_qq")   # NapCat 的 QQ 数据目录（docker-compose 挂进来），用来清图片缓存
 SESSION_DAYS = env_int("SESSION_DAYS", 30, lo=1, unit="d")  # 网页登录保持天数
+SESSION_MAX = 20  # 同时保持登录的会话上限；超出的最旧会话被挤下线，被脚本反复登录也不让表无限增长
 
 # 网页「设置」里可以改的项；.env 里的值只作为第一次启动时的默认值
 DEFAULTS = {
@@ -3028,6 +3029,7 @@ async def login(req: Request):
         c.execute("DELETE FROM sessions WHERE exp<?", (int(now),))
         c.execute("INSERT INTO sessions VALUES(?,?,?,?,?)", (_h(tok), int(now), int(now) + SESSION_DAYS * 86400,
                                                              _pw_tag(), req.headers.get("user-agent", "")[:200]))
+        c.execute("DELETE FROM sessions WHERE h NOT IN (SELECT h FROM sessions ORDER BY rowid DESC LIMIT ?)", (SESSION_MAX,))
     resp = JSONResponse({"ok": True, "days": SESSION_DAYS})
     _set_cookie(resp, tok, req)
     return resp
