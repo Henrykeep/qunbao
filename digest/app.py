@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.860"
+VERSION = "0.39.861"
 
 
 
@@ -2654,7 +2654,7 @@ def messages(chat: str = "", q: str = "", before: int = 0, limit: int = 60, sour
         newer = messages(chat=chat, source=source, after=around, limit=clamp(limit, 2, 100) // 2)
         return sorted(older + newer, key=lambda m: (m["ts"], m["id"]))
     sql, args = "SELECT id, ts, chat, sender, text, source, at_me, img FROM msgs WHERE 1=1", []
-    q, sender = q[:100], sender[:100]  # 搜索词/发言人限长：超长 LIKE 模式只会拖慢整表扫描
+    q, sender, chat, source = q[:100], sender[:100], chat[:200], source[:20]  # 搜索词/发言人/群名限长：超长 LIKE 模式只会拖慢整表扫描
     if chat:
         sql += " AND chat=?"; args.append(chat)
     if source:
