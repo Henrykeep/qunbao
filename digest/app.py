@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.919"
+VERSION = "0.39.920"
 
 
 
@@ -3015,7 +3015,7 @@ def login_page(req: Request, resp: Response):
     if WEB_PASS and _session_ok(req, resp):  # 已登录还点到登录页（书签/返回键）：直接进今日页
         return RedirectResponse("/", 303)
     with open(os.path.join(HERE, "login.html"), encoding="utf-8") as f:
-        return f.read()
+        return f.read().replace("{{DAYS}}", str(SESSION_DAYS))  # 保持天数读配置，不写死
 
 
 @app.post("/api/login")
