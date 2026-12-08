@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.857"
+VERSION = "0.39.858"
 
 
 
@@ -2955,6 +2955,7 @@ async def ask(req: Request):
 async def chat_brief(chat: str, source: str = "", since_id: int = 0, refresh: int = 0):
     """点开群时最上面那段「这个群最近聊了啥」：从上次已读起（没有就最近 24 小时），3–5 条口语要点带引用。
     结果按 (群, 起点, 截至消息) 缓存；没有新消息就不调模型。任何档位的群都能看。"""
+    since_id = max(0, since_id)  # 负数起点不进缓存键
     with db() as c:
         q = "SELECT MAX(id) m FROM msgs WHERE chat=?" + (" AND source=?" if source else "")
         maxid = c.execute(q, (chat, source) if source else (chat,)).fetchone()["m"] or 0
