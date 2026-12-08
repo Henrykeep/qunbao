@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.847"
+VERSION = "0.39.848"
 
 
 
@@ -191,6 +191,11 @@ def clean_settings(s: dict) -> dict:
     return {k: s[k] for k in DEFAULTS if k in s}  # 库里的未知旧字段不再一路带着走
 
 
+def store_settings(s: dict):  # 设置落库唯一入口
+    with db() as c:
+        c.execute("INSERT OR REPLACE INTO kv(k,v) VALUES('settings',?)", (json.dumps(s, ensure_ascii=False),))
+
+
 def save_settings(new: dict):
     s = settings()
     new = dict(new)
@@ -200,8 +205,7 @@ def save_settings(new: dict):
         if k in DEFAULTS:
             s[k] = v
     s = clean_settings(s)
-    with db() as c:
-        c.execute("INSERT OR REPLACE INTO kv(k,v) VALUES('settings',?)", (json.dumps(s, ensure_ascii=False),))
+    store_settings(s)
     wake_auto()  # 设置变了：解除「余额不足 / 密钥错误」的暂停，马上看一眼
     return s
 
@@ -346,8 +350,7 @@ def migrate_modes():
         if k not in modes:
             modes[k] = _legacy_mode(r["chat"], s) or "normal"
     s.update(modes=modes, only_mode=False, allowed=[], muted=[], levels={}, modes_migrated=True)
-    with db() as c:
-        c.execute("INSERT OR REPLACE INTO kv(k,v) VALUES('settings',?)", (json.dumps(s, ensure_ascii=False),))
+    store_settings(s)
     return len(pairs)
 
 
@@ -357,8 +360,7 @@ def set_modes(pairs, mode):
     for src, chat in pairs:
         modes[ckey(src, chat)] = mode
     s["modes"] = modes
-    with db() as c:
-        c.execute("INSERT OR REPLACE INTO kv(k,v) VALUES('settings',?)", (json.dumps(s, ensure_ascii=False),))
+    store_settings(s)
     return s
 
 
@@ -611,8 +613,7 @@ def rename_chat(source: str, old: str, new: str) -> int:
     if ckey(source, old) in pins:
         pins.setdefault(ckey(source, new), pins.pop(ckey(source, old)))
         s["chat_pins"] = pins
-    with db() as c:
-        c.execute("INSERT OR REPLACE INTO kv(k,v) VALUES('settings',?)", (json.dumps(s, ensure_ascii=False),))
+    store_settings(s)
     return n
 
 
@@ -2587,8 +2588,7 @@ def set_chat_pin(source, chat, on):
     else:
         pins.pop(ckey(source, chat), None)
     s["chat_pins"] = pins
-    with db() as c:
-        c.execute("INSERT OR REPLACE INTO kv(k,v) VALUES('settings',?)", (json.dumps(s, ensure_ascii=False),))
+    store_settings(s)
 
 
 @app.post("/api/chat_pin", dependencies=[Depends(auth)])
