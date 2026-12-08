@@ -93,13 +93,10 @@ async def webpush_all(payload: dict, endpoint: str = "") -> int:
     res = await asyncio.gather(*(asyncio.to_thread(one, r) for r in subs))
     now = int(_clock())
     with db() as c:
-        for r, x in zip(subs, res):
-            if x == "gone":
-                c.execute("DELETE FROM push_subs WHERE endpoint=?", (r["endpoint"],))
-            elif x == "ok":
-                c.execute("UPDATE push_subs SET ok_ts=?, fails=0 WHERE endpoint=?", (now, r["endpoint"]))
-            elif x == "err":
-                c.execute("UPDATE push_subs SET fails=fails+1 WHERE endpoint=?", (r["endpoint"],))
+        by = lambda st: [(r["endpoint"],) for r, x in zip(subs, res) if x == st]
+        c.executemany("DELETE FROM push_subs WHERE endpoint=?", by("gone"))
+        c.executemany("UPDATE push_subs SET ok_ts=?, fails=0 WHERE endpoint=?", [(now, *e) for e in by("ok")])
+        c.executemany("UPDATE push_subs SET fails=fails+1 WHERE endpoint=?", by("err"))
     if "noimp" in res:
         log.warning("Web Push 需要 pywebpush：pip install pywebpush")
     return res.count("ok")
