@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no,email=no,address=no">
 <meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#F5F3EE" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="/manifest.json">
@@ -64,7 +65,7 @@ body{font-family:var(--sans);color:var(--ink);line-height:1.55;-webkit-font-smoo
   <p class="lg-note">输入部署时设置的密码，登录一次保持 30 天。</p>
   <form id="f" autocomplete="on">
     <div class="lg-box" id="box">
-      <label class="lg-f"><span>用户名</span><input name="username" id="u" autocomplete="username" autocapitalize="off" value="me"></label>
+      <label class="lg-f"><span>用户名</span><input name="username" id="u" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" value="me"></label>
       <label class="lg-f"><span>密码</span><input name="password" id="p" type="password" autocomplete="current-password" enterkeyhint="go" required><button type="button" class="lg-eye" id="eye">显示</button></label>
     </div>
     <button class="lg-go" id="go">登录</button>
