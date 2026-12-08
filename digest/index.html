@@ -1025,7 +1025,7 @@ function todoSection(m){
   const body=m.todos.length?m.todos.map((t,i)=>todoCard(m,t,i)).join(""):`<div class="empty"><div class="big">没有要你动手的事</div><span id="emptysub">${emptySub(m.st)}</span></div>`;
   return `<section data-sec="todo">${secHead("要你做的",m.open.length)}<div class="diffline" hidden></div><div class="todos" id="todos">${body}</div><button class="donebar" id="donebar"></button><button class="donebar" id="latebar"></button></section>`;
 }
-const atRow=a=>`<div class="at lrow" data-chat="${esc(a.chat)}" data-src="${esc(a.source)}" data-id="${a.id}">${avEl(a.sender)}
+const atRow=a=>`<div class="at lrow" role="button" tabindex="0" data-chat="${esc(a.chat)}" data-src="${esc(a.source)}" data-id="${a.id}">${avEl(a.sender)}
   <div class="lb"><div class="lh"><span><b>${esc(a.sender)}</b> · ${esc(a.chat)}${srcTag(a.source)}</span><span class="tm">${ago(a.ts)}</span></div>
   <div class="msg">${hlAt(a.text)}</div></div></div>`;
 function atSection({ats}){
