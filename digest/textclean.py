@@ -134,6 +134,14 @@ def _int(x):
         return None
 
 
+def int_or(v, default=0):
+    """脏值（空串/非数字/inf/nan）一律回 default；小数取整。"""
+    try:
+        return int(float(v))
+    except (TypeError, ValueError, OverflowError):
+        return default
+
+
 def clamp(v, lo, hi):
     """统一限幅：整数入参按整数，小数按小数；防传负数或超大值。"""
     return max(lo, min(int(v) if isinstance(lo, int) and isinstance(hi, int) else v, hi))
