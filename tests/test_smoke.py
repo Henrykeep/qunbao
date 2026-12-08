@@ -4486,3 +4486,11 @@ def test_logout_others_keeps_current_session():
     assert c1.post("/api/logout?others=1").json()["n"] >= 1
     assert c2.get("/api/rev").status_code == 401
     assert c1.get("/api/rev").status_code == 200
+
+
+def test_login_keeps_view_hash():
+    """会话过期后从主屏幕快捷入口(#view)进来：登录完回到原来的页面，不丢 hash。"""
+    import pathlib
+    d = pathlib.Path(__file__).resolve().parent.parent / "digest"
+    assert 'location.replace("/"+location.hash)' in (d / "login.html").read_text(encoding="utf-8")
+    assert '"/login"+location.hash' in (d / "index.html").read_text(encoding="utf-8")
