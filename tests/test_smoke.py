@@ -4363,3 +4363,9 @@ def test_ask_negative_since_id_treated_as_zero():
     from digest import app as A
     import inspect
     assert "clamp(_int(body.get(\"since_id\")) or 0, 0, 10**15)" in inspect.getsource(A.ask)
+
+
+def test_think_block_stripped():
+    from digest import app as A
+    assert A._THINK_RE.sub("", "<think>想想\n再想</think>{\"a\":1}").strip() == '{"a":1}'
+    assert A._THINK_RE.sub("", "答案<think>没写完").strip() == "答案"
