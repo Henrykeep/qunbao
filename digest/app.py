@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.916"
+VERSION = "0.39.917"
 
 
 
@@ -288,6 +288,12 @@ def _basic_ok(req: Request) -> bool:
         return True
     _fail(ip)
     return False
+
+
+def session_count() -> int:
+    """当前仍有效的网页登录数（设置页「账号」摘要用）。"""
+    with db() as c:
+        return c.execute("SELECT COUNT(*) FROM sessions WHERE exp>?", (_now(),)).fetchone()[0]
 
 
 def _session_ok(req: Request, resp: Response | None = None) -> bool:
@@ -2461,7 +2467,7 @@ def state(id: int | None = None, hours: int | None = None):
                    "qq": {"online": qq_on, "seen": hb_ts or last_qq, "last": last_qq},
                    "wx": {"online": wx_on, "seen": wx_ts, "last": last_wx, "ready": bool(INGEST_TOKEN)},
                    "llm": bool(LLM_KEY), "llm_err": llm_err_shown(),
-                   "llm_err_ts": LLM_STATE["ts"], "version": VERSION, "backup_age_h": backup_age_h(), "disk_free_mb": disk_free_mb(), "loop_lag_s": _watchdog.lag_s(), "loop_restarts": dict(LOOP_RESTARTS)},
+                   "llm_err_ts": LLM_STATE["ts"], "version": VERSION, "backup_age_h": backup_age_h(), "disk_free_mb": disk_free_mb(), "loop_lag_s": _watchdog.lag_s(), "loop_restarts": dict(LOOP_RESTARTS), "sessions": session_count(), "session_days": SESSION_DAYS},
     }
 
 
