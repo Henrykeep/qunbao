@@ -1022,7 +1022,7 @@ function todoCard(m,t,i){
 }
 function todoSection(m){
   const body=m.todos.length?m.todos.map((t,i)=>todoCard(m,t,i)).join(""):`<div class="empty"><div class="big">没有要你动手的事</div><span id="emptysub">${emptySub(m.st)}</span></div>`;
-  return `<section data-sec="todo">${secHead("要你做的",m.open.length)}<div class="diffline" hidden></div><div class="todos" id="todos">${body}</div><button class="donebar" id="donebar"></button></section>`;
+  return `<section data-sec="todo">${secHead("要你做的",m.open.length)}<div class="diffline" hidden></div><div class="todos" id="todos">${body}</div><button class="donebar" id="donebar"></button><button class="donebar" id="latebar"></button></section>`;
 }
 const atRow=a=>`<div class="at lrow" data-chat="${esc(a.chat)}" data-src="${esc(a.source)}" data-id="${a.id}">${avEl(a.sender)}
   <div class="lb"><div class="lh"><span><b>${esc(a.sender)}</b> · ${esc(a.chat)}${srcTag(a.source)}</span><span class="tm">${ago(a.ts)}</span></div>
@@ -1084,7 +1084,7 @@ function bindTodo(el,m){
     if(on)swapHead(T,m.todos.filter(x=>x!==T&&!m.isDone(x)));
     api("/api/todo",{...who,done:on}).then(r=>{if(r&&r.headline)setHead(r.headline)
       forceQuiet()}).catch(e=>{el.classList.toggle("done",!on);T.done=!on;tick();updateProg();sortTodos(true);fail(e)});
-    if(on)toast("已完成",()=>chk.onclick());
+    if(on&&!el._q)toast("已完成",()=>chk.onclick());el._q=0;
   };
   el.querySelector(".tbody").addEventListener("click",e=>{if(e.target.closest(".acts2,.snzmenu"))return;
     const on=!el.classList.contains("open");el.classList.toggle("open",on);
@@ -1177,6 +1177,11 @@ function updateProg(){
   const bx=$("#todos"),bar=$("#donebar");
   if(bx&&bar){if(!bar._b){bx.classList.add("fold");bar._b=1;bar.onclick=()=>{bx.classList.toggle("fold");updateProg()}}
     bar.classList.toggle("on",done>0);bar.textContent=bx.classList.contains("fold")?`已完成 ${done} 项 · 展开`:`收起已完成`}
+  const lb=$("#latebar");
+  if(lb){const late=$$(".todo:not(.done)").filter(e=>+e.dataset.due&&+e.dataset.due<Date.now()/1e3);  // 开学/放假回来堆了一排已逾期：一键清掉，可撤销
+    lb.classList.toggle("on",late.length>=2);lb.textContent=`已逾期 ${late.length} 项 · 全部标为完成`;
+    lb.onclick=()=>{const ks=late.map(e=>e.querySelector(".check"));ks.forEach(c=>{c.closest(".todo")._q=1;c.onclick()});
+      toast(`已清掉 ${ks.length} 项逾期`,()=>ks.forEach(c=>{c.closest(".todo")._q=1;c.onclick()}))}}
   $("#prog-n").textContent=String(all-done);
   if(ST&&ST.is_latest!==false&&!viewId)setBadge(all-done);
   // 其余数字都跟着勾选实时重算，不等下一次刷新：待办数、48 小时内截止、没处理的 @我、今天新增
