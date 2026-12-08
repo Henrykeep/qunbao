@@ -4431,3 +4431,9 @@ def test_manifest_shortcuts():
 def test_manifest_portrait():
     r = c.get("/manifest.json").json()
     assert r["orientation"] == "portrait" and r["categories"]
+
+
+def test_login_declares_color_scheme():
+    import pathlib
+    h = pathlib.Path(__file__).resolve().parent.parent.joinpath("digest", "login.html").read_text(encoding="utf-8")
+    assert 'name="color-scheme"' in h
