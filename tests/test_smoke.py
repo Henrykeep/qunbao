@@ -4399,3 +4399,12 @@ def test_tidy_title_strips_leading_emoji():
     from textclean import tidy_title
     assert tidy_title("📢 交材料到学院办公室") == "交材料到学院办公室"
     assert tidy_title("‼️🔔明晚八点开班会") == "明晚八点开班会"
+
+
+def test_tidy_title_strips_trailing_emoji_quote_and_wrappers():
+    from textclean import tidy_title
+    assert tidy_title("明天带伞☔️") == "明天带伞"
+    assert tidy_title("> 周五交材料") == "周五交材料"
+    assert tidy_title("「重要」明晚交实验报告哦~") == "明晚交实验报告"
+    assert tidy_title("《关于期末考试安排的通知》") == "期末考试安排"
+    assert tidy_title("《高数》作业") == "《高数》作业"
