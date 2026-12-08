@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.875"
+VERSION = "0.39.876"
 
 
 
@@ -887,6 +887,9 @@ def llm_calls_since(sec: int = 3600) -> dict:
     return {"total": sum(d.values()), **d}
 
 
+_THINK_RE = re.compile(r"<think>.*?(?:</think>|\Z)", re.S | re.I)
+
+
 async def llm(messages, as_json=False):
     if not LLM_KEY:
         LLM_STATE.update(ok=False, err="还没配置大模型：在 .env 里设置 LLM_API_KEY", ts=_now(), code=-1)
@@ -913,6 +916,7 @@ async def llm(messages, as_json=False):
                 out = out_j["choices"][0]["message"]["content"]
                 if not isinstance(out, str):
                     raise ValueError("empty content")
+                out = _THINK_RE.sub("", out).strip()  # 推理型模型（R1/Qwen3 等）会把思考过程放进正文，不能当答案或 JSON
                 LLM_STATE.update(ok=True, err="", ts=_now(), code=0, fail_since=0)
                 LLM_LAST_OK[0] = _clock()
                 kv_add("llm_calls", 1)
