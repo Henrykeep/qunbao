@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.831"
+VERSION = "0.39.832"
 
 
 
@@ -1905,7 +1905,7 @@ RETRY_WINDOW = 600  # 稍后提醒没送达时最多补试 10 分钟
 async def check_snoozed():
     now = _now()
     with db() as c:
-        rows = c.execute("SELECT * FROM snooze WHERE until<=?", (now,)).fetchall()
+        rows = c.execute("SELECT k,title,until,chat,due FROM snooze WHERE until<=?", (now,)).fetchall()
     done = done_records()
     sent = 0
     for r in rows:
@@ -1959,7 +1959,7 @@ async def check_reminders():
         return ok or in_quiet(s)  # 没送达就不记「已提醒」，下一轮再试（截止前一直有效）；免打扰期间已攒起来，算送达
     with db() as c:  # 新：挂在事项 id 上，每件事只提醒一次，完成的不提醒
         # 已设了稍后提醒的事项：用户自己选了时间，自动提醒让路，免得同一件事连响两次
-        its = c.execute("SELECT * FROM items WHERE kind='todo' AND status='open' AND reminded=0 AND due!='' "
+        its = c.execute("SELECT id,source,chat,title,due FROM items WHERE kind='todo' AND status='open' AND reminded=0 AND due!='' "
                         "AND 'item:'||id NOT IN (SELECT k FROM snooze WHERE until>?)", (_clock(),)).fetchall()
     for it in its:
         if in_digest(it["source"], it["chat"], s) and await fire(dict(it)):
