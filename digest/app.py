@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.841"
+VERSION = "0.39.842"
 
 
 
@@ -2348,8 +2348,7 @@ def digest_by_id(c, id):
 def state(id: int | None = None, hours: int | None = None):
     now = _now()
     with db() as c:
-        d = (digest_by_id(c, id) if id else
-             latest_digest(c))
+        d = digest_by_id(c, id) if id else latest_digest(c)
         # 切「今天/3天/7天」只是换个时间范围看已经整理好的事项：现拼，不调模型、不重新整理、不新建一期
         H = hours if (hours in (24, 72, 168) and not id and d) else (d["hours"] if d else 24)
         span = H * 3600
