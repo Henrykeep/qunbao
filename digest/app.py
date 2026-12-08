@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.853"
+VERSION = "0.39.854"
 
 
 
@@ -25,9 +25,9 @@ def _within(ts, secs):
     """距 ts 不足 secs 秒（ts 为 0/None 视为很久以前）。限频、缓存有效期共用。"""
     return _clock() - (ts or 0) < secs
 
-def _jd(x):
+def _jd(x, **kw):
     """落库/导出统一的 JSON 序列化（中文不转义）。"""
-    return json.dumps(x, ensure_ascii=False)
+    return json.dumps(x, ensure_ascii=False, **kw)
 
 
 def _now():
@@ -1109,7 +1109,7 @@ _pend_cache = {"key": None, "cls": {}}
 def pending_info(s=None):
     """待整理的新消息：已排除不进整理的群和噪音。首页每分钟轮询一次，分类结果按消息 id 缓存（设置变了才重算）。"""
     s = s or settings()
-    key = hashlib.md5(json.dumps(s, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    key = hashlib.md5(_jd(s, sort_keys=True).encode()).hexdigest()
     if _pend_cache["key"] != key or len(_pend_cache["cls"]) > 200000:
         _pend_cache.update(key=key, cls={})
     cc = _pend_cache["cls"]
@@ -2765,7 +2765,7 @@ def export_all():
 
     def gen():
         yield '{"version": %s, "exported": %s, "settings": %s' % (
-            json.dumps(VERSION), json.dumps(_now()), _jd(st))
+            _jd(VERSION), _jd(_now()), _jd(st))
         for key, table in (("digests", "digests"), ("messages", "msgs")):
             yield ', "%s": [' % key
             first = True
