@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.861"
+VERSION = "0.39.862"
 
 
 
@@ -2649,6 +2649,7 @@ def like_pat(t) -> str:
 @app.get("/api/messages", dependencies=[Depends(auth)])
 def messages(chat: str = "", q: str = "", before: int = 0, limit: int = 60, source: str = "",
              sender: str = "", since: int = 0, until: int = 0, after: int = 0, around: int = 0):
+    before, after, around, since, until = (max(0, int(v)) for v in (before, after, around, since, until))  # 负数游标/时间一律当没给，不再返回空列表
     if around and chat:  # 跳到某条消息：取它前后各一段上下文
         older = messages(chat=chat, source=source, before=around + 1, limit=clamp(limit, 2, 100) // 2 + 1)
         newer = messages(chat=chat, source=source, after=around, limit=clamp(limit, 2, 100) // 2)
