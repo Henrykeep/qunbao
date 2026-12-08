@@ -1626,7 +1626,7 @@ function applySF(){const b=$("#cmsgs"),c=$("#sfchip");b.classList.toggle("sf",!!
   $("#sfx")?.addEventListener("click",()=>{SENDERF="";applySF()})}
 $("#cmsgs").addEventListener("click",e=>{const t=e.target.closest(".av.sm,.who");if(!t)return;const m=t.closest(".m");
   let n=m.dataset.s;SENDERF=SENDERF===n?"":n;applySF()});
-document.body.insertAdjacentHTML("beforeend",'<div id="imgbox" hidden><img alt=""></div>');
+document.body.insertAdjacentHTML("beforeend",'<div id="imgbox" role="dialog" aria-modal="true" aria-label="图片预览，点按关闭" hidden><img alt="图片预览"></div>');
 $("#imgbox").onclick=()=>{$("#imgbox").hidden=true};
 $("#cmsgs").addEventListener("click",e=>{const t=e.target;if(t.tagName==="IMG"&&t.closest(".thumbs")){$("#imgbox img").src=t.src;$("#imgbox").hidden=false}});
 function closeChatUI(prev,sy){chatSeq++;chatName=null;$("#msgs-chat").hidden=true;$("#msgs-list").hidden=false;$("#brief").hidden=true;$("#dock").classList.remove("chat");$("#tolatestmsg").hidden=true;
