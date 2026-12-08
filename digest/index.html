@@ -1457,7 +1457,7 @@ function swipeRow(b){let x0=null,y0=0,dx=0;
 const emptyBox=(title,sub="",btn="")=>`<div class="empty"><div class="big">${title}</div>${sub?`<div>${sub}</div>`:""}${btn}</div>`;
 let SDAYS=0;
 const sFilter=n=>`<div class="sfilter"><span>找到 ${n} 条${n>=80?"（最近 80 条）":""}</span>${[[0,"全部"],[1,"今天"],[7,"7天"],[30,"30天"]].map(([d,t])=>`<button class="btn line sm sdf ${SDAYS==d?"on":""}" data-d="${d}">${t}</button>`).join("")}</div>`;
-const sHit=(m,q)=>`<div class="sres lrow" data-chat="${esc(m.chat)}" data-src="${esc(m.source)}" data-q="${esc(q)}"><div class="lh"><span><b>${esc(m.sender)}</b>${srcTag(m.source)}</span><span>${ago(m.ts)}</span></div><div class="st">${hlQ(m.text,q)}</div></div>`;
+const sHit=(m,q)=>`<div class="sres lrow" role="button" tabindex="0" data-chat="${esc(m.chat)}" data-src="${esc(m.source)}" data-q="${esc(q)}"><div class="lh"><span><b>${esc(m.sender)}</b>${srcTag(m.source)}</span><span>${ago(m.ts)}</span></div><div class="st">${hlQ(m.text,q)}</div></div>`;
 const sGroups=(rs,q)=>Object.entries(rs.reduce((g,m)=>((g[m.chat]=g[m.chat]||[]).push(m),g),{})).map(([chat,ms])=>`<div class="sgh">${esc(chat)} · ${ms.length}</div>${ms.map(m=>sHit(m,q)).join("")}`).join("");
 let searchSeq=0;
 const search=debounce(async q=>{
@@ -1468,7 +1468,7 @@ const search=debounce(async q=>{
     $("#clist").innerHTML=rs.length?sFilter(rs.length)+sGroups(rs.reverse(),q)
       :emptyBox(`没搜到「${esc(q)}」`,"换个关键词试试",SDAYS?`<button class="btn line sm sdf" data-d="0">取消时间限制</button>`:"");
     $$(".sdf").forEach(b=>b.onclick=()=>{SDAYS=+b.dataset.d;search(q)});
-    $$(".sres").forEach(r=>r.onclick=e=>e.target.closest("a.ulk")||openChat(r.dataset.chat,r.dataset.q,r.dataset.src));
+    $$(".sres").forEach(r=>{r.onclick=e=>e.target.closest("a.ulk")||openChat(r.dataset.chat,r.dataset.q,r.dataset.src);r.onkeydown=e=>{if(e.key==="Enter"&&e.target===r){e.preventDefault();r.click()}}});
   }catch(e){if(my!==searchSeq)return;
     $("#clist").innerHTML=emptyBox("搜索失败",esc(e.message),`<button class="btn line sm" id="sretry">重试</button>`);
     $("#sretry").onclick=()=>search(q)}
