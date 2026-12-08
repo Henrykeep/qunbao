@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION="0.39.830"
+VERSION = "0.39.831"
 
 
 
@@ -2344,7 +2344,7 @@ def state(id: int | None = None, hours: int | None = None):
         latest_id = c.execute("SELECT MAX(id) i FROM digests").fetchone()["i"]
         pv = c.execute("SELECT body FROM digests WHERE id<? ORDER BY id DESC LIMIT 1", (d["id"],)).fetchone() if d else None
         ref = now if (not d or d["id"] == latest_id) else d["ts"]
-        ats = c.execute("SELECT * FROM msgs WHERE at_me=1 AND ts>=? AND ts<=? ORDER BY ts DESC LIMIT 30",
+        ats = c.execute("SELECT id, ts, source, chat, sender, text FROM msgs WHERE at_me=1 AND ts>=? AND ts<=? ORDER BY ts DESC LIMIT 30",
                         (ref - span, ref + 3600 * 24)).fetchall()
         per = c.execute("SELECT source, chat, COUNT(*) n FROM msgs WHERE ts>=? AND ts<=? GROUP BY source, chat",
                         (ref - span, ref)).fetchall()
