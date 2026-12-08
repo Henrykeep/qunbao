@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.862"
+VERSION = "0.39.863"
 
 
 
@@ -2480,19 +2480,11 @@ def _flag(v) -> bool:
     return bool(v)
 
 
-def _toint(v, default=0):
-    """脏值（None/空串/非数字）一律回落默认值，避免 500。"""
-    try:
-        return int(v)
-    except (TypeError, ValueError):
-        return default
-
-
 @app.post("/api/digest", dependencies=[Depends(auth)])
 async def digest_now(req: Request):
     d = await json_obj(req)
-    hours = _toint(d.get("hours"), 24)
-    return await make_digest(max(1, min(hours, 168)), full=_flag(d.get("full")))
+    hours = _int(d.get("hours"))
+    return await make_digest(max(1, min(24 if hours is None else hours, 168)), full=_flag(d.get("full")))
 
 
 @app.get("/api/digests", dependencies=[Depends(auth)])
@@ -2915,7 +2907,7 @@ async def ask(req: Request):
     if not q:
         return {"a": "", "citations": []}
     chat, source = str(body.get("chat") or ""), str(body.get("source") or "")
-    since_id = max(0, _toint(body.get("since_id")))  # 负数起点会被当成「有已读位置」，走 7 天窗口、污染缓存键
+    since_id = max(0, _int(body.get("since_id")) or 0)  # 负数起点会被当成「有已读位置」，走 7 天窗口、污染缓存键
     hist = [{"role": m["role"], "content": str(m["content"])[:2000]} for m in dicts(body.get("history"))[-6:]
             if m.get("role") in ("user", "assistant")]
     s = settings()
