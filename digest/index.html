@@ -1956,7 +1956,7 @@ document.addEventListener("visibilitychange",wake);
 window.addEventListener("pageshow",e=>{if(e.persisted)wake()});// 从后退缓存恢复也要补拉
 $("#s-kick").onclick=async e=>{if(!confirm("让除本机外的所有设备退出登录？"))return;
   await busy(e.currentTarget,"处理中…",async()=>{const r=await fetch("/api/logout?others=1",{method:"POST"}).catch(()=>null);
-    if(!r||!r.ok)throw new Error("没成功，连上网再试");toast(r.status===200?"其他设备已全部下线":"")})};
+    if(!r||!r.ok)throw new Error("没成功，连上网再试");const n=(await r.json().catch(()=>({}))).n|0;toast(n?`已让 ${n} 个其他登录下线`:"没有其他设备登录")})};
 $("#s-logout").onclick=async e=>{if(!confirm("退出登录？这台设备下次打开要重新输入密码。"))return;
   await busy(e.currentTarget,"退出中…",async()=>{const r=await fetch("/api/logout",{method:"POST"}).catch(()=>null);
     if(!r||r.status>=500)throw new Error("网络不通，没退出成功，连上网再试");  // 服务器没确认就清本地，会话还在却丢了缓存
