@@ -85,7 +85,7 @@ f.onsubmit=async e=>{
   try{
     const r=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({user:document.getElementById("u").value.trim(),password:p.value})});
-    if(r.ok){go.textContent="欢迎回来";location.replace("/");return}
+    if(r.ok){go.textContent="欢迎回来";location.replace("/"+location.hash);return}
     const j=await r.json().catch(()=>({}));
     err.textContent=j.detail||"登录失败，请重试";
     const b=document.getElementById("box");b.classList.remove("lg-shake");void b.offsetWidth;b.classList.add("lg-shake");
