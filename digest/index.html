@@ -1470,7 +1470,7 @@ function swipeRow(b){let x0=null,y0=0,dx=0;
 }
 const emptyBox=(title,sub="",btn="")=>`<div class="empty"><div class="big">${title}</div>${sub?`<div>${sub}</div>`:""}${btn}</div>`;
 /* 加载失败统一出口：说明原因 + 一个「重试」按钮（各页不再各自显示一行光秃秃的报错） */
-const failBox=(el,title,e,again)=>{el.innerHTML=emptyBox(title,esc(e.message),`<button class="btn line sm more-btn" data-again>重试</button>`);el.querySelector("[data-again]").onclick=again};
+const failBox=(el,title,e,again)=>{el.innerHTML=emptyBox(title,esc(why(e)),`<button class="btn line sm more-btn" data-again>重试</button>`);el.querySelector("[data-again]").onclick=again};
 let SDAYS=0;
 const sFilter=n=>`<div class="sfilter"><span>找到 ${n} 条${n>=80?"（最近 80 条）":""}</span>${[[0,"全部"],[1,"今天"],[7,"7天"],[30,"30天"]].map(([d,t])=>`<button class="btn line sm sdf ${SDAYS==d?"on":""}" data-d="${d}">${t}</button>`).join("")}</div>`;
 const sHit=(m,q)=>`<div class="sres lrow" role="button" tabindex="0" data-chat="${esc(m.chat)}" data-src="${esc(m.source)}" data-q="${esc(q)}"><div class="lh"><span><b>${esc(m.sender)}</b>${srcTag(m.source)}</span><span>${ago(m.ts)}</span></div><div class="st">${hlQ(m.text,q)}</div></div>`;
