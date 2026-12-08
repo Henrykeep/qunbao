@@ -4408,3 +4408,9 @@ def test_tidy_title_strips_trailing_emoji_quote_and_wrappers():
     assert tidy_title("「重要」明晚交实验报告哦~") == "明晚交实验报告"
     assert tidy_title("《关于期末考试安排的通知》") == "期末考试安排"
     assert tidy_title("《高数》作业") == "《高数》作业"
+
+
+def test_sheets_are_dialogs():
+    html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    for t in ("askttl", "histttl", "modettl"):
+        assert f'role="dialog" aria-modal="true" aria-labelledby="{t}"' in html
