@@ -4452,3 +4452,9 @@ def test_pages_declare_favicon_and_icon_cached():
         assert 'rel="icon" href="/icon.png"' in open(os.path.join(here, f), encoding="utf-8").read()
     r = c.get("/icon.png", headers=AUTH)
     assert r.status_code == 200 and "max-age" in r.headers.get("cache-control", "")
+
+
+def test_private_pages_no_store():
+    r = c.get("/api/auto/log", headers=AUTH)
+    assert r.headers.get("cache-control") == "no-store"
+    assert c.get("/login").headers.get("cache-control") == "no-store"
