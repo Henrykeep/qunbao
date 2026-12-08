@@ -82,6 +82,7 @@ def tidy_title(t: str, limit: int = 22, due: str = "") -> str:
     罗列多件事只留第一件，太长在标点或空格处截断。"""
     t = re.sub(r"\s*https?(?::\S*)?", "", URL_ONLY_RE.sub("", t or ""))  # 含被截断的半截链接
     t = re.sub(r"\*\*|__|`", "", t)  # 模型偶尔写成 Markdown 加粗/行内代码，卡片和推送里不显示符号
+    t = re.sub(r"^\s*(?:#{1,6}\s+|[-*•]\s+|\d{1,2}[.、)）]\s*(?=\D))", "", t)  # 列表符/序号/标题井号：模型把标题写成清单行时去掉
     if due and len(t) > 10:
         t2 = re.sub(r"\s*(?:之?前|以前|截止)?\s*(?=$|[，,。])", "", DATE_IN_TITLE.sub(" ", t)).strip()
         t2 = re.sub(r"^\s*(?:前|之前|以前)\s*", "", re.sub(r"\s{2,}", " ", t2)).strip(" ，,")
