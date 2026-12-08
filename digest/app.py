@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.865"
+VERSION = "0.39.866"
 
 
 
@@ -1133,7 +1133,7 @@ def pend_detail(rows, now=None) -> dict:
     out.update(oldest=int(now - oldest), running=len(run), run_secs=int(max(run)) if run else 0, failing=len(fails))
     if fails:
         f = max(fails, key=lambda v: v["ts"])
-        out.update(retry_in=max(0, int(min(v["until"] for v in fails) - now)), reason=llm_short(f.get("code", 0), f.get("err", "")))
+        out.update(retry_in=_retry_in(fails, now), reason=llm_short(f.get("code", 0), f.get("err", "")))
     return out
 
 
@@ -1620,6 +1620,11 @@ AUTO = {"running": {}, "last_run": {}, "last_end": {}, "fail": {}, "fatal": None
 AUTO_TASKS: set = set()
 
 
+def _retry_in(fails, now=None):
+    """失败记录里最早的重试时刻距现在还有几秒。"""
+    return clamp(min(v["until"] for v in fails) - (_clock() if now is None else now), 0, 10**9)
+
+
 def spawn(coro) -> None:
     """起一个自动整理后台任务：留强引用（事件循环只弱引用，会被回收），结束自动移除。"""
     hold(coro, AUTO_TASKS)
@@ -1861,7 +1866,7 @@ def auto_status(s: dict | None = None) -> dict:
         since = min(v.get("since", v["ts"]) for v in fails)
         if last["ts"] > AUTO["ok_ts"] and not _within(since, AUTO_FAIL_SHOW):
             return {"state": "failed", "reason": llm_short(last["code"], last["err"]), "err": last["err"], "fatal": False,
-                    "retry_in": max(0, int(min(v["until"] for v in fails) - _clock())), "n": len(fails)}
+                    "retry_in": _retry_in(fails), "n": len(fails)}
     return {"state": "idle"}
 
 
