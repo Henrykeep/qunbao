@@ -41,7 +41,7 @@ def todo_push_card(fresh) -> tuple:
 
 def tidy_headline(t: str, limit: int = 30) -> str:
     """头条只留一件完整的事：太长就在标点处截断，绝不从半个词中间切开。"""
-    t = (t or "").strip().strip("\"“”「」'").strip()
+    t = (t or "").strip().replace("**", "").replace("__", "").strip("\"“”「」'").strip()  # 去 Markdown 加粗
     t = re.sub(r"^(头条|标题)[:：]\s*", "", t)
     segs = re.split(r"[、，,；;]|另外|还有|以及|并且", t)
     if (t.count("、") >= 1 and len(segs) >= 3 or len(segs) >= 4) and len(segs[0].strip()) >= 6:
