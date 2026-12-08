@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.863"
+VERSION = "0.39.864"
 
 
 
@@ -167,8 +167,8 @@ def clean_settings(s: dict) -> dict:
     for k in ("auto_on", "weekly_digest", "push_at", "push_digest", "modes_tip_done", "only_mode"):  # 开关类统一成真布尔（客户端传 "false"/0 也不会被当成开）
         v = s.get(k)
         s[k] = (v.strip().lower() not in ("", "0", "false", "no", "off", "null")) if isinstance(v, str) else bool(v)
-    s["remind_hours"] = min(168, max(0, _int(s.get("remind_hours")) or 0))  # 脏值（空串/文字/过大）不进库，提醒循环才不会被拖崩
-    s["keep_days"] = min(3650, max(1, _int(s.get("keep_days")) or KEEP_DAYS))  # 保留天数同口径：至少 1 天、至多 10 年
+    s["remind_hours"] = clamp(_int(s.get("remind_hours")) or 0, 0, 168)  # 脏值（空串/文字/过大）不进库，提醒循环才不会被拖崩
+    s["keep_days"] = clamp(_int(s.get("keep_days")) or KEEP_DAYS, 1, 3650)  # 保留天数同口径：至少 1 天、至多 10 年
     for k, lo, dflt in (("digest_hour", 0, DEFAULTS["digest_hour"]), ("digest_hour2", -1, -1),
                         ("quiet_start", -1, -1), ("quiet_end", 0, 7)):  # 小时类脏值（空串/越界）收敛到合法范围，调度和免打扰才不会算错
         v = _int(s.get(k))
@@ -2484,7 +2484,7 @@ def _flag(v) -> bool:
 async def digest_now(req: Request):
     d = await json_obj(req)
     hours = _int(d.get("hours"))
-    return await make_digest(max(1, min(24 if hours is None else hours, 168)), full=_flag(d.get("full")))
+    return await make_digest(clamp(24 if hours is None else hours, 1, 168), full=_flag(d.get("full")))
 
 
 @app.get("/api/digests", dependencies=[Depends(auth)])
