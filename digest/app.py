@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.839"
+VERSION = "0.39.840"
 
 
 
@@ -2339,11 +2339,16 @@ def latest_digest(c, cols="*"):
     return c.execute(f"SELECT {cols} FROM digests ORDER BY id DESC LIMIT 1").fetchone()
 
 
+def digest_by_id(c, id):
+    """按 id 取一期整理（全站按 id 取只此一处）。"""
+    return c.execute("SELECT * FROM digests WHERE id=?", (id,)).fetchone()
+
+
 @app.get("/api/state", dependencies=[Depends(auth)])
 def state(id: int | None = None, hours: int | None = None):
     now = _now()
     with db() as c:
-        d = (c.execute("SELECT * FROM digests WHERE id=?", (id,)).fetchone() if id else
+        d = (digest_by_id(c, id) if id else
              latest_digest(c))
         # 切「今天/3天/7天」只是换个时间范围看已经整理好的事项：现拼，不调模型、不重新整理、不新建一期
         H = hours if (hours in (24, 72, 168) and not id and d) else (d["hours"] if d else 24)
@@ -2494,7 +2499,7 @@ def digests(limit: int = 30):
             pick.append(r["id"])
             if len(pick) >= limit:
                 break
-        rows = [c.execute("SELECT * FROM digests WHERE id=?", (i,)).fetchone() for i in pick]
+        rows = [digest_by_id(c, i) for i in pick]
     out = []
     for r in rows:
         b = body_of(r)
