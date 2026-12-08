@@ -232,6 +232,7 @@ mark{background:color-mix(in srgb,var(--amber) 30%,transparent);color:inherit;bo
 .todo.done .d,.todo.done .meta,.todo.done .quote,.todo.done .acts2{display:none}
 .todo.fresh{animation:fresh var(--dur-hl) var(--ease)}
 @keyframes fresh{0%{box-shadow:0 0 0 2px var(--accent);transform:translateY(-4px);opacity:.3}25%{opacity:1;transform:none}70%{box-shadow:0 0 0 2px var(--accent)}}
+.todos.fold:has(.todo.done):not(:has(.todo:not(.done)))::before{content:"今天的事都做完了";display:block;text-align:center;color:var(--faint);font-family:var(--serif);font-size:var(--t-xl);padding:var(--s7) 0 var(--s4)}  /* 全勾完且已折叠：不留空白，一句话收尾 */
 .donebar{display:none;width:100%;min-height:var(--hit);border:0;background:transparent;color:var(--faint);font-size:var(--t-sm)}
 .donebar.on{display:block}
 /* @我 / 通知 / 链接 */
