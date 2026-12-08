@@ -55,6 +55,8 @@ def test_login_cookie_session():
     assert "max-age=2592000" in r.headers["set-cookie"].lower() and "httponly" in r.headers["set-cookie"].lower()
     assert s.get("/api/state").status_code == 200
     assert s.get("/", follow_redirects=False).status_code == 200
+    r = s.get("/login", follow_redirects=False)  # 已登录再开登录页 → 回今日页
+    assert r.status_code == 303 and r.headers["location"] == "/"
     # 改密码后旧会话失效
     old = app_mod.WEB_PASS
     app_mod.WEB_PASS = "new"
