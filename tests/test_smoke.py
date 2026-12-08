@@ -4384,3 +4384,12 @@ def test_tidy_title_strips_list_markers():
     assert tidy_title("1. 交实习报告") == "交实习报告"
     assert tidy_title("## 交实习报告") == "交实习报告"
     assert tidy_title("2025年报名表") == "2025年报名表"
+
+
+def test_tidy_title_strips_checkbox_and_paren_number():
+    from textclean import tidy_title
+    assert tidy_title("- [ ] 交实验报告") == "交实验报告"
+    assert tidy_title("[x] 填问卷") == "填问卷"
+    assert tidy_title("☐ 领教材") == "领教材"
+    assert tidy_title("（1）报名运动会") == "报名运动会"
+    assert tidy_title("3.5 学分认定") == "3.5 学分认定"
