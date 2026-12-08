@@ -142,6 +142,8 @@ def int_or(v, default=0):
         return default
 
 
-def clamp(v, lo, hi):
-    """统一限幅：整数入参按整数，小数按小数；防传负数或超大值。"""
+def clamp(v, lo, hi=None):
+    """统一限幅：整数入参按整数，小数按小数；防传负数或超大值。hi 省略＝只设下限。"""
+    if hi is None:
+        return max(lo, int(v) if isinstance(lo, int) else v)
     return max(lo, min(int(v) if isinstance(lo, int) and isinstance(hi, int) else v, hi))
