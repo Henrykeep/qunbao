@@ -1040,7 +1040,7 @@ function noticeSection({notices}){
 function groupSection({groups}){
   if(!groups.length)return"";const SHOW=4;
   return `<section data-sec="groups">${secHead("各群在聊",groups.length)}<div class="groups ${groups.length>SHOW?"fold":""}" id="groups">`+groups.map((g,i)=>`<div class="g card ${g.focus?"foc":""} ${i>=SHOW?"extra":""}" role="button" tabindex="0" data-chat="${esc(g.chat)}" data-src="${esc(g.source||"")}"><div class="gh"><span class="gn">${esc(g.chat)}</span>${srcTag(g.source)}</div>
-      <div class="gg">${esc(g.gist)}</div><div class="gf"><span>${g.open?`<span class="gopen">${g.open} 件待办</span> · `:""}${g.n} 条</span><button class="gm" aria-label="怎么盯这个群">⋯</button></div></div>`).join("")+`</div>
+      <div class="gg">${esc(g.gist)}</div><div class="gf"><span>${g.open?`<span class="gopen">${g.open} 件待办</span> · `:""}${g.n} 条</span><button class="gm" aria-label="怎么盯：${esc(g.chat)}">⋯</button></div></div>`).join("")+`</div>
       ${groups.length>SHOW?moreBtn("moregroups",`展开其余 ${groups.length-SHOW} 个群`):""}</section>`;
 }
 function linkSection({links}){
@@ -1725,7 +1725,7 @@ function setSummary(){
 function tagbox(el){
   const k=el.dataset.k,inp=el.querySelector("input");
   const draw=()=>{el.querySelectorAll(".tg").forEach(t=>t.remove());
-    (SET[k]||[]).forEach((v,i)=>{const t=document.createElement("span");t.className="tg";t.innerHTML=`${esc(v)}<button aria-label="删除">${ICON.x}</button>`;
+    (SET[k]||[]).forEach((v,i)=>{const t=document.createElement("span");t.className="tg";t.innerHTML=`${esc(v)}<button aria-label="删除：${esc(v)}">${ICON.x}</button>`;
       t.querySelector("button").onclick=()=>{SET[k].splice(i,1);draw();saveSet()};el.insertBefore(t,inp)})};
   inp.onkeydown=e=>{if((e.key==="Enter"||e.key===","||e.key==="，")&&inp.value.trim()){e.preventDefault();
     const v=inp.value.trim().replace(/[,，]$/,"");if(!(SET[k]||[]).includes(v)){SET[k]=[...(SET[k]||[]),v];draw();saveSet()}inp.value=""}
