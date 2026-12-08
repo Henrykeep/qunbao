@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.855"
+VERSION = "0.39.856"
 
 
 
@@ -816,9 +816,12 @@ def ingest_info():
 LLM_STATE = {"ok": True, "err": "", "ts": 0, "code": 0}
 
 
-def kv_get(k, default=None):
-    with db() as c:
-        r = c.execute("SELECT v FROM kv WHERE k=?", (k,)).fetchone()
+def kv_get(k, default=None, c=None):
+    """kv 读取唯一入口；已持有连接（同一事务/同一快照）时传 c。"""
+    if c is None:
+        with db() as c:
+            return kv_get(k, default, c)
+    r = c.execute("SELECT v FROM kv WHERE k=?", (k,)).fetchone()
     return r["v"] if r else default
 
 
@@ -830,9 +833,9 @@ def _as_int(v, default=0):
         return default
 
 
-def kv_int(k, default=0):
+def kv_int(k, default=0, c=None):
     """整数型 kv：缺失或被写脏时回 default，不让统计/水位读取抛 500。"""
-    return _as_int(kv_get(k, default), default)
+    return _as_int(kv_get(k, default, c), default)
 
 
 def kv_json(k, default):
@@ -854,9 +857,7 @@ def kv_set(k, v, c=None):
 
 def kv_add(k, n=1):
     with db() as c:
-        r = c.execute("SELECT v FROM kv WHERE k=?", (k,)).fetchone()
-        cur = _as_int(r["v"]) if r else 0  # 计数器被写脏了：从 0 重新数，别让收消息的路径 500
-        kv_set(k, cur + n, c)
+        kv_set(k, kv_int(k, 0, c) + n, c)  # 计数器被写脏了：从 0 重新数，别让收消息的路径 500
 LLM_RETRY_WAIT = 2
 from ics import build_ics as ics_build  # noqa: E402
 from llm_errors import is_censored, llm_short, REJECT_CODES, LLM_FATAL_CODES  # noqa: E402
@@ -2375,14 +2376,13 @@ def state(id: int | None = None, hours: int | None = None):
                               (ref - span, ref)).fetchall()
         today = c.execute("SELECT COUNT(*) n FROM msgs WHERE ts>=?", (now - 86400,)).fetchone()["n"]
         last = c.execute("SELECT MAX(ts) t FROM msgs").fetchone()["t"]
-        hb = c.execute("SELECT v FROM kv WHERE k='heartbeat'").fetchone()
-        wx = c.execute("SELECT v FROM kv WHERE k='seen_wx'").fetchone()
+        hb_ts = kv_int("heartbeat", 0, c) or None
+        seen_wx = kv_int("seen_wx", 0, c)
         last_qq = c.execute("SELECT MAX(ts) t FROM msgs WHERE source='QQ'").fetchone()["t"]
         last_wx = c.execute("SELECT MAX(ts) t FROM msgs WHERE source='微信'").fetchone()["t"]
         latest = latest_id
     srcs = {r["chat"]: r["source"] for r in per}  # 群→来源直接取自上面按群计数的结果，不再单查一遍
-    hb_ts = int(hb["v"]) if hb else None
-    wx_ts = max(int(wx["v"]) if wx else 0, last_wx or 0) or None
+    wx_ts = max(seen_wx, last_wx or 0) or None
     qq_on = bool(hb_ts and now - hb_ts < 180) or bool(last_qq and now - last_qq < 1800)
     wx_on = bool(wx_ts and now - wx_ts < 6 * 3600)
     if d and H != d["hours"]:
