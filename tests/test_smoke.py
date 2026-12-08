@@ -4507,3 +4507,21 @@ def test_lock_message_shows_wait_minutes():
         assert "9 分钟" in a._lock_msg("9.9.9.9")
     finally:
         a._fails.pop("9.9.9.9", None)
+
+
+def test_frontend_script_parses():
+    """页面脚本语法必须能解析：重复声明之类的错误会让整页瘫痪，而接口测试发现不了。"""
+    import re, shutil, subprocess, pathlib, tempfile
+    node = shutil.which("node")
+    if not node:
+        return
+    root = pathlib.Path(__file__).resolve().parent.parent / "digest"
+    for name in ("index.html", "login.html"):
+        f = root / name
+        if not f.exists():
+            continue
+        for i, js in enumerate(re.findall(r"<script>(.*?)</script>", f.read_text(encoding="utf-8"), re.S)):
+            with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as t:
+                t.write(js)
+            r = subprocess.run([node, "--check", t.name], capture_output=True, text=True)
+            assert r.returncode == 0, f"{name} 脚本 {i} 语法错误: {r.stderr[:300]}"
