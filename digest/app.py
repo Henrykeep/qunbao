@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.854"
+VERSION = "0.39.855"
 
 
 
@@ -197,8 +197,7 @@ def clean_settings(s: dict) -> dict:
 
 
 def store_settings(s: dict):  # 设置落库唯一入口
-    with db() as c:
-        c.execute("INSERT OR REPLACE INTO kv(k,v) VALUES('settings',?)", (_jd(s),))
+    kv_set("settings", _jd(s))
 
 
 def save_settings(new: dict):
@@ -757,8 +756,7 @@ async def onebot(req: Request):
         _token_gate(req, tok, ONEBOT_TOKEN)
     e = await json_obj(req)
     if e.get("post_type") == "meta_event":
-        with db() as c:
-            c.execute("INSERT OR REPLACE INTO kv(k,v) VALUES('heartbeat',?)", (str(_now()),))
+        kv_set("heartbeat", _now())
         return {}
     if e.get("post_type") != "message":
         return {}
@@ -777,8 +775,7 @@ async def onebot(req: Request):
 
 
 def mark_seen(key):
-    with db() as c:
-        c.execute("INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)", (key, str(_now())))
+    kv_set(key, _now())
 
 
 @app.post("/ingest")
@@ -847,16 +844,19 @@ def kv_json(k, default):
     return v if isinstance(v, type(default)) else default
 
 
-def kv_set(k, v):
-    with db() as c:
-        c.execute("INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)", (k, str(v)))
+def kv_set(k, v, c=None):
+    """kv 写入唯一入口；已持有连接（同一事务）时传 c。"""
+    if c is None:
+        with db() as c:
+            return kv_set(k, v, c)
+    c.execute("INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)", (k, str(v)))
 
 
 def kv_add(k, n=1):
     with db() as c:
         r = c.execute("SELECT v FROM kv WHERE k=?", (k,)).fetchone()
         cur = _as_int(r["v"]) if r else 0  # 计数器被写脏了：从 0 重新数，别让收消息的路径 500
-        c.execute("INSERT OR REPLACE INTO kv(k,v) VALUES(?,?)", (k, str(cur + n)))
+        kv_set(k, cur + n, c)
 LLM_RETRY_WAIT = 2
 from ics import build_ics as ics_build  # noqa: E402
 from llm_errors import is_censored, llm_short, REJECT_CODES, LLM_FATAL_CODES  # noqa: E402
@@ -2026,8 +2026,8 @@ def migrate_items():
         c.executemany("INSERT OR REPLACE INTO chat_state(source,chat,last_msg_id,summary,updated_ts) VALUES(?,?,?,?,?)",
                       [(srcs.get(g["chat"], "QQ"), g["chat"], top, g.get("gist") or "", d["ts"])
                        for g in body.get("groups") or [] if g.get("chat")])
-        c.execute("INSERT OR REPLACE INTO kv(k,v) VALUES('scan_id',?)", (str(body.get("upto_id") or top),))
-        c.execute("INSERT OR REPLACE INTO kv(k,v) VALUES('migrated_items','1')")
+        kv_set("scan_id", body.get("upto_id") or top, c)
+        kv_set("migrated_items", 1, c)
     return n
 
 
