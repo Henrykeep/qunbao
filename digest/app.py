@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.848"
+VERSION = "0.39.849"
 
 
 
@@ -980,10 +980,10 @@ def drop_snooze(c, k):
 
 def _records(c, table: str, since: int = 0) -> list:
     out = []
-    for r in c.execute(f"SELECT * FROM {table}" + (" WHERE ts>=?" if since else ""), (since,) if since else ()):
+    for r in c.execute(f"SELECT k, title, chat, due, ts FROM {table}" + (" WHERE ts>=?" if since else ""), (since,) if since else ()):
         t0, ch0 = split_key(r["k"])
         out.append({"k": r["k"], "title": r["title"] or t0, "chat": r["chat"] or ch0, "due": r["due"] or "",
-                    "ts": r["ts"] if "ts" in r.keys() else 0})
+                    "ts": r["ts"] or 0})
     return out
 
 
