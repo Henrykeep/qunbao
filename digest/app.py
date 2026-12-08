@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.851"
+VERSION = "0.39.852"
 
 
 
@@ -1815,7 +1815,7 @@ async def _model_head(body, s, stats):
         mh = await make_headline(body, s, stats=stats)
         async with _live_lock:
             with db() as c:
-                r = c.execute("SELECT body FROM digests WHERE id=?", (body["id"],)).fetchone()
+                r = digest_by_id(c, body["id"], "body")
                 if r:
                     cur = body_of(r)
                     mh = fresh_headline({**cur, "headline": mh})  # 模型写好时可能已经有事被勾完成：按当前状态校验
@@ -2307,7 +2307,7 @@ def fix_latest_headline():
     fixed = fresh_headline(body)
     if fixed != body.get("headline"):
         with db() as c:
-            cur = body_of(c.execute("SELECT body FROM digests WHERE id=?", (d["id"],)).fetchone())
+            cur = body_of(digest_by_id(c, d["id"], "body"))
             cur["headline"] = fixed
             c.execute("UPDATE digests SET body=? WHERE id=?", (json.dumps(cur, ensure_ascii=False), d["id"]))
     return fixed
@@ -2346,9 +2346,9 @@ def latest_digest(c, cols="*", where=""):
     return c.execute(f"SELECT {cols} FROM digests{' WHERE ' + where if where else ''} ORDER BY id DESC LIMIT 1").fetchone()
 
 
-def digest_by_id(c, id):
+def digest_by_id(c, id, cols="*"):
     """按 id 取一期整理（全站按 id 取只此一处）。"""
-    return c.execute("SELECT * FROM digests WHERE id=?", (id,)).fetchone()
+    return c.execute(f"SELECT {cols} FROM digests WHERE id=?", (id,)).fetchone()
 
 
 @app.get("/api/state", dependencies=[Depends(auth)])
@@ -2393,7 +2393,7 @@ def state(id: int | None = None, hours: int | None = None):
             body["headline"] = fixed
             if not body.get("view"):  # 存回去：头条说的事已经勾完成/过期了，换成还没做的最要紧的一件
                 with contextlib.suppress(Exception), db() as c:
-                    cur = body_of(c.execute("SELECT body FROM digests WHERE id=?", (d["id"],)).fetchone())
+                    cur = body_of(digest_by_id(c, d["id"], "body"))
                     cur["headline"] = fixed
                     c.execute("UPDATE digests SET body=? WHERE id=?", (json.dumps(cur, ensure_ascii=False), d["id"]))
     # done / pins：存着的原始 key + 当前这期里被模糊匹配上的 key（前端两者都认）
