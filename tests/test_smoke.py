@@ -4370,3 +4370,9 @@ def test_think_block_stripped():
     from digest import app as A
     assert A._THINK_RE.sub("", "<think>想想\n再想</think>{\"a\":1}").strip() == '{"a":1}'
     assert A._THINK_RE.sub("", "答案<think>没写完").strip() == "答案"
+
+
+def test_tidy_title_strips_markdown():
+    from digest.textclean import tidy_title
+    assert tidy_title("**交实验报告**") == "交实验报告"
+    assert tidy_title("提交`作业`到学习通") == "提交作业到学习通"
