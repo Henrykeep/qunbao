@@ -67,7 +67,7 @@ def _wp_status(ex) -> int:
 async def webpush_all(payload: dict, endpoint: str = "") -> int:
     """给所有订阅的设备（或指定的那一台）发一条，返回成功台数。失效的订阅自动删除。"""
     with db() as c:
-        subs = c.execute("SELECT * FROM push_subs" + (" WHERE endpoint=?" if endpoint else ""),
+        subs = c.execute("SELECT endpoint, p256dh, auth FROM push_subs" + (" WHERE endpoint=?" if endpoint else ""),
                          (endpoint,) if endpoint else ()).fetchall()
     if not subs:
         return 0
