@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.856"
+VERSION = "0.39.857"
 
 
 
@@ -2611,7 +2611,7 @@ def chats(hours: int = 168, source: str = ""):
     s = settings()
     day0 = _day0()
     with db() as c:
-        since = _now() - hours * 3600
+        since = _now() - clamp(hours, 1, 24 * 366) * 3600  # 传负数/超大值不再 500 或查出未来
         # 一次扫表同时得出「时间窗内」和「今天」两组计数，不再各扫一遍
         rows = c.execute("""SELECT chat, source, SUM(ts>=?1) n, SUM(ts>=?2) today,
                             MAX(CASE WHEN ts>=?1 THEN ts END) last_ts, SUM(at_me AND ts>=?1) ats,
