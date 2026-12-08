@@ -4393,3 +4393,9 @@ def test_tidy_title_strips_checkbox_and_paren_number():
     assert tidy_title("☐ 领教材") == "领教材"
     assert tidy_title("（1）报名运动会") == "报名运动会"
     assert tidy_title("3.5 学分认定") == "3.5 学分认定"
+
+
+def test_tidy_title_strips_leading_emoji():
+    from textclean import tidy_title
+    assert tidy_title("📢 交材料到学院办公室") == "交材料到学院办公室"
+    assert tidy_title("‼️🔔明晚八点开班会") == "明晚八点开班会"
