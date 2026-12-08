@@ -95,7 +95,7 @@ def shrink_payload(payload, limit=200) -> bool:
     """413/414/431 时就地压短：标题 >SHRINK_TITLE_MAX、正文 >limit 截断，超长跳转链接丢弃（414/431 多半是链接惹的祸）。返回是否真的改动。"""
     before = dict(payload)
     t = re.sub(r"\s+", " ", str(payload.get("title", ""))).strip()  # 标题里的换行/连续空白编码后白占长度
-    tmax = min(SHRINK_TITLE_MAX, max(limit, 20))  # 标题上限随档位收紧，末档也别留一个 60 字长标题
+    tmax = clamp(limit, 20, SHRINK_TITLE_MAX)  # 标题上限随档位收紧，末档也别留一个 60 字长标题
     if len(t) > tmax:
         t = clip(t, tmax)
     payload["title"] = t or "群报"  # 标题只剩空白时别发空标题
