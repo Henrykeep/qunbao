@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.833"
+VERSION = "0.39.834"
 
 
 
@@ -1494,7 +1494,8 @@ def build_body(hours, s) -> dict:
     since = now - hours * 3600
     with db() as c:
         its = [item_dict(r) for r in c.execute(
-            "SELECT * FROM items WHERE status='open' OR (status='done' AND updated_ts>=?) ORDER BY id", (since,))]
+            "SELECT id, kind, status, title, detail, due, chat, sender, quote, urgency, pinned, at_me, source, first_ts, msg_ids, updated_ts"
+            " FROM items WHERE status='open' OR (status='done' AND updated_ts>=?) ORDER BY id", (since,))]
         states = c.execute("SELECT source, chat, summary FROM chat_state WHERE updated_ts>=? AND summary!='' ORDER BY updated_ts DESC", (since,)).fetchall()
         cnt = c.execute("SELECT source, chat, COUNT(*) n FROM msgs WHERE ts>=? GROUP BY source, chat", (since,)).fetchall()
     its = [t for t in its if in_digest(t["source"], t["chat"], s)]
