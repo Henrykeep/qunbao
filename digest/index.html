@@ -731,7 +731,7 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
 
 <!-- 问答面板 -->
 <div class="sheet" id="askSheet"><div class="scrim"></div>
-  <div class="panel">
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="askttl">
     <div class="ph"><div class="grab"></div><div class="prow"><span class="ttl" id="askttl">问 群 报</span><button class="btn line sm" id="askclr">清空</button>
       <button class="x" data-close aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
     <div class="pbody" id="thread"><div class="inner" id="ti"></div></div>
@@ -744,15 +744,15 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
 
 <!-- 往期面板 -->
 <div class="sheet" id="histSheet"><div class="scrim"></div>
-  <div class="panel short">
-    <div class="ph"><div class="grab"></div><div class="prow"><span class="ttl">往 期 群 报</span>
+  <div class="panel short" role="dialog" aria-modal="true" aria-labelledby="histttl">
+    <div class="ph"><div class="grab"></div><div class="prow"><span class="ttl" id="histttl">往 期 群 报</span>
       <button class="x" data-close aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
     <div class="pbody"><div class="inner" id="hist"></div></div>
   </div>
 </div>
 <!-- 群档位菜单 -->
 <div class="sheet" id="modeSheet"><div class="scrim"></div>
-  <div class="panel auto">
+  <div class="panel auto" role="dialog" aria-modal="true" aria-labelledby="modettl">
     <div class="ph"><div class="grab"></div><div class="prow"><span class="ttl" id="modettl">怎 么 盯</span>
       <button class="x" data-close aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
     <div class="pbody"><div class="inner" id="modeopts"></div></div>
