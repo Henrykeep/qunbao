@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.835"
+VERSION = "0.39.836"
 
 
 
@@ -1171,7 +1171,7 @@ def apply_changes(source, chat, d: dict, at_ids=frozenset(), now=None) -> bool:
     now = int(now or _clock())
     changed = False
     with db() as c:
-        cur = {r["id"]: dict(r) for r in c.execute("SELECT * FROM items WHERE source=? AND chat=?", (source, chat))}
+        cur = {r["id"]: dict(r) for r in c.execute("SELECT id,kind,title,chat,detail,due,urgency,quote,status,pinned,updated_ts,reminded FROM items WHERE source=? AND chat=?", (source, chat))}
         for u in d.get("update") or []:
             it = cur.get(_int(u.get("id"))) if isinstance(u, dict) else None
             if not it or it["status"] != "open":
@@ -1324,7 +1324,7 @@ async def update_chat(source, chat, rows, s, stats) -> bool:
 async def _update_chat(source, chat, rows, s, stats) -> bool:
     """处理一个群的新消息：噪音不送模型；分块逐块更新。返回这个群的事项或要点有没有变化。"""
     with db() as c:
-        st = c.execute("SELECT * FROM chat_state WHERE source=? AND chat=?", (source, chat)).fetchone()
+        st = c.execute("SELECT last_msg_id, summary, updated_ts FROM chat_state WHERE source=? AND chat=?", (source, chat)).fetchone()
     old_summary = summary = st["summary"] if st else ""
     rows = sorted(rows, key=lambda r: r["id"])
     pairs = [(r, cls) for r in rows if (cls := classify(r, s)) != "drop"]
