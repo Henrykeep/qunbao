@@ -884,7 +884,7 @@ async function api(path,body){
   let r=await send().catch(e=>e);
   if(body===undefined&&(r instanceof Error||RETRY_HTTP.includes(r.status))){const ra=r instanceof Error?0:+r.headers.get("Retry-After")||0;await new Promise(f=>setTimeout(f,Math.min(5000,Math.max(800,ra*1000))));r=await send().catch(e=>e)}  // 读取类请求遇到瞬时网络抖动/网关错误/限流：自动重试一次
   if(r instanceof Error)throw new Error(navigator.onLine===false?"手机现在没有网络，联网后再试":r.name==="TimeoutError"?"服务器响应太慢，请稍后重试":"连不上服务器，请检查网络后重试");
-  if(r.status===401){location.replace("/login");throw new Error("请先登录")}
+  if(r.status===401){location.replace("/login"+location.hash);throw new Error("请先登录")}
   if(!r.ok)throw new Error(await httpErrMsg(r));
   return r.json().catch(()=>{throw new Error("服务器返回了无法识别的内容，请稍后重试")});
 }
@@ -1870,7 +1870,7 @@ async function wpOff(){
   const sub=WP.sub;
   try{
     if(sub){const r=await fetch("/api/push/sub",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({endpoint:sub.endpoint})});
-      if(r.status===401){location.href="/login";return}
+      if(r.status===401){location.href="/login"+location.hash;return}
       if(!r.ok)throw new Error("服务器返回 "+r.status);await sub.unsubscribe()}
     WP.sub=null;WP.n=Math.max(0,WP.n-1);wpRender();toast("已关闭这台设备的通知")
   }catch(e){wpRender();toast("没关成，通知仍开着："+(e.message||e))}
