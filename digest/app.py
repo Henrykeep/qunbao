@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.834"
+VERSION = "0.39.835"
 
 
 
@@ -1255,7 +1255,7 @@ def rule_todos(source, chat, rows, s, now=None) -> bool:
         return False
     changed = False
     with db() as c:
-        its = [dict(x) for x in c.execute("SELECT * FROM items WHERE source=? AND chat=? AND (status='open' OR updated_ts>=?)",
+        its = [dict(x) for x in c.execute("SELECT id, kind, title, detail, status, msg_ids, first_ts FROM items WHERE source=? AND chat=? AND (status='open' OR updated_ts>=?)",
                                           (source, chat, now - 2 * 86400))]
         for r, (title, due, name, urg) in hits:
             # 同一个发送人前后 2 分钟里单独发了一条 @全体成员：算这条通知是 @全体 的
