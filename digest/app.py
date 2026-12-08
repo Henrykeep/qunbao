@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.845"
+VERSION = "0.39.846"
 
 
 
@@ -1407,7 +1407,7 @@ def expire_items(now=None):
     """代码规则：截止已过 1 天的待办、3 天没更新的通知、6 小时前的「立刻/马上」类即时事项自动关闭（不花模型调用）。"""
     now = now or _clock()
     nd = _dt(now)
-    n = 0
+    dead = set()  # 先收集再一次 executemany 过期；同一条被两条规则命中只算一次
     with db() as c:
         for r in c.execute("SELECT id, title, detail, due, quote, first_ts FROM items WHERE status='open' AND pinned=0 AND first_ts<?",
                            (int(now) - IMMEDIATE_HOURS * 3600,)).fetchall():
@@ -1415,11 +1415,13 @@ def expire_items(now=None):
             if d and d > nd - timedelta(hours=IMMEDIATE_HOURS):
                 continue  # 有具体截止且还没过多久：按截止算
             if IMMEDIATE_RE.search(" ".join(str(r[k] or "") for k in ("title", "detail", "due", "quote"))) and (not d or d < nd):
-                c.execute("UPDATE items SET status='expired', updated_ts=? WHERE id=?", (int(now), r["id"])); n += 1
+                dead.add(r["id"])
         for r in c.execute("SELECT id, due FROM items WHERE status='open' AND kind='todo' AND due!='' AND pinned=0").fetchall():
             d = parse_due(r["due"], nd)
             if d and (nd - d).total_seconds() > 86400:
-                c.execute("UPDATE items SET status='expired', updated_ts=? WHERE id=?", (int(now), r["id"])); n += 1
+                dead.add(r["id"])
+        c.executemany("UPDATE items SET status='expired', updated_ts=? WHERE id=?", [(int(now), i) for i in dead])
+        n = len(dead)
         n += c.execute("UPDATE items SET status='expired', updated_ts=? WHERE status='open' AND kind='notice' AND pinned=0 AND updated_ts<?",
                        (int(now), int(now) - 3 * 86400)).rowcount
     return n
