@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.921"
+VERSION = "0.39.922"
 
 
 
@@ -3041,7 +3041,8 @@ async def login(req: Request):
     if not (_ceq(u, WEB_USER) and _ceq(p, WEB_PASS)):
         _fail(ip)
         await asyncio.sleep(0.6)
-        raise HTTPException(401, "用户名或密码不对")
+        left = 8 - len(_fails.get(ip, []))  # 还剩几次机会：快锁了就提前说，别等人撞墙
+        raise HTTPException(401, "用户名或密码不对" + (f"，还能试 {left} 次" if 0 < left <= 3 else ""))
     _fails.pop(ip, None)
     tok = secrets.token_urlsafe(32)
     with db() as c:
