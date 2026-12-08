@@ -1330,7 +1330,7 @@ $("#histbtn").onclick=async()=>{
       <div class="lh"><b>${ago(x.ts)} · ${{24:"日报",72:"3 天合订",168:"周报"}[x.hours]||x.hours+" 小时"}${x.auto?" · 自动":""}</b><span>${x.count} 条 · ${x.todos} 件待办</span></div><div class="ht">${esc(x.headline)}</div></button>`).join("")
       :emptyBox("还没有往期群报","有了整理结果会按天存在这里");
     $$(".hrow").forEach(b=>b.onclick=()=>{viewId=+b.dataset.id===list[0].id?null:+b.dataset.id;sheetOff(sh);load();window.scrollTo(0,0)});
-  }catch(e){$("#hist").innerHTML=emptyBox("往期群报加载失败",esc(e.message),"")}
+  }catch(e){failBox($("#hist"),"往期群报加载失败",e,()=>$("#histbtn").click())}
   finally{histLoading=false}
 };
 
@@ -1429,7 +1429,7 @@ function renderSrcs(){
 async function loadChats(){
   const q=$("#sq").value.trim();if(q)return search(q);
   if(!CHATS.length)$("#clist").innerHTML=skel("chat",5);
-  try{CHATS=await api("/api/chats");renderChats()}catch(e){$("#clist").innerHTML=`<div class="empty">${esc(e.message)}</div>`}
+  try{CHATS=await api("/api/chats");renderChats()}catch(e){failBox($("#clist"),"群列表加载失败",e,loadChats)}
 }
 async function loadAct(){
   const el=$("#actbox");if(!el)return;
@@ -1468,6 +1468,8 @@ function swipeRow(b){let x0=null,y0=0,dx=0;
   b.addEventListener("touchend",()=>{sv(b,"--dx");if(x0!=null&&dx<-60){b._sw=1;tick();modeSheet(b.dataset.src,b.dataset.chat)}x0=null});
 }
 const emptyBox=(title,sub="",btn="")=>`<div class="empty"><div class="big">${title}</div>${sub?`<div>${sub}</div>`:""}${btn}</div>`;
+/* 加载失败统一出口：说明原因 + 一个「重试」按钮（各页不再各自显示一行光秃秃的报错） */
+const failBox=(el,title,e,again)=>{el.innerHTML=emptyBox(title,esc(e.message),`<button class="btn line sm more-btn" data-again>重试</button>`);el.querySelector("[data-again]").onclick=again};
 let SDAYS=0;
 const sFilter=n=>`<div class="sfilter"><span>找到 ${n} 条${n>=80?"（最近 80 条）":""}</span>${[[0,"全部"],[1,"今天"],[7,"7天"],[30,"30天"]].map(([d,t])=>`<button class="btn line sm sdf ${SDAYS==d?"on":""}" data-d="${d}">${t}</button>`).join("")}</div>`;
 const sHit=(m,q)=>`<div class="sres lrow" role="button" tabindex="0" data-chat="${esc(m.chat)}" data-src="${esc(m.source)}" data-q="${esc(q)}"><div class="lh"><span><b>${esc(m.sender)}</b>${srcTag(m.source)}</span><span>${ago(m.ts)}</span></div><div class="st">${hlQ(m.text,q)}</div></div>`;
@@ -1483,8 +1485,7 @@ const search=debounce(async q=>{
     $$(".sdf").forEach(b=>b.onclick=()=>{SDAYS=+b.dataset.d;search(q)});
     $$(".sres").forEach(r=>{r.onclick=e=>e.target.closest("a.ulk")||openChat(r.dataset.chat,r.dataset.q,r.dataset.src);});
   }catch(e){if(my!==searchSeq)return;
-    $("#clist").innerHTML=emptyBox("搜索失败",esc(e.message),`<button class="btn line sm" id="sretry">重试</button>`);
-    $("#sretry").onclick=()=>search(q)}
+    failBox($("#clist"),"搜索失败",e,()=>search(q))}
 },250);
 $("#sq").addEventListener("input",e=>{$("#sbox").classList.toggle("has",!!e.target.value);search(e.target.value.trim())});
 $("#sclr").onclick=()=>{$("#sq").value="";$("#sbox").classList.remove("has");search("")};
@@ -1525,7 +1526,7 @@ async function openChat(chat,focus,src,msgId){
     if(msgId)target=$(`#cmsgs .m[data-id="${msgId}"]`);
     if(!target&&focus){const f=String(focus).slice(0,12);target=$$("#cmsgs .m").reverse().find(e=>e.dataset.t.includes(f))}
     if(target)pinMsg(target)  // 跳转：同一帧内定位后才显示
-  }catch(e){box.innerHTML=`<div class="empty">${esc(e.message)}</div>`}
+  }catch(e){if(my===chatSeq)failBox(box,"聊天记录加载失败",e,()=>openChat(chat,focus,src,msgId))}
   finally{if(my===chatSeq)box.classList.remove("pos");updToLatest()}
 }
 /* 定位到某条消息并高亮；上方的助手卡/图片稍后撑开版面时，3 秒内持续重新居中（用户一动手就停） */
@@ -1891,7 +1892,6 @@ function routeHash(h,live){
   if(m){const src=H2SRC[m[1]]||decodeURIComponent(m[1]);openChat(decodeURIComponent(m[2]),null,src);return}
   const mt=h.match(/^#todo\/(\d+)$/);
   if(mt){if(curView!=="home")showView("home");else if(live)refreshQuiet();focusTodo(mt[1]);return}
-  const mv=h.match(/^#view\/(home|msgs|set)$/);if(mv){showView(mv[1]);return}
   const mv=h.match(/^#view\/(home|msgs|set)$/);if(mv){showView(mv[1]);return}
   const m2=h.match(/^#set\/(\w+)$/);if(m2&&$("#sub-"+m2[1])){showView("set");openSub(m2[1])}
 }
