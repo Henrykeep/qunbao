@@ -1886,6 +1886,8 @@ function routeHash(h,live){
   if(m){const src=H2SRC[m[1]]||decodeURIComponent(m[1]);openChat(decodeURIComponent(m[2]),null,src);return}
   const mt=h.match(/^#todo\/(\d+)$/);
   if(mt){if(curView!=="home")showView("home");else if(live)refreshQuiet();focusTodo(mt[1]);return}
+  const mv=h.match(/^#view\/(home|msgs|set)$/);if(mv){showView(mv[1]);return}
+  const mv=h.match(/^#view\/(home|msgs|set)$/);if(mv){showView(mv[1]);return}
   const m2=h.match(/^#set\/(\w+)$/);if(m2&&$("#sub-"+m2[1])){showView("set");openSub(m2[1])}
 }
 /* 推送点开「新待办」：滚到那件待办、展开、高亮一下；已经勾完成/过期就提示 */
@@ -1898,7 +1900,7 @@ function focusTodo(id,tries=0){
 }
 (function(){const h=location.hash;if(!h)return;history.replaceState({qb:0},"",location.pathname+location.search);routeHash(h,false)})();
 /* 群报已经开着，又从外部链接（Bark 通知等）带着 #todo / #chat 进来 */
-window.addEventListener("hashchange",()=>{const h=location.hash;if(!/^#(todo|chat)\//.test(h))return;
+window.addEventListener("hashchange",()=>{const h=location.hash;if(!/^#(todo|chat|view)\//.test(h))return;
   history.replaceState({qb:0},"",location.pathname+location.search);routeHash(h,true)});
 /* 群报开着时点通知：service worker 把地址发过来，原地跳过去 */
 if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{const d=e.data||{};if(d.type==="qb-nav"){try{routeHash(new URL(d.url).hash,true)}catch(_){}}});
