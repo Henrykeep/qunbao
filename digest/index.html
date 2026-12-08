@@ -687,6 +687,7 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
     <div class="gl">登录</div>
     <div class="group card">
       <div class="row"><span class="rl">登录状态<small>本机保持 30 天，常用会自动续期</small></span><button class="btn ghost out-btn" id="s-logout">退出登录</button></div>
+      <div class="row"><span class="rl">其他设备<small>手机丢了或借人登录过，点这里让其他设备全部下线</small></span><button class="btn ghost out-btn" id="s-kick">全部下线</button></div>
     </div>
     <div class="gd">密码在服务器 .env 的 WEB_PASS 里改，改完所有设备都要重新登录。</div>
   </div>
@@ -1953,6 +1954,9 @@ const retryNow=()=>{const r=$("#retry");if(r)r.click()};  // 首页停在「连�
 const wake=()=>{if(document.hidden){saveSet.flush();return}pollRev();refreshQuiet();retryNow();pollChat()};
 document.addEventListener("visibilitychange",wake);
 window.addEventListener("pageshow",e=>{if(e.persisted)wake()});// 从后退缓存恢复也要补拉
+$("#s-kick").onclick=async e=>{if(!confirm("让除本机外的所有设备退出登录？"))return;
+  await busy(e.currentTarget,"处理中…",async()=>{const r=await fetch("/api/logout?others=1",{method:"POST"}).catch(()=>null);
+    if(!r||!r.ok)throw new Error("没成功，连上网再试");toast(r.status===200?"其他设备已全部下线":"")})};
 $("#s-logout").onclick=async e=>{if(!confirm("退出登录？这台设备下次打开要重新输入密码。"))return;
   await busy(e.currentTarget,"退出中…",async()=>{const r=await fetch("/api/logout",{method:"POST"}).catch(()=>null);
     if(!r||r.status>=500)throw new Error("网络不通，没退出成功，连上网再试");  // 服务器没确认就清本地，会话还在却丢了缓存
