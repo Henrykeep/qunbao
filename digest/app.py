@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.920"
+VERSION = "0.39.921"
 
 
 
@@ -227,8 +227,8 @@ def _pw_tag() -> str:  # 改了 WEB_PASS 之后，旧会话全部失效
     return _h("pw:" + WEB_USER + ":" + WEB_PASS)[:16]
 
 
-def _locked(ip: str) -> bool:
-    """10 分钟内密码错 8 次就先锁住（登录页和 Basic 共用一本账，防脚本暴力猜）。"""
+def _lock_wait(ip: str) -> int:
+    """10 分钟内密码错 8 次就先锁住（登录页和 Basic 共用一本账，防脚本暴力猜）；返回还要等的秒数，没锁返回 0。"""
     now = _clock()
     if len(_fails) > 1000:  # 被扫时 IP 很多：整本清掉过期记录
         for k in [k for k, v in _fails.items() if not v or now - v[-1] >= 600]:
@@ -239,7 +239,18 @@ def _locked(ip: str) -> bool:
         _fails[ip] = fails
     else:
         _fails.pop(ip, None)  # 过期的记录顺手清掉，不让字典越长越大
-    return len(fails) >= 8
+    if len(fails) < 8:
+        return 0
+    return max(1, int(600 - (now - fails[0])))  # 8 条里最早的一条滑出 10 分钟窗口就解锁
+
+
+def _locked(ip: str) -> bool:
+    return _lock_wait(ip) > 0
+
+
+def _lock_msg(ip: str) -> str:
+    """锁定提示带上还要等几分钟，不让人对着“10 分钟”干猜。"""
+    return f"错太多次了，约 {-(-_lock_wait(ip) // 60)} 分钟后再试"
 
 
 _bg: set = set()  # 补发任务的强引用：事件循环只弱引用 task，不留着可能被回收而没跑完
@@ -271,7 +282,7 @@ def _token_gate(req: Request, tok: str, want: str) -> None:
     """/onebot 与 /ingest 共用的口令校验：和登录同一本错误账，8 次错就锁 10 分钟（公网 IP 无 HTTPS 时防扫口令）。"""
     ip = _client_ip(req)
     if _locked(ip):
-        raise HTTPException(429, "错太多次了，10 分钟后再试")
+        raise HTTPException(429, _lock_msg(ip))
     if not want or not _ceq(tok, want):
         _fail(ip)
         raise HTTPException(401, "口令不对")
@@ -3024,7 +3035,7 @@ async def login(req: Request):
         raise HTTPException(500, "请先在 .env 里设置 WEB_PASS")
     ip, now = _client_ip(req), _clock()
     if _locked(ip):
-        raise HTTPException(429, "错太多次了，10 分钟后再试")
+        raise HTTPException(429, _lock_msg(ip))
     d = await json_obj(req)
     u, p = str(d.get("user") or WEB_USER), str(d.get("password") or "")
     if not (_ceq(u, WEB_USER) and _ceq(p, WEB_PASS)):
