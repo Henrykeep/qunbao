@@ -762,7 +762,7 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
     <div class="pbody"><div class="inner" id="modeopts"></div></div>
   </div>
 </div>
-<div class="offbar" id="offbar" hidden>网络已断开，正在显示上次缓存的内容</div>
+<div class="offbar" id="offbar" role="status" hidden>网络已断开，正在显示上次缓存的内容</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -948,7 +948,7 @@ function renderQuiet(st){const m=$("#main");m.classList.add("quiet");render(st);
 async function showRange(){try{renderQuiet(await api("/api/state?hours="+hours))}catch(e){toast("没取到："+e.message)}}
 
 function skeleton(){  // 和真实首页同样的骨架：一行小字、两行头条、三格数字、三张卡
-  $("#main").innerHTML=skel("cap")+skel("h")+skel("h2")+skel("box")+skel("card",3);
+  $("#main").setAttribute("aria-busy","true");$("#main").innerHTML=skel("cap")+skel("h")+skel("h2")+skel("box")+skel("card",3);
 }
 function renderStatus(st){
   const s=st.status||{},l=$("#live");
@@ -1116,7 +1116,7 @@ function bindTodo(el,m){
   el.querySelector(".go")?.addEventListener("click",e=>{e.stopPropagation();openChat(el.dataset.chat,el.dataset.q,el.dataset.src,+el.dataset.mid||0)});
 }
 function render(st,live){
-  ST=st;renderStatus(st);renderPend(st);const d=st.digest;setDate();
+  $("#main").removeAttribute("aria-busy");ST=st;renderStatus(st);renderPend(st);const d=st.digest;setDate();
   if(d)setSeg(st.hours||hours,!!st.is_latest);
   updLabel();
   if(!d){$("#main").innerHTML=homeEmpty(st);$("#main").insertAdjacentHTML("afterbegin",pushTip());bindTip();return}
@@ -1216,7 +1216,7 @@ function sortTodos(animate){
 }
 let loadRetryT=0,loadFails=0;
 async function load(){clearTimeout(loadRetryT);skeleton();try{render(await api("/api/state"+(viewId?`?id=${viewId}`:`?hours=${hours}`)));loadFails=0}
-  catch(e){loadFails++;const on=navigator.onLine;$("#main").innerHTML=`<div class="empty"><div class="big">${on?"连不上群报服务器":"没有网络"}</div>${on?`服务器可能正在重启，${Math.min(60,8*2**(loadFails-1))} 秒后会自动重试；一直不行再检查服务器是否在运行。<br><small>${esc(e.message)}</small>`:"连上网络后会自动刷新。"}<br><button class="btn line sm more-btn" id="retry">重试</button></div>`;
+  catch(e){loadFails++;const on=navigator.onLine;$("#main").removeAttribute("aria-busy");$("#main").innerHTML=`<div class="empty"><div class="big">${on?"连不上群报服务器":"没有网络"}</div>${on?`服务器可能正在重启，${Math.min(60,8*2**(loadFails-1))} 秒后会自动重试；一直不行再检查服务器是否在运行。<br><small>${esc(e.message)}</small>`:"连上网络后会自动刷新。"}<br><button class="btn line sm more-btn" id="retry">重试</button></div>`;
     $("#retry").onclick=()=>{tick();load()};
     if(on){clearTimeout(loadRetryT);loadRetryT=setTimeout(()=>{if($("#retry")&&!document.hidden)load()},Math.min(60,8*2**(loadFails-1))*1000)}}}  // 页面承诺「自动重试」：8 秒后真的重试（失败页还在才重试）
 async function regen(){
