@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.846"
+VERSION = "0.39.847"
 
 
 
@@ -2017,10 +2017,9 @@ def migrate_items():
                            t.get("sender") or "", t.get("quote") or "", t.get("urgency") if t.get("urgency") in ("high", "mid", "low") else "mid",
                            st, d["ts"], d["ts"], int(bool(find_match(t, pins)))))
                 n += 1
-        for g in body.get("groups") or []:
-            if g.get("chat"):
-                c.execute("INSERT OR REPLACE INTO chat_state(source,chat,last_msg_id,summary,updated_ts) VALUES(?,?,?,?,?)",
-                          (srcs.get(g["chat"], "QQ"), g["chat"], top, g.get("gist") or "", d["ts"]))
+        c.executemany("INSERT OR REPLACE INTO chat_state(source,chat,last_msg_id,summary,updated_ts) VALUES(?,?,?,?,?)",
+                      [(srcs.get(g["chat"], "QQ"), g["chat"], top, g.get("gist") or "", d["ts"])
+                       for g in body.get("groups") or [] if g.get("chat")])
         c.execute("INSERT OR REPLACE INTO kv(k,v) VALUES('scan_id',?)", (str(body.get("upto_id") or top),))
         c.execute("INSERT OR REPLACE INTO kv(k,v) VALUES('migrated_items','1')")
     return n
