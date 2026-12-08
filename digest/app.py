@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.874"
+VERSION = "0.39.875"
 
 
 
@@ -1530,7 +1530,7 @@ async def make_headline(body, s, weekly=False, stats=None) -> str:
     if weekly:
         done = [t["title"] for t in body["todos"] if t["done"]]
         lines.append(f"- 本周已完成 {len(done)} 件：" + "、".join(done[:8]))
-    out = await llm([{"role": "system", "content": "【头条】你是用户的群消息秘书。根据下面的要点写一句话头条：只能说「待办」或「通知」里最要紧的一件事（群要点只作参考，不要拿群要点里的事当头条）（有截止就带上时间），20 字左右、不超过 28 字，必须是完整的一句话，不要罗列多件事。"
+    out = await llm([{"role": "system", "content": f"【头条】你是用户的群消息秘书，现在是 {_nowline(_nowdt())}。根据下面的要点写一句话头条：只能说「待办」或「通知」里最要紧的一件事（群要点只作参考，不要拿群要点里的事当头条）（有截止就带上时间），20 字左右、不超过 28 字，必须是完整的一句话，不要罗列多件事。"
                                                    "只输出这句话，不要引号。没有要紧事就写：群里没什么要你管的"},
                      {"role": "user", "content": ("这是一周汇总，" if weekly else "") + "要点：\n" + ("\n".join(lines) or "（没有）")}])
     if stats is not None:
