@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.852"
+VERSION = "0.39.853"
 
 
 
@@ -24,6 +24,11 @@ def _secs(t0):
 def _within(ts, secs):
     """距 ts 不足 secs 秒（ts 为 0/None 视为很久以前）。限频、缓存有效期共用。"""
     return _clock() - (ts or 0) < secs
+
+def _jd(x):
+    """落库/导出统一的 JSON 序列化（中文不转义）。"""
+    return json.dumps(x, ensure_ascii=False)
+
 
 def _now():
     """当前整数秒时间戳，入库/统计共用。"""
@@ -193,7 +198,7 @@ def clean_settings(s: dict) -> dict:
 
 def store_settings(s: dict):  # 设置落库唯一入口
     with db() as c:
-        c.execute("INSERT OR REPLACE INTO kv(k,v) VALUES('settings',?)", (json.dumps(s, ensure_ascii=False),))
+        c.execute("INSERT OR REPLACE INTO kv(k,v) VALUES('settings',?)", (_jd(s),))
 
 
 def save_settings(new: dict):
@@ -412,7 +417,7 @@ async def push(title: str, body: str, key: str = "", force=False, test=False, le
         held = _held_get()
         if len(held) < 50:
             held.append([title, body, level])
-            kv_set("held", json.dumps(held, ensure_ascii=False))
+            kv_set("held", _jd(held))
         return False
     if key and not force and _within(_last_push.get(key), gap):  # 同一个群限频
         return False
@@ -1347,7 +1352,7 @@ async def _update_chat(source, chat, rows, s, stats) -> bool:
                                                 (source, chat))]
             done = [r["title"] for r in c.execute("SELECT title FROM items WHERE source=? AND chat=? AND status='done' AND updated_ts>=? ORDER BY updated_ts DESC LIMIT 15",
                                                   (source, chat, _now() - 7 * 86400))]
-        state = json.dumps({"summary": summary, "open_items": opens, "done_recent": done}, ensure_ascii=False)
+        state = _jd({"summary": summary, "open_items": opens, "done_recent": done})
         msgs = [{"role": "system", "content": chat_prompt(s, source, chat)},
                 {"role": "user", "content": f"旧状态：{state}\n新消息（{len(part)} 条）：\n" + "\n".join(x[2] for x in part)}]
         def bisect_or_skip(why):
@@ -1583,7 +1588,7 @@ async def _make_digest(hours=24, auto=False, full=False):
     if auto:
         body["auto"] = True
     with db() as c:
-        cur = c.execute("INSERT INTO digests(ts,hours,body) VALUES(?,?,?)", (_now(), hours, json.dumps(body, ensure_ascii=False)))
+        cur = c.execute("INSERT INTO digests(ts,hours,body) VALUES(?,?,?)", (_now(), hours, _jd(body)))
         body["id"] = cur.lastrowid
     return body
 
@@ -1795,11 +1800,11 @@ async def refresh_live(s: dict | None = None, stats: dict | None = None, now: fl
         body.update(stats=stats or {}, mode="live", auto=True, live=True, live_day=today, upto_id=kv_int("scan_id"))
         with db() as c:
             if latest and prev.get("live") and latest["hours"] == hours and prev.get("live_day") == today:
-                c.execute("UPDATE digests SET ts=?, body=? WHERE id=?", (_now(), json.dumps(body, ensure_ascii=False), latest["id"]))
+                c.execute("UPDATE digests SET ts=?, body=? WHERE id=?", (_now(), _jd(body), latest["id"]))
                 body["id"] = latest["id"]
             else:  # 定时群报 / 手动整理之后、或跨天：开新的一期，之后原地更新
                 body["id"] = c.execute("INSERT INTO digests(ts,hours,body) VALUES(?,?,?)",
-                                       (_now(), hours, json.dumps(body, ensure_ascii=False))).lastrowid
+                                       (_now(), hours, _jd(body))).lastrowid
     newtodo = [t for t in new if t in body["todos"]]
     if newtodo and s.get("push_digest"):  # 免打扰时 push 会攒着，到点合并成一条
         await push_new_todos(newtodo, s)
@@ -1820,7 +1825,7 @@ async def _model_head(body, s, stats):
                     cur = body_of(r)
                     mh = fresh_headline({**cur, "headline": mh})  # 模型写好时可能已经有事被勾完成：按当前状态校验
                     cur["headline"] = mh
-                    c.execute("UPDATE digests SET ts=?, body=? WHERE id=?", (_now(), json.dumps(cur, ensure_ascii=False), body["id"]))
+                    c.execute("UPDATE digests SET ts=?, body=? WHERE id=?", (_now(), _jd(cur), body["id"]))
                     body["headline"] = mh
     except Exception as ex:
         _log.warning("模型头条失败，保留规则头条: %s", ex)
@@ -2309,7 +2314,7 @@ def fix_latest_headline():
         with db() as c:
             cur = body_of(digest_by_id(c, d["id"], "body"))
             cur["headline"] = fixed
-            c.execute("UPDATE digests SET body=? WHERE id=?", (json.dumps(cur, ensure_ascii=False), d["id"]))
+            c.execute("UPDATE digests SET body=? WHERE id=?", (_jd(cur), d["id"]))
     return fixed
 
 
@@ -2395,7 +2400,7 @@ def state(id: int | None = None, hours: int | None = None):
                 with contextlib.suppress(Exception), db() as c:
                     cur = body_of(digest_by_id(c, d["id"], "body"))
                     cur["headline"] = fixed
-                    c.execute("UPDATE digests SET body=? WHERE id=?", (json.dumps(cur, ensure_ascii=False), d["id"]))
+                    c.execute("UPDATE digests SET body=? WHERE id=?", (_jd(cur), d["id"]))
     # done / pins：存着的原始 key + 当前这期里被模糊匹配上的 key（前端两者都认）
     with db() as c:
         done = [r["k"] for r in c.execute("SELECT k FROM todo_done ORDER BY ts DESC LIMIT 500")]
@@ -2756,11 +2761,11 @@ def export_all():
     def rows(table):
         with db() as c:
             for r in c.execute(f"SELECT * FROM {table} ORDER BY id"):
-                yield json.dumps(dict(r), ensure_ascii=False)
+                yield _jd(dict(r))
 
     def gen():
         yield '{"version": %s, "exported": %s, "settings": %s' % (
-            json.dumps(VERSION), json.dumps(_now()), json.dumps(st, ensure_ascii=False))
+            json.dumps(VERSION), json.dumps(_now()), _jd(st))
         for key, table in (("digests", "digests"), ("messages", "msgs")):
             yield ', "%s": [' % key
             first = True
@@ -2923,7 +2928,7 @@ async def ask(req: Request):
                                             for t in b["todos"][:20] + b["notices"][:10]) or ""
     if not lines:
         return {"a": ("这段时间你没看的部分没有新消息。" if since_id else f"最近{'一周' if since_id else ' 3 天'}{scope}里没有相关消息。"), "citations": []}
-    key = (re.sub(r"\s+", "", q), chat, source, since_id, json.dumps(hist, ensure_ascii=False), hash("\n".join(lines)), bool(extra))
+    key = (re.sub(r"\s+", "", q), chat, source, since_id, _jd(hist), hash("\n".join(lines)), bool(extra))
     hit = _ASK_CACHE.get(key)
     if hit and _within(hit[0], ASK_CACHE_TTL):  # 同一问题、同样的聊天记录：直接复用，不再花一次模型调用
         return {**hit[1], "reused": True}
@@ -2979,7 +2984,7 @@ async def chat_brief(chat: str, source: str = "", since_id: int = 0, refresh: in
     out.update(since_id=since_id, ts=_now())
     with db() as c:
         c.execute("INSERT OR REPLACE INTO chat_brief(source,chat,since_id,upto_id,body,ts) VALUES(?,?,?,?,?,?)",
-                  (source, chat, since_id, maxid, json.dumps(out, ensure_ascii=False), _now()))
+                  (source, chat, since_id, maxid, _jd(out), _now()))
     return {**out, "cached": False, "upto_id": maxid}
 
 
