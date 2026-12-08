@@ -4494,3 +4494,13 @@ def test_login_keeps_view_hash():
     d = pathlib.Path(__file__).resolve().parent.parent / "digest"
     assert 'location.replace("/"+location.hash)' in (d / "login.html").read_text(encoding="utf-8")
     assert '"/login"+location.hash' in (d / "index.html").read_text(encoding="utf-8")
+
+
+def test_lock_message_shows_wait_minutes():
+    import app as a
+    a._fails["9.9.9.9"] = [a._clock() - 60] * 8
+    try:
+        assert 8 <= a._lock_wait("9.9.9.9") <= 540
+        assert "9 分钟" in a._lock_msg("9.9.9.9")
+    finally:
+        a._fails.pop("9.9.9.9", None)
