@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.905"
+VERSION = "0.39.906"
 
 
 
@@ -3053,9 +3053,11 @@ def sw():
 
 @app.get("/manifest.json")
 def manifest():
-    return JSONResponse({"name": "群报", "short_name": "群报", "display": "standalone", "start_url": "/",
+    return JSONResponse({"name": "群报", "short_name": "群报", "lang": "zh-CN", "id": "/", "scope": "/",
+                         "description": "把被你静音的群消息整理成待办和通知", "display": "standalone", "start_url": "/",
                          "background_color": "#F5F3EE", "theme_color": "#F5F3EE",
-                         "icons": [{"src": "/icon.png", "sizes": "512x512", "type": "image/png"}]})
+                         "shortcuts": [{"name": "原文", "url": "/#view/msgs"}, {"name": "设置", "url": "/#view/set"}],
+                         "icons": [{"src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]})
 
 
 @app.get("/healthz")
