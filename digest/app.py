@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.867"
+VERSION = "0.39.868"
 
 
 
@@ -927,8 +927,8 @@ async def llm(messages, as_json=False):
                 break
             err = llm_err_text(code, ex.response.text)
             if code == 429:
-                ra = _int(ex.response.headers.get("retry-after")) or LLM_429_WAITS[min(attempt, len(LLM_429_WAITS) - 1)]
-                LLM_COOL[0] = max(LLM_COOL[0], _clock() + min(ra, 120))
+                ra = _int(ex.response.headers.get("retry-after")) or LLM_429_WAITS[clamp(attempt, 0, len(LLM_429_WAITS) - 1)]
+                LLM_COOL[0] = max(LLM_COOL[0], _clock() + clamp(ra, 0, 120))
                 continue
             if code < 500:
                 break
