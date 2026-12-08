@@ -4437,3 +4437,9 @@ def test_login_declares_color_scheme():
     import pathlib
     h = pathlib.Path(__file__).resolve().parent.parent.joinpath("digest", "login.html").read_text(encoding="utf-8")
     assert 'name="color-scheme"' in h
+
+
+def test_no_auto_detect_links():
+    h = open("digest/index.html", encoding="utf-8").read()
+    assert 'name="format-detection" content="telephone=no' in h
+    assert 'name="mobile-web-app-capable"' in h
