@@ -514,6 +514,7 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
     <div class="date"><b><span id="today"></span> <span id="week"></span></b><span class="live" id="live"><span class="lv" data-lv="qq"><b></b>QQ</span><span class="lv" data-lv="wx"><b></b>微信</span></span></div>
   </header>
   <div class="rule"></div>
+  <div id="set-fail"></div>
   <div class="bar">
     <div class="seg" id="seg"><i></i><button data-h="24">今天</button><button data-h="72">3 天</button><button data-h="168">7 天</button></div>
     <div class="tools">
@@ -1751,7 +1752,7 @@ function tagbox(el){
 }
 async function loadSettings(){
   try{
-    const [s,st,chats]=await Promise.all([api("/api/settings"),api("/api/state"),api("/api/chats?hours=720")]);SET=s;SST=st;SCHATS=chats;
+    const [s,st,chats]=await Promise.all([api("/api/settings"),api("/api/state"),api("/api/chats?hours=720")]);SET=s;SST=st;SCHATS=chats;$("#set-fail").innerHTML="";
     $("#s-profile").value=s.profile||"";
     $$(".tagbox").forEach(tagbox);
     $("#s-hour").innerHTML=[...Array(24).keys()].map(h=>`<option value="${h}" ${h==s.digest_hour?"selected":""}>每天 ${pad(h)}:00</option>`).join("");
@@ -1777,7 +1778,7 @@ fill("#s-hour2",[[-1,"关闭"],...hs],s.digest_hour2??-1);fill("#s-qs",[[-1,"关
     const ds=st.digest&&st.digest.stats;$("#st-run").textContent=ds?`${ago(st.digest_ts)} · `+runInfo(ds,st.digest.mode):"还没有整理过";
     const l=$("#st-llm");l.className="stat-dot "+(S.llm?(S.llm_err?"bad":"ok"):"bad");l.querySelector("span").textContent=S.llm?(S.llm_err?"最近一次调用失败":"已配置"):"未配置";
     setSummary();
-  }catch(e){toast(e.message)}
+  }catch(e){failBox($("#set-fail"),"设置加载失败",e,loadSettings)}  // 以前只弹一下 toast，页面留一片空白且改了也存不上
 }
 $("#s-profile").oninput=e=>{SET.profile=e.target.value;saveSet()};
 $("#s-defmode").onchange=e=>{tick();SET.default_mode=e.target.value;saveSet()};
