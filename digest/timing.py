@@ -1,5 +1,6 @@
 """时间点与定时文案（纯函数，不依赖 app.py）：稍后提醒时间、日报整点、周报标题。"""
 from datetime import datetime, timedelta
+from textclean import clamp
 
 
 def snooze_until(h, now: datetime) -> datetime:
@@ -13,7 +14,7 @@ def snooze_until(h, now: datetime) -> datetime:
         hrs = 1.0
     if hrs != hrs:  # "nan" 能被 float() 吃下，却会让 timedelta 抛错 → 当成默认 1 小时
         hrs = 1.0
-    return now + timedelta(hours=min(max(hrs, 0.1), 168))  # 负数/乱填不会设到过去，最长一周
+    return now + timedelta(hours=clamp(hrs, 0.1, 168.0))  # 负数/乱填不会设到过去，最长一周
 
 
 
