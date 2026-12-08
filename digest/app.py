@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.869"
+VERSION = "0.39.870"
 
 
 
@@ -1950,7 +1950,7 @@ async def check_snoozed():
 async def check_reminders():
     await check_snoozed()
     s = settings()
-    n = max(0, _int(s.get("remind_hours")) or 0)
+    n = clamp(_int(s.get("remind_hours")) or 0, 0, 10**9)
     if n <= 0 or not has_push(s):
         return 0
     now = _nowdt()
@@ -2186,7 +2186,7 @@ def shrink_db(min_free_mb=100):
 def prune_db(now=None):
     """每天一次：按保留期表清旧记录和过期消息（keep_days 可设置），再刷新索引统计并截断 WAL。"""
     now = int(now or _clock())
-    keep = max(1, (_int(settings().get("keep_days")) or KEEP_DAYS))
+    keep = clamp(_int(settings().get("keep_days")) or KEEP_DAYS, 1, 10**9)
     with db() as c:
         for table, col, days, cond in RETENTION:
             c.execute(f"DELETE FROM {table} WHERE {col}<?" + (f" AND {cond}" if cond else ""), (now - days * 86400,))
@@ -2633,7 +2633,7 @@ def like_pat(t) -> str:
 @app.get("/api/messages", dependencies=[Depends(auth)])
 def messages(chat: str = "", q: str = "", before: int = 0, limit: int = 60, source: str = "",
              sender: str = "", since: int = 0, until: int = 0, after: int = 0, around: int = 0):
-    before, after, around, since, until = (max(0, int(v)) for v in (before, after, around, since, until))  # 负数游标/时间一律当没给，不再返回空列表
+    before, after, around, since, until = (clamp(v, 0, 10**15) for v in (before, after, around, since, until))  # 负数游标/时间一律当没给，不再返回空列表
     if around and chat:  # 跳到某条消息：取它前后各一段上下文
         older = messages(chat=chat, source=source, before=around + 1, limit=clamp(limit, 2, 100) // 2 + 1)
         newer = messages(chat=chat, source=source, after=around, limit=clamp(limit, 2, 100) // 2)
@@ -2899,7 +2899,7 @@ async def ask(req: Request):
     if not q:
         return {"a": "", "citations": []}
     chat, source = str(body.get("chat") or ""), str(body.get("source") or "")
-    since_id = max(0, _int(body.get("since_id")) or 0)  # 负数起点会被当成「有已读位置」，走 7 天窗口、污染缓存键
+    since_id = clamp(_int(body.get("since_id")) or 0, 0, 10**15)  # 负数起点会被当成「有已读位置」，走 7 天窗口、污染缓存键
     hist = [{"role": m["role"], "content": str(m["content"])[:2000]} for m in dicts(body.get("history"))[-6:]
             if m.get("role") in ("user", "assistant")]
     s = settings()
