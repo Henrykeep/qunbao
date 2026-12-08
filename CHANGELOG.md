@@ -1,3 +1,6 @@
+## 0.39.853 — 2026-12-08
+- 落库/导出的 json.dumps(..., ensure_ascii=False) 12 处收敛为 _jd()，行为不变。
+
 ## 0.39.852 — 2026-12-08
 - 按 id 读一期整理的 body 三处并入 digest_by_id(c, id, cols)，行为不变。
 
