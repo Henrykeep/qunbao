@@ -11,6 +11,7 @@ import httpx
 
 log = logging.getLogger('qunbao.bark')
 from tz import clock
+from textclean import clamp
 
 
 from bark_url import norm_bark_url, has_key, open_url  # noqa: F401  地址清洗在 bark_url.py
@@ -126,7 +127,7 @@ def retry_after(v) -> float | None:
             sec = parsedate_to_datetime(v).timestamp() - clock()
         except (TypeError, ValueError, OverflowError):
             return None
-    return max(0.5, min(sec, 5))
+    return clamp(sec, 0.5, 5.0)
 
 
 RETRYABLE = (408, 429)  # 4xx 里值得再试的
