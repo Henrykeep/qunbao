@@ -4414,3 +4414,9 @@ def test_sheets_are_dialogs():
     html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     for t in ("askttl", "histttl", "modettl"):
         assert f'role="dialog" aria-modal="true" aria-labelledby="{t}"' in html
+
+
+def test_div_role_button_keyboard_unified():
+    h = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert 'div[role=button][tabindex]' in h
+    assert h.count("a.onkeydown=") == 0 and "r.onkeydown=" not in h
