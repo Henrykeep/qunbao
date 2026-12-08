@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.842"
+VERSION = "0.39.843"
 
 
 
@@ -2498,7 +2498,7 @@ def digests(limit: int = 30):
             pick.append(r["id"])
             if len(pick) >= limit:
                 break
-        rows = [digest_by_id(c, i) for i in pick]
+        rows = c.execute(f"SELECT id, ts, hours, body FROM digests WHERE id IN ({','.join('?' * len(pick))}) ORDER BY ts DESC, id DESC", pick).fetchall() if pick else []
     out = []
     for r in rows:
         b = body_of(r)
