@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.870"
+VERSION = "0.39.871"
 
 
 
@@ -1700,7 +1700,7 @@ async def auto_run_chat(k, rows, s, now: float | None = None, why: str = ""):
     bump()
     stats = {"new": len(rows), "sent": 0, "calls": 0, "chats": 1, "changed": 0, "secs": 0.0, "errors": 0, "skipped": 0}
     t0 = _clock()
-    waited = max(0.0, now - min((min(ARRIVE.get(r["id"], r["ts"]), now) for r in rows), default=now))
+    waited = clamp(now - min((min(ARRIVE.get(r["id"], r["ts"]), now) for r in rows), default=now), 0.0)
     ok = False
     try:
         try:
@@ -1834,7 +1834,7 @@ async def auto_tick(s: dict | None = None, now: float | None = None) -> float | 
     auto_sweep(s)
     ready, nxt = auto_plan(s, now)
     room = AUTO_PARALLEL - len(AUTO["running"])
-    for k, rs, why in ready[:max(0, room)]:
+    for k, rs, why in ready[:clamp(room, 0)]:
         AUTO["running"][k] = now or _clock()  # 先占位，避免下一轮重复启动
         spawn(auto_run_chat(k, rs, s, now, why))
     if len(ready) > room:
@@ -2941,7 +2941,7 @@ async def ask(req: Request):
 async def chat_brief(chat: str, source: str = "", since_id: int = 0, refresh: int = 0):
     """点开群时最上面那段「这个群最近聊了啥」：从上次已读起（没有就最近 24 小时），3–5 条口语要点带引用。
     结果按 (群, 起点, 截至消息) 缓存；没有新消息就不调模型。任何档位的群都能看。"""
-    since_id = max(0, since_id)  # 负数起点不进缓存键
+    since_id = clamp(since_id, 0)  # 负数起点不进缓存键
     with db() as c:
         q = "SELECT MAX(id) m FROM msgs WHERE chat=?" + (" AND source=?" if source else "")
         maxid = c.execute(q, (chat, source) if source else (chat,)).fetchone()["m"] or 0
