@@ -1957,6 +1957,8 @@ window.addEventListener("offline",netUI);netUI();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
 // 没有可见文字标签的输入框/下拉：用占位符或同行的说明文字给读屏补名字（一处收敛，新增控件自动覆盖）
 $$("input:not([type=hidden]):not([aria-label]),select:not([aria-label]),textarea:not([aria-label])").forEach(el=>{const rl=el.closest(".row")&&el.closest(".row").querySelector(".rl");const t=(el.placeholder||(rl&&rl.firstChild&&rl.firstChild.textContent)||"").trim();if(t)el.setAttribute("aria-label",t)});
+// 各页顶栏标题（群聊/设置各子页）和弹层标题是 div，读屏无法按标题跳转：统一补 heading 语义（一处收敛）
+$$(".chat-head .ttl,.ph .ttl").forEach(el=>{el.setAttribute("role","heading");el.setAttribute("aria-level",el.closest(".ph")?"2":"1")});
 wpInit();
 </script>
 </body>
