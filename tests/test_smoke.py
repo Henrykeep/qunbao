@@ -4357,3 +4357,9 @@ def test_chats_hours_clamped():
     c = TestClient(A.app)
     for h in ("-5", "99999999999999999999", "0"):
         assert c.get(f"/api/chats?hours={h}", headers=AUTH).status_code == 200
+
+
+def test_ask_negative_since_id_treated_as_zero():
+    from digest import app as A
+    import inspect
+    assert "max(0, _toint(body.get(\"since_id\")))" in inspect.getsource(A.ask)
