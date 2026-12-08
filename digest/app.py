@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.914"
+VERSION = "0.39.915"
 
 
 
@@ -3036,8 +3036,14 @@ async def login(req: Request):
 
 
 @app.post("/api/logout")
-def logout(req: Request):
+def logout(req: Request, others: int = 0):
     tok = req.cookies.get(COOKIE, "")
+    if others:  # 手机丢了/借给别人登录过：踢掉其余设备，本机保持登录
+        if not _session_ok(req):
+            raise HTTPException(401, "未登录")
+        with db() as c:
+            n = c.execute("DELETE FROM sessions WHERE h!=?", (_h(tok),)).rowcount
+        return {"ok": True, "n": n}
     if tok:
         with db() as c:
             c.execute("DELETE FROM sessions WHERE h=?", (_h(tok),))
