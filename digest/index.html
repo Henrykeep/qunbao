@@ -1034,7 +1034,7 @@ function atSection({ats}){
 }
 function noticeSection({notices}){
   if(!notices.length)return"";
-  return `<section data-sec="notice">${secHead("值得知道",notices.length)}`+notices.map(n=>`<div class="notice lrow"><div class="lb">
+  return `<section data-sec="notice">${secHead("值得知道",notices.length)}`+notices.map(n=>`<div class="notice lrow" role="button" tabindex="0" data-chat="${esc(n.chat)}" data-src="${esc(n.source||"")}" data-id="${esc(String(n.msg_ids||"").split(" ")[0])}"><div class="lb">
       <div class="lt">${esc(n.title)}</div>${n.detail&&!dupText(n.title,n.detail)?`<div class="d">${esc(n.detail)}</div>`:""}<div class="lm">${esc(n.chat)}${n.due?` · ${esc(n.due)}`:""}</div></div></div>`).join("")+`</section>`;
 }
 function groupSection({groups}){
@@ -1172,7 +1172,7 @@ function longPress(el,fn){let t=null,x0=0,y0=0;
   el.addEventListener("touchend",e=>{if(t){clearTimeout(t);t=null}if(el._lp){el._lp=0;e.preventDefault()}});
   el.addEventListener("contextmenu",e=>{e.preventDefault()});
 }
-function bindAts(){$$(".at").forEach(a=>a.onclick=()=>openChat(a.dataset.chat,null,a.dataset.src,+a.dataset.id))}
+function bindAts(){$$(".at,.notice").forEach(a=>{if(a._b)return;a._b=1;a.onclick=()=>openChat(a.dataset.chat,null,a.dataset.src,+a.dataset.id||null);a.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();a.click()}}})}
 function updateProg(){
   const all=$$(".todo").length,done=$$(".todo.done").length;if(!$("#prog-n"))return;
   const bx=$("#todos"),bar=$("#donebar");
