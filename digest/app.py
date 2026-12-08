@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.836"
+VERSION = "0.39.837"
 
 
 
@@ -1556,7 +1556,7 @@ async def _make_digest(hours=24, auto=False, full=False):
     t0 = _clock()
     stats, changed = await run_update(full)
     with db() as c:
-        latest = c.execute("SELECT * FROM digests ORDER BY id DESC LIMIT 1").fetchone()
+        latest = latest_digest(c)
     weekly = hours >= 168
     if latest and not changed and not weekly and latest["hours"] == hours:
         b = digest_row(latest)  # 没有新东西：直接返回上一期，不调模型、不新建一期
@@ -1774,7 +1774,7 @@ async def refresh_live(s: dict | None = None, stats: dict | None = None, now: fl
     now = now or _clock()
     async with _live_lock:
         with db() as c:
-            latest = c.execute("SELECT * FROM digests ORDER BY id DESC LIMIT 1").fetchone()
+            latest = latest_digest(c)
         prev = body_of(latest) if latest else {}
         hours = latest["hours"] if latest and latest["hours"] in (24, 72) else 24
         body = build_body(hours, s)
@@ -1862,7 +1862,7 @@ def data_rev(s: dict | None = None) -> str:
         a = tuple(c.execute("SELECT COUNT(*), COALESCE(MAX(updated_ts),0), COALESCE(SUM(pinned),0), "
                             "COALESCE(SUM((CASE status WHEN 'open' THEN 1 WHEN 'done' THEN 2 ELSE 3 END) * (id % 9973)),0) FROM items").fetchone())
         b = tuple(c.execute("SELECT COALESCE(MAX(updated_ts),0), COUNT(*) FROM chat_state").fetchone())
-        d = c.execute("SELECT id, ts FROM digests ORDER BY id DESC LIMIT 1").fetchone()
+        d = latest_digest(c, "id, ts")
         m = c.execute("SELECT COALESCE(MAX(id),0) FROM msgs WHERE at_me=1").fetchone()[0]
         x = (c.execute("SELECT COUNT(*) FROM todo_done").fetchone()[0], c.execute("SELECT COUNT(*) FROM pins").fetchone()[0])
     raw = repr((a, b, tuple(d) if d else None, m, x, _shash(s)))
@@ -1871,7 +1871,7 @@ def data_rev(s: dict | None = None) -> str:
 
 def updated_ts():
     with db() as c:
-        d = c.execute("SELECT ts FROM digests ORDER BY id DESC LIMIT 1").fetchone()
+        d = latest_digest(c, "ts")
     return max(d["ts"] if d else 0, kv_int("checked_ts")) or None
 
 
@@ -1969,7 +1969,7 @@ async def check_reminders():
             sent += 1
     # 兼容：旧版群报（没有事项 id）里的待办
     with db() as c:
-        d = c.execute("SELECT * FROM digests ORDER BY id DESC LIMIT 1").fetchone()
+        d = latest_digest(c)
         done = _records(c, "todo_done")
         seen = _records(c, "reminded")
     for t in (body_of(d).get("todos", []) if d else []):
@@ -2286,7 +2286,7 @@ def fresh_headline(body):
 def fix_latest_headline():
     """勾完成 / 取消完成之后马上校验最新一期的头条并存回（不等首页轮询、不等下一次整理）。返回现在的头条。"""
     with db() as c:
-        d = c.execute("SELECT * FROM digests ORDER BY id DESC LIMIT 1").fetchone()
+        d = latest_digest(c)
     if not d:
         return None
     body = body_of(d)
@@ -2333,12 +2333,17 @@ def digest_md(hours: int = 24):
     return PlainTextResponse("\n".join(out) + "\n", media_type="text/markdown; charset=utf-8")
 
 
+def latest_digest(c, cols="*"):
+    """最新一期整理（全站取「最新一期」只此一处）。"""
+    return c.execute(f"SELECT {cols} FROM digests ORDER BY id DESC LIMIT 1").fetchone()
+
+
 @app.get("/api/state", dependencies=[Depends(auth)])
 def state(id: int | None = None, hours: int | None = None):
     now = _now()
     with db() as c:
         d = (c.execute("SELECT * FROM digests WHERE id=?", (id,)).fetchone() if id else
-             c.execute("SELECT * FROM digests ORDER BY id DESC LIMIT 1").fetchone())
+             latest_digest(c))
         # 切「今天/3天/7天」只是换个时间范围看已经整理好的事项：现拼，不调模型、不重新整理、不新建一期
         H = hours if (hours in (24, 72, 168) and not id and d) else (d["hours"] if d else 24)
         span = H * 3600
