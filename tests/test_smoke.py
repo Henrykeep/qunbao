@@ -4443,3 +4443,12 @@ def test_no_auto_detect_links():
     h = open("digest/index.html", encoding="utf-8").read()
     assert 'name="format-detection" content="telephone=no' in h
     assert 'name="mobile-web-app-capable"' in h
+
+
+def test_pages_declare_favicon_and_icon_cached():
+    import os
+    here = os.path.join(os.path.dirname(__file__), "..", "digest")
+    for f in ("index.html", "login.html"):
+        assert 'rel="icon" href="/icon.png"' in open(os.path.join(here, f), encoding="utf-8").read()
+    r = c.get("/icon.png", headers=AUTH)
+    assert r.status_code == 200 and "max-age" in r.headers.get("cache-control", "")
