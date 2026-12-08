@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.910"
+VERSION = "0.39.911"
 
 
 
@@ -3042,7 +3042,8 @@ def logout(req: Request):
 
 @app.get("/icon.png")
 def icon():
-    return FileResponse(os.path.join(HERE, "icon.png"), media_type="image/png")
+    return FileResponse(os.path.join(HERE, "icon.png"), media_type="image/png",
+                        headers={"Cache-Control": "public, max-age=86400"})
 
 
 @app.get("/sw.js")
