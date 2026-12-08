@@ -6,6 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="群报">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#F5F3EE" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="/manifest.json">
@@ -38,6 +39,7 @@
   --dockh:calc(var(--tab) + env(safe-area-inset-bottom));  /* JS 量出底栏实际高度后覆盖 */
 }
 @media (prefers-color-scheme:dark){:root{
+  color-scheme:dark;
   --bg:#141413; --card:#1E1D1B; --ink:#F1EEE7; --sub:#B1ACA2; --faint:#8E897F; --line:#2C2A27; --chip:#282623;
   --accent:#E8664F; --amber:#E0A53C; --calm:#8FAA8B; --danger:#F0675C; --qq:#5B92E5; --wx:#2DBA65;
   --bubble:#1E1D1B; --mine:#33221D; --shadow:0 1px 2px rgba(0,0,0,.3);
