@@ -132,3 +132,8 @@ def _int(x):
         return int(x)
     except (TypeError, ValueError):
         return None
+
+
+def clamp(v, lo, hi):
+    """统一限幅：整数入参按整数，小数按小数；防传负数或超大值。"""
+    return max(lo, min(int(v) if isinstance(lo, int) and isinstance(hi, int) else v, hi))
