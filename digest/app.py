@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.872"
+VERSION = "0.39.873"
 
 
 
@@ -1119,7 +1119,7 @@ def pend_detail(rows, now=None) -> dict:
     out = {"msgs": len(rows), "chats": len(keys)}
     if not rows:
         return out
-    oldest = min(min(ARRIVE.get(r["id"], r["ts"]), now) for r in rows)
+    oldest = _oldest(rows, now)
     run = [now - AUTO["running"][k] for k in keys if k in AUTO["running"]]
     fails = [AUTO["fail"][k] for k in keys if k in AUTO["fail"] and k not in AUTO["running"]]
     out.update(oldest=int(now - oldest), running=len(run), run_secs=int(max(run)) if run else 0, failing=len(fails))
@@ -1612,6 +1612,11 @@ AUTO = {"running": {}, "last_run": {}, "last_end": {}, "fail": {}, "fatal": None
 AUTO_TASKS: set = set()
 
 
+def _oldest(rows, now):
+    """这批消息里最早到达的时间（到达记录优先，不晚于 now；空批返回 now）。"""
+    return min((min(ARRIVE.get(r["id"], r["ts"]), now) for r in rows), default=now)
+
+
 def _retry_in(fails, now=None):
     """失败记录里最早的重试时刻距现在还有几秒。"""
     return clamp(min(v["until"] for v in fails) - (_clock() if now is None else now), 0, 10**9)
@@ -1700,7 +1705,7 @@ async def auto_run_chat(k, rows, s, now: float | None = None, why: str = ""):
     bump()
     stats = {"new": len(rows), "sent": 0, "calls": 0, "chats": 1, "changed": 0, "secs": 0.0, "errors": 0, "skipped": 0}
     t0 = _clock()
-    waited = clamp(now - min((min(ARRIVE.get(r["id"], r["ts"]), now) for r in rows), default=now), 0.0)
+    waited = clamp(now - _oldest(rows, now), 0.0)
     ok = False
     try:
         try:
@@ -1732,7 +1737,7 @@ async def auto_run_chat(k, rows, s, now: float | None = None, why: str = ""):
             if rule_todos(k[0], k[1], rows, s):
                 await refresh_live(s, stats, now, model_head=False)
         # 模型是好的（别的群在这个群失败以后成功过），就是这个群这几条一直不行：跳过，水位前进，待整理不再挂着
-        oldest = min((min(ARRIVE.get(r["id"], r["ts"]), now) for r in rows), default=now)
+        oldest = _oldest(rows, now)
         model_ok = LLM_LAST_OK[0] > AUTO["fail"][k]["since"] and code not in LLM_FATAL_CODES and code != -1
         fatal = code in LLM_FATAL_CODES or code == -1
         age = _age(oldest)
