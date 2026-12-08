@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.838"
+VERSION = "0.39.839"
 
 
 
@@ -589,9 +589,10 @@ def rename_chat(source: str, old: str, new: str) -> int:
         c.execute("UPDATE items SET chat=? WHERE source=? AND chat=?", (new, source, old))
         for tb in ("todo_done", "pins", "reminded", "snooze"):
             c.execute(f"UPDATE {tb} SET chat=? WHERE chat=?", (new, old))
-        o = c.execute("SELECT * FROM chat_state WHERE source=? AND chat=?", (source, old)).fetchone()
+        cols = "last_msg_id, summary, updated_ts"
+        o = c.execute(f"SELECT {cols} FROM chat_state WHERE source=? AND chat=?", (source, old)).fetchone()
         if o:
-            t = c.execute("SELECT * FROM chat_state WHERE source=? AND chat=?", (source, new)).fetchone()
+            t = c.execute(f"SELECT {cols} FROM chat_state WHERE source=? AND chat=?", (source, new)).fetchone()
             if not t:
                 c.execute("UPDATE chat_state SET chat=? WHERE source=? AND chat=?", (new, source, old))
             else:  # 新名下已经有状态（改名前后消息交错到过）：水位取小的，宁可多看一遍也不漏
