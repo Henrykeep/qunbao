@@ -4426,3 +4426,8 @@ def test_manifest_shortcuts():
     r = c.get("/manifest.json").json()
     assert r["lang"] == "zh-CN" and [x["url"] for x in r["shortcuts"]] == ["/#view/msgs", "/#view/set"]
     assert "#view\\/(home" in open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+
+
+def test_manifest_portrait():
+    r = c.get("/manifest.json").json()
+    assert r["orientation"] == "portrait" and r["categories"]
