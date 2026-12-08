@@ -379,6 +379,7 @@ textarea.area{display:block;width:100%;min-height:var(--thumb);padding:var(--s3h
 .sw span{position:absolute;inset:0;border-radius:var(--r-pill);background:var(--line);transition:background var(--dur-fast)}
 .sw span::after{content:"";position:absolute;left:var(--s0);top:var(--s0);width:var(--sw-k);height:var(--sw-k);border-radius:var(--r-round);background:var(--on);box-shadow:var(--shadow-knob);transition:transform var(--dur-fast) var(--ease)}
 .sw input:checked+span{background:var(--calm)}
+.sw input:focus-visible+span{outline:var(--bw-l) solid var(--accent);outline-offset:var(--s0)}
 .sw input:checked+span::after{transform:translateX(calc(var(--sw-w) - var(--sw-k) - var(--s0) * 2))}
 .stat-dot{display:inline-flex;align-items:center;gap:var(--s1h);font-size:var(--t-sm);color:var(--sub)}
 .stat-dot i{width:var(--dot);height:var(--dot);border-radius:var(--r-round);background:var(--faint)}
@@ -492,6 +493,7 @@ details.howto[open] summary svg{transform:rotate(180deg)}
 .dragging{position:relative;z-index:2;min-height:100vh;min-height:100dvh;background:var(--bg);box-shadow:var(--shadow-edge);will-change:transform}
 :focus-visible{outline:var(--bw-l) solid var(--accent);outline-offset:var(--s0)}
 input:focus-visible,textarea:focus-visible{outline-offset:0}
+@media (forced-colors:active){.sw span{background:GrayText}.sw input:checked+span{background:Highlight}.sw span::after{background:Canvas;border:var(--bw) solid CanvasText}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.m.flash .bub{box-shadow:0 0 0 var(--s0) var(--amber)}}
 .gd-top{margin-top:var(--s3)}.ci2.qq{background:var(--qq)}.ci2.wx{background:var(--wx)}.row.last{border:0}
 .sr-copy{position:fixed;left:-9999px;top:0;opacity:0}
