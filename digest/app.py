@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.840"
+VERSION = "0.39.841"
 
 
 
@@ -1991,7 +1991,7 @@ def migrate_items():
     with db() as c:
         if c.execute("SELECT 1 FROM items LIMIT 1").fetchone() or kv_get("migrated_items"):
             return 0
-        d = c.execute("SELECT * FROM digests WHERE hours<168 ORDER BY id DESC LIMIT 1").fetchone()
+        d = latest_digest(c, where="hours<168")
         if not d:
             return 0
         body = body_of(d)
@@ -2334,9 +2334,9 @@ def digest_md(hours: int = 24):
     return PlainTextResponse("\n".join(out) + "\n", media_type="text/markdown; charset=utf-8")
 
 
-def latest_digest(c, cols="*"):
-    """最新一期整理（全站取「最新一期」只此一处）。"""
-    return c.execute(f"SELECT {cols} FROM digests ORDER BY id DESC LIMIT 1").fetchone()
+def latest_digest(c, cols="*", where=""):
+    """最新一期整理（全站取「最新一期」只此一处）；where 为可选过滤条件（常量，不含用户输入）。"""
+    return c.execute(f"SELECT {cols} FROM digests{' WHERE ' + where if where else ''} ORDER BY id DESC LIMIT 1").fetchone()
 
 
 def digest_by_id(c, id):
