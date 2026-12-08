@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.859"
+VERSION = "0.39.860"
 
 
 
@@ -2914,7 +2914,7 @@ async def ask(req: Request):
     if not q:
         return {"a": "", "citations": []}
     chat, source = str(body.get("chat") or ""), str(body.get("source") or "")
-    since_id = _toint(body.get("since_id"))
+    since_id = max(0, _toint(body.get("since_id")))  # 负数起点会被当成「有已读位置」，走 7 天窗口、污染缓存键
     hist = [{"role": m["role"], "content": str(m["content"])[:2000]} for m in dicts(body.get("history"))[-6:]
             if m.get("role") in ("user", "assistant")]
     s = settings()
