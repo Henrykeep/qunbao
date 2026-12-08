@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.843"
+VERSION = "0.39.844"
 
 
 
@@ -972,6 +972,11 @@ def about_me(s):
 from todo_match import (find_match, merge_cross_chat, parse_due, todo_key, split_key, same_todo, _norm_due, _day_tokens, _cn_hour, _grams)  # noqa: F401
 
 
+def drop_snooze(c, k):
+    """撤掉某个 key 上挂着的稍后提醒（取消/勾掉/到点触发共用）。"""
+    c.execute("DELETE FROM snooze WHERE k=?", (k,))
+
+
 def _records(c, table: str, since: int = 0) -> list:
     out = []
     for r in c.execute(f"SELECT * FROM {table}" + (" WHERE ts>=?" if since else ""), (since,) if since else ()):
@@ -1021,7 +1026,7 @@ async def todo_snooze(req: Request):
     now = _nowdt()
     if h == "off":  # 取消已设的提醒
         with db() as c:
-            c.execute("DELETE FROM snooze WHERE k=?", (key,))
+            drop_snooze(c, key)
         return {"ok": True, "until": 0, "warn": "", "msg": "已取消提醒", "late": False}
     at = snooze_until(h, now)
     until = int(at.timestamp())
@@ -1912,7 +1917,7 @@ async def check_snoozed():
     sent = 0
     for r in rows:
         with db() as c:
-            c.execute("DELETE FROM snooze WHERE k=?", (r["k"],))
+            drop_snooze(c, r["k"])
         it = _item_from_key(r["k"])
         if it is not None:  # 挂在事项 id 上：完成了 / 已关闭就不提醒
             if it["status"] != "open":
@@ -2519,7 +2524,7 @@ async def todo(req: Request):
                 fin = _flag(d.get("done"))
                 c.execute("UPDATE items SET status=?, updated_ts=? WHERE id=?", ("done" if fin else "open", _now(), it["id"]))
                 if fin:  # 勾掉了：挂着的稍后提醒一并撤掉，取消勾选后也不会凭空响
-                    c.execute("DELETE FROM snooze WHERE k=?", (str(d["key"]),))
+                    drop_snooze(c, str(d["key"]))
         head = None
         if "pin" not in d:
             with contextlib.suppress(Exception):
@@ -2533,7 +2538,7 @@ async def todo(req: Request):
             c.execute(f"INSERT OR REPLACE INTO {table}(k,ts,title,chat,due) VALUES(?,?,?,?,?)",
                       (d["key"], _now(), t["title"], t["chat"], t["due"]))
             if table == "todo_done":
-                c.execute("DELETE FROM snooze WHERE k=?", (d["key"],))
+                drop_snooze(c, d["key"])
         else:  # 取消时把模糊匹配到的旧记录一起删掉，否则下次整理又会被认成已完成
             ks = [r["k"] for r in _records(c, table) if r["k"] == d["key"] or same_todo(t, r)]
             c.executemany(f"DELETE FROM {table} WHERE k=?", [(k,) for k in ks])
