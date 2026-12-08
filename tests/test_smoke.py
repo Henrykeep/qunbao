@@ -958,6 +958,7 @@ def test_tidy_headline_never_cuts_mid_word():
     assert h == "Claude Max 5.5使用异常，Pro Api中转群反馈渠道" or not h.endswith("待")
     assert not h.endswith("，") and len(h) <= 30
     assert app.tidy_headline("「周五前交实验报告」") == "周五前交实验报告"
+    assert app.tidy_headline("**周五前交实验报告**") == "周五前交实验报告"
     long = app.tidy_headline("一" * 50)
     assert long.endswith("…") and len(long) <= 30
 
