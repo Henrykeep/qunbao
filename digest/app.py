@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.844"
+VERSION = "0.39.845"
 
 
 
@@ -2808,8 +2808,7 @@ async def push_sub(req: Request):
         c.execute("INSERT OR REPLACE INTO push_subs(endpoint,p256dh,auth,ua,ts,ok_ts,fails) VALUES(?,?,?,?,?,0,0)",
                   (ep, str(keys["p256dh"])[:200], str(keys["auth"])[:100], (req.headers.get("user-agent") or "")[:200], now))
         extra = c.execute("SELECT endpoint FROM push_subs ORDER BY ts DESC LIMIT -1 OFFSET ?", (MAX_SUBS,)).fetchall()
-        for r in extra:
-            c.execute("DELETE FROM push_subs WHERE endpoint=?", (r["endpoint"],))
+        c.executemany("DELETE FROM push_subs WHERE endpoint=?", [(r["endpoint"],) for r in extra])
     return {"ok": True, "subs": push_sub_count()}
 
 
