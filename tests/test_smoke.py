@@ -68,6 +68,15 @@ def test_login_cookie_session():
     assert s.get("/api/state").status_code == 401
 
 
+def test_login_session_cap():
+    s = TestClient(app_mod.app)
+    for _ in range(app_mod.SESSION_MAX + 5):
+        assert s.post("/api/login", json={"user": "me", "password": "pw"}).status_code == 200
+    with app_mod.db() as c:
+        assert c.execute("SELECT COUNT(*) FROM sessions").fetchone()[0] == app_mod.SESSION_MAX
+    assert s.get("/api/state").status_code == 200  # 最新一条仍有效
+
+
 def test_login_rate_limit():
     s = TestClient(app_mod.app, headers={"x-forwarded-for": "9.9.9.9"})
     codes = [s.post("/api/login", json={"password": "x"}).status_code for _ in range(9)]
