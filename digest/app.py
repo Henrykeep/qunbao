@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.871"
+VERSION = "0.39.872"
 
 
 
@@ -902,7 +902,7 @@ async def llm(messages, as_json=False):
     for attempt in range(LLM_TRIES):  # 429/5xx/超时 自动重试；429 时全局冷却，所有请求一起排队等，不再一窝蜂撞限流
         wait = LLM_COOL[0] - _clock()
         if wait > 0:
-            await asyncio.sleep(min(wait, 120))
+            await asyncio.sleep(clamp(wait, 0, 120))
         _CALL_TS.append(_clock())  # 自动整理的全局限速看这个（含失败重试的请求）
         try:
             async with httpx.AsyncClient(timeout=LLM_TIMEOUT) as cl:
@@ -2044,7 +2044,7 @@ async def supervise(name: str, make, retry: float = 5.0, cap: float = 120.0):
             LOOP_RESTARTS[name] = LOOP_RESTARTS.get(name, 0) + 1
             _log.exception("%s循环异常退出，%ss 后重启", name, wait)
             await asyncio.sleep(wait)
-            wait = min(wait * 2, cap)
+            wait = clamp(wait * 2, 0, cap)
 
 
 async def scheduler():
