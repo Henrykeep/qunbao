@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.873"
+VERSION = "0.39.874"
 
 
 
@@ -1139,7 +1139,7 @@ def chunked(pairs):
 def chat_prompt(s, source, chat):
     now = _nowdt()
     imp = "，用户标为【重点盯】" if chat_mode(source, chat, s) == "focus" else ""
-    return f"""【群更新】你是用户的群消息秘书，只负责维护「{chat}」（{source}{imp}）这一个群的状态。现在是 {now:%Y-%m-%d %H:%M} 星期{"一二三四五六日"[now.weekday()]}。
+    return f"""【群更新】你是用户的群消息秘书，只负责维护「{chat}」（{source}{imp}）这一个群的状态。现在是 {_nowline(now)}。
 {about_me(s)}
 输入：这个群的旧要点 summary、仍未完成的事项 open_items（每项有固定 id）、用户最近已完成的事 done_recent，以及之后的新消息（#数字 是消息编号，★ 是重点消息，(@我) 是 @用户的）。
 只输出 JSON：
@@ -1610,6 +1610,11 @@ AUTO_FAIL_SHOW = 300          # 连续失败 5 分钟才在页面提示
 HEAD_GAP = 600                # 头条最多 10 分钟用模型重写一次；其间出现新的要紧事项用规则拼
 AUTO = {"running": {}, "last_run": {}, "last_end": {}, "fail": {}, "fatal": None, "ok_ts": 0.0, "done_ts": 0}
 AUTO_TASKS: set = set()
+
+
+def _nowline(now) -> str:
+    """提示词里的「现在」：日期时间带星期，模型才能把群里的「周五」「明天」换算对（整理/问答/简报共用）。"""
+    return f"{now:%Y-%m-%d %H:%M} 星期{'一二三四五六日'[now.weekday()]}"
 
 
 def _oldest(rows, now):
@@ -2924,7 +2929,7 @@ async def ask(req: Request):
     if hit and _within(hit[0], ASK_CACHE_TTL):  # 同一问题、同样的聊天记录：直接复用，不再花一次模型调用
         return {**hit[1], "reused": True}
     a = await llm([
-        {"role": "system", "content": f"【问答】你是用户的群消息秘书。现在是 {now:%Y-%m-%d %H:%M}。{about_me(s)}\n"
+        {"role": "system", "content": f"【问答】你是用户的群消息秘书。现在是 {_nowline(now)}。{about_me(s)}\n"
                                       f"只根据下面{scope}的聊天记录回答。像朋友帮忙转述一样说人话、口语、简短，不要报告腔，不要「综上所述」「以下是」：先一句话直接回答，需要时再用「- 」列 2–4 个要点，每点不超过 30 字。"
                                       "用户追问（如「那后来定了吗」）时接着上文回答：只答新问的那部分，上文已经说过的不要再讲一遍，没有新信息就一句话说「没有新的进展」。"
                                       "每个要点末尾用 [#消息编号] 标出依据，编号只能用记录里出现过的 #数字，没有依据就不要编。"
@@ -2965,7 +2970,7 @@ async def chat_brief(chat: str, source: str = "", since_id: int = 0, refresh: in
     else:
         now = _nowdt()
         a = await llm([
-            {"role": "system", "content": f"【群简报】你是用户的群消息秘书，现在是 {now:%Y-%m-%d %H:%M}。{about_me(s)}\n"
+            {"role": "system", "content": f"【群简报】你是用户的群消息秘书，现在是 {_nowline(now)}。{about_me(s)}\n"
                                           f"用户没空看「{chat}」这个群，你用口语告诉他{'他上次看过之后' if since_id else '最近'}群里聊了啥："
                                           "3–5 条「- 」开头的要点，每条一句话、不超过 30 字，末尾用 [#消息编号] 标依据（只能用记录里的编号）。"
                                           "有要他做的事或 @他 的放第一条；闲聊一笔带过；全是闲聊就只说一句「都是闲聊，没啥要紧的」。不要报告腔，不要开场白。"},
