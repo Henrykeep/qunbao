@@ -4420,3 +4420,9 @@ def test_div_role_button_keyboard_unified():
     h = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert 'div[role=button][tabindex]' in h
     assert h.count("a.onkeydown=") == 0 and "r.onkeydown=" not in h
+
+
+def test_manifest_shortcuts():
+    r = c.get("/manifest.json").json()
+    assert r["lang"] == "zh-CN" and [x["url"] for x in r["shortcuts"]] == ["/#view/msgs", "/#view/set"]
+    assert "#view\\/(home" in open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
