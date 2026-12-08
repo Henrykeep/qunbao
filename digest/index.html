@@ -502,7 +502,7 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
 <body>
 
 <!-- ============ 今日 ============ -->
-<div class="view on" id="v-home"><div class="wrap">
+<div class="view on" id="v-home" role="region" aria-label="今日"><div class="wrap">
   <header>
     <div class="mast">群报</div>
     <div class="date"><b><span id="today"></span> <span id="week"></span></b><span class="live" id="live"><span class="lv" data-lv="qq"><b></b>QQ</span><span class="lv" data-lv="wx"><b></b>微信</span></span></div>
@@ -525,7 +525,7 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
 </div></div>
 
 <!-- ============ 消息 ============ -->
-<div class="view" id="v-msgs"><div class="wrap">
+<div class="view" id="v-msgs" role="region" aria-label="原文"><div class="wrap">
   <div id="msgs-list">
     <header><div class="mast">原文</div><div class="date"><b id="chatsum">—</b><span>近 7 天 · QQ + 微信</span></div></header>
     <div class="rule"></div>
@@ -549,7 +549,7 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
 </div></div>
 
 <!-- ============ 设置 ============ -->
-<div class="view" id="v-set"><div class="wrap">
+<div class="view" id="v-set" role="region" aria-label="设置"><div class="wrap">
   <div id="set-main">
   <header><div class="mast">设置</div><div class="date"><b id="set-ver">群报</b><span class="live"><span class="lv" data-lv="qq"><b></b>QQ</span><span class="lv" data-lv="wx"><b></b>微信</span></span></div></header>
   <div class="rule"></div>
