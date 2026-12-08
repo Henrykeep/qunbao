@@ -4481,6 +4481,6 @@ def test_logout_others_keeps_current_session():
     c1, c2 = TestClient(A.app), TestClient(A.app)
     for c in (c1, c2):
         assert c.post("/api/login", json={"user": "me", "password": "pw"}).status_code == 200
-    assert c1.post("/api/logout?others=1").json()["ok"]
+    assert c1.post("/api/logout?others=1").json()["n"] >= 1
     assert c2.get("/api/rev").status_code == 401
     assert c1.get("/api/rev").status_code == 200
