@@ -1951,6 +1951,8 @@ function netUI(){$("#offbar").hidden=navigator.onLine}
 window.addEventListener("online",()=>{netUI();wake()});  // 与切回前台共用同一套补拉（含 refreshQuiet）
 window.addEventListener("offline",netUI);netUI();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
+// 没有可见文字标签的输入框/下拉：用占位符或同行的说明文字给读屏补名字（一处收敛，新增控件自动覆盖）
+$$("input:not([type=hidden]):not([aria-label]),select:not([aria-label]),textarea:not([aria-label])").forEach(el=>{const rl=el.closest(".row")&&el.closest(".row").querySelector(".rl");const t=(el.placeholder||(rl&&rl.firstChild&&rl.firstChild.textContent)||"").trim();if(t)el.setAttribute("aria-label",t)});
 wpInit();
 </script>
 </body>
