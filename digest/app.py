@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.911"
+VERSION = "0.39.912"
 
 
 
@@ -133,6 +133,8 @@ async def _sec_headers(request, call_next):
     r.headers.setdefault("X-Content-Type-Options", "nosniff")
     r.headers.setdefault("Referrer-Policy", "no-referrer")
     r.headers.setdefault("X-Frame-Options", "DENY")
+    if request.url.path.startswith("/api/") or request.url.path in ("/", "/login"):
+        r.headers.setdefault("Cache-Control", "no-store")   # 群消息是私人数据：不留在浏览器/代理缓存里
     return r
 ARRIVE: dict[int, float] = {}   # 消息 id → 收到的时间（自动整理防抖用；重启后丢失则退回消息 ts）
 _WAKE: list = []                # 调度器的 asyncio.Event（收到消息 / 改设置时唤醒）
