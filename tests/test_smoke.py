@@ -4473,3 +4473,14 @@ def test_security_headers_913():
     r = c.get("/login")
     assert "frame-ancestors 'none'" in r.headers["Content-Security-Policy"]
     assert "camera=()" in r.headers["Permissions-Policy"]
+
+
+def test_logout_others_keeps_current_session():
+    from fastapi.testclient import TestClient
+    import app as A
+    c1, c2 = TestClient(A.app), TestClient(A.app)
+    for c in (c1, c2):
+        assert c.post("/api/login", json={"user": "me", "password": "pw"}).status_code == 200
+    assert c1.post("/api/logout?others=1").json()["ok"]
+    assert c2.get("/api/rev").status_code == 401
+    assert c1.get("/api/rev").status_code == 200
