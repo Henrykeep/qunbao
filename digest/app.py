@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.876"
+VERSION = "0.39.877"
 
 
 
@@ -1539,7 +1539,7 @@ async def make_headline(body, s, weekly=False, stats=None) -> str:
                      {"role": "user", "content": ("这是一周汇总，" if weekly else "") + "要点：\n" + ("\n".join(lines) or "（没有）")}])
     if stats is not None:
         stats["calls"] += 1
-    out = (out or "").strip()
+    out = re.sub(r"^```\w*\s*|\s*```$", "", (out or "").strip()).strip()  # 模型爱把答案包进代码块
     if out.startswith("{"):
         try:
             out = str(json.loads(out).get("headline") or "")
