@@ -4362,4 +4362,4 @@ def test_chats_hours_clamped():
 def test_ask_negative_since_id_treated_as_zero():
     from digest import app as A
     import inspect
-    assert "max(0, _toint(body.get(\"since_id\")))" in inspect.getsource(A.ask)
+    assert "max(0, _int(body.get(\"since_id\")) or 0)" in inspect.getsource(A.ask)
