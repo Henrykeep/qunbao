@@ -686,7 +686,7 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
     <div class="chat-head"><button class="back" data-back><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>设置</button><div class="ttl">账号</div><div class="sp"></div></div>
     <div class="gl">登录</div>
     <div class="group card">
-      <div class="row"><span class="rl">登录状态<small>本机保持 30 天，常用会自动续期</small></span><button class="btn ghost out-btn" id="s-logout">退出登录</button></div>
+      <div class="row"><span class="rl">登录状态<small id="s-days">本机保持 30 天，常用会自动续期</small></span><button class="btn ghost out-btn" id="s-logout">退出登录</button></div>
       <div class="row"><span class="rl">其他设备<small>手机丢了或借人登录过，点这里让其他设备全部下线</small></span><button class="btn ghost out-btn" id="s-kick">全部下线</button></div>
     </div>
     <div class="gd">密码在服务器 .env 的 WEB_PASS 里改，改完所有设备都要重新登录。</div>
@@ -1734,7 +1734,7 @@ function setSummary(){
   put("remind",`${pad(s.digest_hour)}:00${h2>=0?" · "+pad(h2)+":00":""} · ${qs<0?"免打扰关":`免打扰 ${pad(qs)}–${pad(s.quiet_end)}`}`);
   const S=(SST&&SST.status)||{},on=o=>o?.online?"在线":o?.seen?"离线":"未接";
   put("conn",`QQ ${on(S.qq)} · 微信 ${on(S.wx)}`);
-  put("data",dataLine(s,S));put("acct","");put("about",aboutLine(S));
+  put("data",dataLine(s,S));put("acct",S.sessions>1?`${S.sessions} 台设备登录`:"");const sd=$("#s-days");if(sd&&S.session_days)sd.textContent=`本机保持 ${S.session_days} 天，常用会自动续期`;put("about",aboutLine(S));
 }
 function tagbox(el){
   const k=el.dataset.k,inp=el.querySelector("input");
