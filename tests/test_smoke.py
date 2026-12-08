@@ -4349,3 +4349,11 @@ def test_search_like_wildcards_literal():
 
     assert c.get("/api/messages?q=%25", headers=AUTH).status_code == 200
     assert len(c.get("/api/messages?q=" + "x" * 5000, headers=AUTH).json()) == 0
+
+
+def test_chats_hours_clamped():
+    from fastapi.testclient import TestClient
+    import app as A
+    c = TestClient(A.app)
+    for h in ("-5", "99999999999999999999", "0"):
+        assert c.get(f"/api/chats?hours={h}", headers=AUTH).status_code == 200
