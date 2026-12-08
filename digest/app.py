@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.864"
+VERSION = "0.39.865"
 
 
 
@@ -633,11 +633,6 @@ def note_group_name(gid: int, got: str):
     kv_set(k, got)
 
 
-def clamp(v, lo: int, hi: int) -> int:
-    """查询参数统一限幅：防 limit/days 传负数或超大值拖垮查询。"""
-    return max(lo, min(int(v), hi))
-
-
 def trim_oldest(ref: dict, ts: dict, *also: dict, cap: int = 2000) -> None:
     """外部输入驱动的表统一限长：超过 cap 条时按时间戳丢掉最旧的一半（同步清 also 里的同名键）。"""
     if len(ref) <= cap:
@@ -1074,7 +1069,7 @@ ITEM_FIELDS = ("detail", "due", "urgency", "quote")
 # 拿不准一律送模型（例：「缴费链接今晚截止 https://… ¥50」只命中 链接+金额，照样送）
 from timing import snooze_until, snooze_msg, due_tail, digest_hours, weekly_title  # noqa: E402,F401 (0.34.35 拆出)
 from atme import at_me_view  # noqa: E402 (0.34.50 拆出)
-from textclean import _jparse, _int, AD_CATS, AD_VETO, DATE_IN_TITLE, URL_ONLY_RE, is_ad_sure, tidy_title, same_text  # noqa: E402,F401 (0.34.35 拆出)
+from textclean import _jparse, _int, clamp, AD_CATS, AD_VETO, DATE_IN_TITLE, URL_ONLY_RE, is_ad_sure, tidy_title, same_text  # noqa: E402,F401 (0.34.35 拆出)
 
 
 def classify(r, s) -> str:
