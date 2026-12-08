@@ -4376,3 +4376,11 @@ def test_tidy_title_strips_markdown():
     from digest.textclean import tidy_title
     assert tidy_title("**交实验报告**") == "交实验报告"
     assert tidy_title("提交`作业`到学习通") == "提交作业到学习通"
+
+
+def test_tidy_title_strips_list_markers():
+    from textclean import tidy_title
+    assert tidy_title("- 交实习报告") == "交实习报告"
+    assert tidy_title("1. 交实习报告") == "交实习报告"
+    assert tidy_title("## 交实习报告") == "交实习报告"
+    assert tidy_title("2025年报名表") == "2025年报名表"
