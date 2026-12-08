@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.837"
+VERSION = "0.39.838"
 
 
 
@@ -1896,7 +1896,7 @@ async def auto_loop():
 def _item_from_key(k: str):
     if isinstance(k, str) and k.startswith("item:") and k[5:].isdigit():
         with db() as c:
-            return c.execute("SELECT * FROM items WHERE id=?", (int(k[5:]),)).fetchone()
+            return c.execute("SELECT id,status,title,chat,due FROM items WHERE id=?", (int(k[5:]),)).fetchone()
     return None
 
 
@@ -2943,7 +2943,7 @@ async def chat_brief(chat: str, source: str = "", since_id: int = 0, refresh: in
     with db() as c:
         q = "SELECT MAX(id) m FROM msgs WHERE chat=?" + (" AND source=?" if source else "")
         maxid = c.execute(q, (chat, source) if source else (chat,)).fetchone()["m"] or 0
-        cached = c.execute("SELECT * FROM chat_brief WHERE source=? AND chat=?", (source, chat)).fetchone()
+        cached = c.execute("SELECT since_id,upto_id,body FROM chat_brief WHERE source=? AND chat=?", (source, chat)).fetchone()
     old = body_of(cached) if cached else None
     if since_id and since_id >= maxid:  # 上次看过之后没有新消息：给上一段要点，不调模型
         return {**(old or {"a": "", "citations": []}), "nothing_new": True, "upto_id": maxid, "cached": bool(old)}
