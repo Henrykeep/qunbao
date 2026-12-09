@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.42.5"
+VERSION = "0.42.6"
 
 
 
@@ -2715,13 +2715,12 @@ _FLAG_GLOB = {  # 数字/时间形态：GLOB 匹配
 }
 
 
-def _flag_sql(col, op, pats):
-    return " AND (" + " OR ".join(f"{col} {op} '{p}'" for p in pats) + ")"
+def _flag_sql(words):
+    """一组词 → SQL 条件：以 * 开头的按 GLOB（数字形态），其余 LIKE 子串；所有「有XX」词表共用这一处。"""
+    return " AND (" + " OR ".join(f"text GLOB '{w}'" if w.startswith("*") else f"text LIKE '%{w}%'" for w in words) + ")"
 
 
-_FLAG_SQL = {"有图": " AND img<>''",
-             **{k: " AND (" + " OR ".join(f"text GLOB '{w}'" if w.startswith("*") else f"text LIKE '%{w}%'" for w in v) + ")" for k, v in _FLAG_WORDS.items()},  # 以 * 开头的词按 GLOB 匹配（数字+元，免得「元旦」「单元」命中）
-             **{k: _flag_sql("text", "GLOB", v) for k, v in _FLAG_GLOB.items()}}
+_FLAG_SQL = {"有图": " AND img<>''", **{k: _flag_sql(v) for k, v in {**_FLAG_WORDS, **_FLAG_GLOB}.items()}}
 SEARCH_FLAGS = dict(_FLAG_SQL)  # 顺序 = 前端搜索快捷词（渲染首页时注入）
 
 
