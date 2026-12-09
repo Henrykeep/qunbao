@@ -1481,21 +1481,29 @@ const emptyBox=(title,sub="",btn="")=>`<div class="empty"><div class="big">${tit
 /* 加载失败统一出口：说明原因 + 一个「重试」按钮（各页不再各自显示一行光秃秃的报错） */
 const failBox=(el,title,e,again)=>{el.innerHTML=emptyBox(title,esc(why(e)),`<button class="btn line sm more-btn" data-again>重试</button>`);el.querySelector("[data-again]").onclick=again};
 let SDAYS=0;
-const sFilter=n=>`<div class="sfilter"><span>找到 ${n} 条${n>=80?"（最近 80 条）":""}</span>${[[0,"全部"],[1,"今天"],[7,"7天"],[30,"30天"]].map(([d,t])=>`<button class="btn line sm sdf ${SDAYS==d?"on":""}" data-d="${d}">${t}</button>`).join("")}</div>`;
+const SPAGE=80;
+const sFilter=(n,more)=>`<div class="sfilter"><span>找到 ${n} 条${more?"+":""}</span>${[[0,"全部"],[1,"今天"],[7,"7天"],[30,"30天"]].map(([d,t])=>`<button class="btn line sm sdf ${SDAYS==d?"on":""}" data-d="${d}">${t}</button>`).join("")}</div>`;
 const sHit=(m,q)=>`<div class="sres lrow" role="button" tabindex="0" data-chat="${esc(m.chat)}" data-src="${esc(m.source)}" data-q="${esc(q)}"><div class="lh"><span><b>${esc(m.sender)}</b>${srcTag(m.source)}</span><span>${ago(m.ts)}</span></div><div class="st">${hlQ(m.text,q)}</div></div>`;
 const sGroups=(rs,q)=>Object.entries(rs.reduce((g,m)=>((g[m.chat]=g[m.chat]||[]).push(m),g),{})).map(([chat,ms])=>`<div class="sgh">${esc(chat)} · ${ms.length}</div>${ms.map(m=>sHit(m,q)).join("")}`).join("");
 let searchSeq=0,rsPend="";
 const search=debounce(async q=>{
   const my=++searchSeq;
   if(!q){renderChats();return}
-  try{const rs=await api(`/api/messages?q=${encodeURIComponent(q)}&limit=80${SDAYS?`&since=${Math.floor(Date.now()/1000)-SDAYS*86400}`:""}${SRCF?`&source=${encodeURIComponent(SRCF)}`:""}`);
+  try{const url=before=>`/api/messages?q=${encodeURIComponent(q)}&limit=${SPAGE}${before?`&before=${before}`:""}${SDAYS?`&since=${Math.floor(Date.now()/1000)-SDAYS*86400}`:""}${SRCF?`&source=${encodeURIComponent(SRCF)}`:""}`;
+    let rs=await api(url(0));
     if(my!==searchSeq)return;
-    $("#clist").innerHTML=rs.length?sFilter(rs.length)+sGroups(rs.reverse(),q)
-      :emptyBox(`没搜到「${esc(q)}」`,(SDAYS||SRCF)?`${[SRCF,SDAYS&&`最近 ${SDAYS} 天`].filter(Boolean).join("、")}内没有，可放宽范围`:"换个关键词试试",(SDAYS||SRCF)?`<button class="btn line sm" data-wide>搜全部时间和来源</button>`:"");
-    const wd=$("[data-wide]");if(wd)wd.onclick=()=>{SDAYS=0;SRCF="";lsSet("qb_src","");renderSrcs();search(q)};
+    let more=rs.length>=SPAGE;
+    const draw=()=>{
+      $("#clist").innerHTML=rs.length?sFilter(rs.length,more)+sGroups(rs,q)+(more?moreBtn("smore","载入更早的结果"):"")
+        :emptyBox(`没搜到「${esc(q)}」`,(SDAYS||SRCF)?`${[SRCF,SDAYS&&`最近 ${SDAYS} 天`].filter(Boolean).join("、")}内没有，可放宽范围`:"换个关键词试试",(SDAYS||SRCF)?`<button class="btn line sm" data-wide>搜全部时间和来源</button>`:"");
+      const wd=$("[data-wide]");if(wd)wd.onclick=()=>{SDAYS=0;SRCF="";lsSet("qb_src","");renderSrcs();search(q)};
+      $$(".sdf").forEach(b=>b.onclick=()=>{SDAYS=+b.dataset.d;search(q)});
+      $$(".sres").forEach(r=>{r.onclick=e=>e.target.closest("a.ulk")||(rsSave(q),openChat(r.dataset.chat,r.dataset.q,r.dataset.src));});
+      const mb=$("#smore");if(mb)mb.onclick=()=>busy(mb,"载入中…",async()=>{
+        try{const old=Math.min(...rs.map(m=>m.id)),nx=await api(url(old));if(my!==searchSeq)return;
+          more=nx.length>=SPAGE;rs=rs.concat(nx.reverse());draw()}catch(e){toast("没取到："+why(e))}})};
+    rs=rs.reverse();draw();
     if(rs.length&&rsPend===q)rsSave(q);
-    $$(".sdf").forEach(b=>b.onclick=()=>{SDAYS=+b.dataset.d;search(q)});
-    $$(".sres").forEach(r=>{r.onclick=e=>e.target.closest("a.ulk")||(rsSave(q),openChat(r.dataset.chat,r.dataset.q,r.dataset.src));});
   }catch(e){if(my!==searchSeq)return;
     failBox($("#clist"),"搜索失败",e,()=>search(q))}
 },250);
