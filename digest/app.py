@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.965"
+VERSION = "0.39.966"
 
 
 
@@ -2681,6 +2681,10 @@ def messages(chat: str = "", q: str = "", before: int = 0, limit: int = 60, sour
     if source:
         sql += " AND source=?"; args.append(source)
     for w in re.findall(r'-?"[^"]+"|\S+', q.replace("“", '"').replace("”", '"'))[:6]:  # 「"词组"」= 整串当一个词（可含空格）；多个词用空格隔开 = 都要出现（「高数 作业」不必紧挨着）；每个词在正文或发言人里命中即可；「-词」= 不要出现
+        gm = re.match(r'^群[:：]"?(.+?)"?$', w)  # 「群:高数」= 只看群名含「高数」的群
+        if gm:
+            sql += " AND chat LIKE ? ESCAPE '\\'"; args.append(like_pat(gm.group(1)))
+            continue
         neg = w.startswith("-") and len(w) > 1
         w = (w[1:] if neg else w).strip('"') or w
         sql += f" AND {'NOT ' if neg else ''}(text LIKE ? ESCAPE '\\' OR sender LIKE ? ESCAPE '\\')"; args += [like_pat(w)] * 2
