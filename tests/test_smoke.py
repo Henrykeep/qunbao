@@ -4654,3 +4654,10 @@ def test_search_negated_flag():
     sql, _, _, _ = app_mod.parse_search("-有链接")
     assert sql.startswith(" AND NOT (") and "http" in sql
     assert app_mod.parse_search("-有图")[0] == " AND NOT img<>''"
+
+
+def test_search_flag_toupiao():
+    from digest import app as a
+    assert "有投票" in a.SEARCH_FLAGS
+    sql, args, _, _ = a.parse_search("有投票")
+    assert "评优" in sql
