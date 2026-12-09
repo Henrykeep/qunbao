@@ -4604,12 +4604,14 @@ def test_search_range_pills_hidden_when_range_used():
     assert "SYN_RANGE" in h and "hasRange" in h and "!(SYN_RANGE.includes(w)&&hasRange(cur))" in h
 
 
-def test_search_flags_front_back_in_sync():
-    import re
+def test_search_flags_injected_into_index():
+    import json
     A = app_mod
     html = open(os.path.join(os.path.dirname(A.__file__), "index.html"), encoding="utf-8").read()
-    m = re.search(r'const SYN_FLAGS=\[(.*?)\]', html)
-    assert m and re.findall(r'"([^"]+)"', m.group(1)) == list(A.SEARCH_FLAGS)
+    assert "const SYN_FLAGS=__SYN_FLAGS__;" in html
+    r = c.get("/", headers=AUTH)
+    assert r.status_code == 200 and "__SYN_FLAGS__" not in r.text
+    assert "const SYN_FLAGS=" + json.dumps(list(A.SEARCH_FLAGS), ensure_ascii=False) in r.text
 
 
 def test_search_flag_deadline():
