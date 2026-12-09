@@ -4559,3 +4559,13 @@ def test_search_has_link_and_img():
             cx.execute("INSERT INTO msgs(ts,source,chat,sender,text,at_me,img) VALUES(?,?,?,?,?,?,?)", (1, "QQ", "hl群", "甲", t, 0, im))
     n = lambda q: len(c.get("/api/messages", params={"q": q}, headers=AUTH).json())
     assert n("hl") == 3 and n("有链接 hl") == 1 and n("有图 hl") == 1
+
+
+def test_search_day_words():
+    import time
+    now = int(time.time())
+    with app_mod.db() as cx:
+        for t, ts in (("dw今", now), ("dw旧", now - 20 * 86400)):
+            cx.execute("INSERT INTO msgs(ts,source,chat,sender,text,at_me) VALUES(?,?,?,?,?,?)", (ts, "QQ", "dw群", "甲", t, 0))
+    n = lambda q: len(c.get("/api/messages", params={"q": q}, headers=AUTH).json())
+    assert n("dw") == 2 and n("今天 dw") == 1 and n("昨天 dw") == 0 and n("本周 dw") == 1
