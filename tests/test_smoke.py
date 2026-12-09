@@ -4661,3 +4661,9 @@ def test_search_flag_toupiao():
     assert "有投票" in a.SEARCH_FLAGS
     sql, args, _, _ = a.parse_search("有投票")
     assert "评优" in sql
+
+
+def test_flag_amount_no_false_positive():
+    import app as a
+    sql = a.SEARCH_FLAGS["有金额"]
+    assert "GLOB '*[0-9]元*'" in sql and "LIKE '%元%'" not in sql
