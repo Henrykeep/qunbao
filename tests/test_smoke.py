@@ -4375,13 +4375,13 @@ def test_chats_hours_clamped():
 
 
 def test_ask_negative_since_id_treated_as_zero():
-    from digest import app as A
+    A = app_mod
     import inspect
     assert "clamp(_int(body.get(\"since_id\")) or 0, 0, 10**15)" in inspect.getsource(A.ask)
 
 
 def test_think_block_stripped():
-    from digest import app as A
+    A = app_mod
     assert A._THINK_RE.sub("", "<think>想想\n再想</think>{\"a\":1}").strip() == '{"a":1}'
     assert A._THINK_RE.sub("", "答案<think>没写完").strip() == "答案"
 
@@ -4581,14 +4581,14 @@ def test_search_sender_syntax():
 
 
 def test_search_has_digits():
-    from digest import app as A
+    A = app_mod
     sql, args, _, _ = A.parse_search("有数字")
     assert "GLOB" in sql and not args
 
 
 def test_search_has_time():
     import sqlite3
-    from digest import app as A
+    A = app_mod
     sql, args, _, _ = A.parse_search("有时间")
     assert "周[一二三四五六日]" in sql and not args
     c = sqlite3.connect(":memory:")
@@ -4602,3 +4602,11 @@ def test_search_has_time():
 def test_search_range_pills_hidden_when_range_used():
     h = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert "SYN_RANGE" in h and "hasRange" in h and "!(SYN_RANGE.includes(w)&&hasRange(cur))" in h
+
+
+def test_search_flags_front_back_in_sync():
+    import re
+    A = app_mod
+    html = open(os.path.join(os.path.dirname(A.__file__), "index.html"), encoding="utf-8").read()
+    m = re.search(r'const SYN_FLAGS=\[(.*?)\]', html)
+    assert m and re.findall(r'"([^"]+)"', m.group(1)) == list(A.SEARCH_FLAGS)
