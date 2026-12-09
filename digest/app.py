@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.993"
+VERSION = "0.39.994"
 
 
 
@@ -2709,7 +2709,7 @@ def _flag_sql(col, op, pats):
 _FLAG_SQL = {"有图": " AND img<>''",
              **{k: _flag_sql("text", "LIKE", [f"%{w}%" for w in v]) for k, v in _FLAG_WORDS.items()},
              **{k: _flag_sql("text", "GLOB", v) for k, v in _FLAG_GLOB.items()}}
-SEARCH_FLAGS = dict(_FLAG_SQL)  # 顺序 = 前端 SYN_FLAGS
+SEARCH_FLAGS = dict(_FLAG_SQL)  # 顺序 = 前端搜索快捷词（渲染首页时注入）
 
 
 def parse_search(q: str, since: int = 0, until: int = 0):
@@ -3091,7 +3091,7 @@ def index(req: Request, resp: Response):
     if not (_session_ok(req, resp) or _basic_ok(req)):
         return RedirectResponse("/login", 303)
     with open(os.path.join(HERE, "index.html"), encoding="utf-8") as f:
-        return f.read()
+        return f.read().replace("__SYN_FLAGS__", _jd(list(SEARCH_FLAGS)))  # 搜索快捷词清单只在服务端词表维护
 
 
 @app.get("/login", response_class=HTMLResponse)
