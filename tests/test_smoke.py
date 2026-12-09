@@ -4525,3 +4525,11 @@ def test_frontend_script_parses():
                 t.write(js)
             r = subprocess.run([node, "--check", t.name], capture_output=True, text=True)
             assert r.returncode == 0, f"{name} 脚本 {i} 语法错误: {r.stderr[:300]}"
+
+
+def test_search_multi_word_and():
+    with app_mod.db() as cx:
+        cx.execute("INSERT INTO msgs(ts,source,chat,sender,text,at_me) VALUES(?,?,?,?,?,?)",
+                   (1, "QQ", "mw群", "班长", "高数第三章 周五交作业", 0))
+    n = lambda q: len([m for m in c.get("/api/messages", params={"q": q, "chat": "mw群"}, headers=AUTH).json()])
+    assert n("高数 作业") == 1 and n("作业  高数") == 1 and n("班长 作业") == 1 and n("高数 物理") == 0
