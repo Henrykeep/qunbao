@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.972"
+VERSION = "0.39.973"
 
 
 
@@ -2682,6 +2682,31 @@ def like_pat(t) -> str:
     return "%" + t.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
 
 
+def parse_search(q: str, since: int = 0, until: int = 0):
+    """搜索框语法 → (SQL 片段, 参数, since, until)；所有搜索词语法收敛在这一处。
+    「"词组"」整串一个词；空格隔开 = 都要出现（最多 6 个）；每个词在正文或发言人里命中即可；「-词」不要出现；
+    「群:名」限定群；「@我」；「有链接」「有图」；时间范围词（今天/近7天/本月…）取最窄的一段。"""
+    sql, args = "", []
+    for w in re.findall(r'-?"[^"]+"|\S+', q.replace("“", '"').replace("”", '"'))[:6]:
+        gm = re.match(r'^群[:：]"?(.+?)"?$', w)
+        if gm:
+            sql += " AND chat LIKE ? ESCAPE '\\'"; args.append(like_pat(gm.group(1)))
+        elif w in ("@我", "@me"):
+            sql += " AND at_me=1"
+        elif w in ("有链接", "有图"):
+            sql += " AND text LIKE '%http%'" if w == "有链接" else " AND img<>''"
+        elif search_days(w):
+            d0 = _tznow().replace(hour=0, minute=0, second=0, microsecond=0)
+            a, b = search_days(w)
+            lo, hi = int((d0 - timedelta(days=a)).timestamp()), int((d0 + timedelta(days=b)).timestamp())
+            since, until = (max(since, lo) if since else lo), (min(until, hi) if until else hi)
+        else:
+            neg = w.startswith("-") and len(w) > 1
+            w = (w[1:] if neg else w).strip('"') or w
+            sql += f" AND {'NOT ' if neg else ''}(text LIKE ? ESCAPE '\\' OR sender LIKE ? ESCAPE '\\')"; args += [like_pat(w)] * 2
+    return sql, args, since, until
+
+
 @app.get("/api/messages", dependencies=[Depends(auth)])
 def messages(chat: str = "", q: str = "", before: int = 0, limit: int = 60, source: str = "",
              sender: str = "", since: int = 0, until: int = 0, after: int = 0, around: int = 0):
@@ -2696,26 +2721,8 @@ def messages(chat: str = "", q: str = "", before: int = 0, limit: int = 60, sour
         sql += " AND chat=?"; args.append(chat)
     if source:
         sql += " AND source=?"; args.append(source)
-    for w in re.findall(r'-?"[^"]+"|\S+', q.replace("“", '"').replace("”", '"'))[:6]:  # 「"词组"」= 整串当一个词（可含空格）；多个词用空格隔开 = 都要出现（「高数 作业」不必紧挨着）；每个词在正文或发言人里命中即可；「-词」= 不要出现
-        gm = re.match(r'^群[:：]"?(.+?)"?$', w)  # 「群:高数」= 只看群名含「高数」的群
-        if gm:
-            sql += " AND chat LIKE ? ESCAPE '\\'"; args.append(like_pat(gm.group(1)))
-            continue
-        if w in ("@我", "@me"):  # 「@我」= 只看点名我的消息
-            sql += " AND at_me=1"
-            continue
-        if w in ("有链接", "有图"):  # 「有链接」= 带网址的消息；「有图」= 带图片的消息（找老师发的网盘/截图）
-            sql += " AND text LIKE '%http%'" if w == "有链接" else " AND img<>''"
-            continue
-        if search_days(w):  # 「今天/昨天/近N天（如近7天）/本周」= 时间范围词（原来要去点筛选条）；取最窄的一段
-            d0 = _tznow().replace(hour=0, minute=0, second=0, microsecond=0)
-            a, b = search_days(w)
-            lo, hi = int((d0 - timedelta(days=a)).timestamp()), int((d0 + timedelta(days=b)).timestamp())
-            since, until = (max(since, lo) if since else lo), (min(until, hi) if until else hi)
-            continue
-        neg = w.startswith("-") and len(w) > 1
-        w = (w[1:] if neg else w).strip('"') or w
-        sql += f" AND {'NOT ' if neg else ''}(text LIKE ? ESCAPE '\\' OR sender LIKE ? ESCAPE '\\')"; args += [like_pat(w)] * 2
+    qsql, qargs, since, until = parse_search(q, since, until)
+    sql += qsql; args += qargs
     if sender:
         sql += " AND sender LIKE ? ESCAPE '\\'"; args.append(like_pat(sender))
     if since:
