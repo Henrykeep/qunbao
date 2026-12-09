@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.42.13"
+VERSION = "0.42.14"
 
 
 
@@ -2711,6 +2711,7 @@ _FLAG_WORDS = {
     "有图书馆": ("图书馆", "借书", "还书", "续借", "逾期", "占座", "研讨间", "闭馆", "开馆"),
     "有竞赛": ("竞赛", "大赛", "挑战杯", "数模", "建模", "蓝桥杯", "ACM", "赛题", "参赛", "获奖"),
     "有租房": ("租房", "转租", "合租", "房东", "中介", "押金", "校外住", "房源"),
+    "有社团": ("社团", "招新", "纳新", "面试", "学生会", "部门", "团支部", "志愿者", "志愿"),
     "有证明": ("证明", "盖章", "证书", "在读证明", "成绩单", "材料", "公章", "签字", "审核"),
 }
 _FLAG_GLOB = {  # 数字/时间形态：GLOB 匹配
