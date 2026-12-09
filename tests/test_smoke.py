@@ -4642,3 +4642,8 @@ def test_search_flag_xuanke():
     assert "有选课" in a.SEARCH_FLAGS
     sql, args, _, _ = a.parse_search("有选课")
     assert "选课" in sql
+
+
+def test_search_prefix_completion_wired():
+    html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert "synPref" in html and 'data-comp="1"' in html
