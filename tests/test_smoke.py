@@ -4571,3 +4571,4 @@ def test_search_day_words():
     assert n("dw") == 2 and n("今天 dw") == 1 and n("昨天 dw") == 0 and n("本周 dw") == 1
     assert n("近7天 dw") == 1 and n("近30天 dw") == 2 and n("近1天 dw") == 1 and app_mod.search_days("近x天") is None
     assert app_mod.search_days("近2周") == (13, 1) and app_mod.search_days("近1个月") == (29, 1) and app_mod.search_days("近3月") == (89, 1) and app_mod.search_days("上周") == (13, -6)
+    assert n("本月 dw") >= 1 and app_mod.search_days("本月")[0] == app_mod._tznow().day - 1 and app_mod.search_days("上月")[1] <= 0
