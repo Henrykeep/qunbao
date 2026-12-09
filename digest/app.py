@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.971"
+VERSION = "0.39.972"
 
 
 
@@ -2665,6 +2665,13 @@ SEARCH_DAYS = {"今天": (0, 1), "昨天": (1, 0), "本周": (6, 1), "上周": (
 
 def search_days(w: str):
     """时间范围词 → (起点往前几天, 终点往后几天)；「近N天/周/个月」通用（最多 365 天），不是时间词返回 None。"""
+    if w in ("本月", "上月"):  # 按自然月：本月=1号起；上月=上个月1号到本月1号前
+        d0 = _tznow().replace(hour=0, minute=0, second=0, microsecond=0)
+        first = d0.replace(day=1)
+        if w == "本月":
+            return (d0.day - 1, 1)
+        prev = (first - timedelta(days=1)).replace(day=1)
+        return ((d0 - prev).days, -(d0 - first).days)
     m = re.fullmatch(r"近(\d{1,3})(天|周|个?月)", w)
     return (clamp(int(m.group(1)) * {"天": 1, "周": 7}.get(m.group(2), 30), 1, 365) - 1, 1) if m else SEARCH_DAYS.get(w)
 
