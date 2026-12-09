@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.967"
+VERSION = "0.39.968"
 
 
 
@@ -2687,6 +2687,9 @@ def messages(chat: str = "", q: str = "", before: int = 0, limit: int = 60, sour
             continue
         if w in ("@我", "@me"):  # 「@我」= 只看点名我的消息
             sql += " AND at_me=1"
+            continue
+        if w in ("有链接", "有图"):  # 「有链接」= 带网址的消息；「有图」= 带图片的消息（找老师发的网盘/截图）
+            sql += " AND text LIKE '%http%'" if w == "有链接" else " AND img<>''"
             continue
         neg = w.startswith("-") and len(w) > 1
         w = (w[1:] if neg else w).strip('"') or w
