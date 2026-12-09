@@ -1507,9 +1507,9 @@ async function openChat(chat,focus,src,msgId){
   else{const pv=$("#msgs-chat").hidden?prev:"msgs",sy=window.scrollY;navPush({t:"chat",prev:pv,sy,close:()=>closeChatUI(pv,sy)},h0)}
   showChatView();
   chatName=chat;oldest=0;SENDERF="";$("#cfq").value="";$("#cfn").hidden=true;$("#cfind").hidden=true;$("#msgs-list").hidden=true;$("#msgs-chat").hidden=false;
-  if(!CHATS.length){try{CHATS=await api("/api/chats")}catch(e){}}
+  await ensureChats();
   const c=fillChatHead(chat,src);chatSrc=src||c?.source||"";
-  if(!c&&!CHATS.length)setTimeout(async()=>{try{CHATS=await api("/api/chats")}catch(e){return}if(chatName===chat&&!$("#msgs-chat").hidden)fillChatHead(chat,src)},3000);  // 群列表没取到：几秒后补一次，标题和「模式」自己变对
+  if(!c&&!CHATS.length)setTimeout(async()=>{if(!await ensureChats())return;if(chatName===chat&&!$("#msgs-chat").hidden)fillChatHead(chat,src)},3000);  // 群列表没取到：几秒后补一次，标题和「模式」自己变对
   READ0=readGet(RK());
   const box=$("#cmsgs");box.classList.add("pos");box.innerHTML=skel("msg",4);
   const my=++chatSeq;NEWBELOW=0;window.scrollTo(0,0);
@@ -1582,6 +1582,7 @@ $("#tolatestmsg").onclick=()=>{tick();window.scrollTo({top:document.documentElem
 window.addEventListener("scroll",debounce(updToLatest,120),{passive:true});
 /* 群聊打开时每 20 秒只拉新消息并追加；用户不在底部就不跳 */
 let POLLING=false;
+async function ensureChats(){if(!CHATS.length){try{CHATS=await api("/api/chats")}catch(e){return false}}return CHATS.length>0}  // 群列表没拿到就补取一次，打开群聊和几秒后重试共用
 async function pollChat(){
   if(POLLING||document.hidden||curView!=="msgs"||$("#msgs-chat").hidden||!chatName||!CHATTAIL.id)return;
   POLLING=true;
