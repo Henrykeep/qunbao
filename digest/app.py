@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.968"
+VERSION = "0.39.969"
 
 
 
@@ -2660,6 +2660,9 @@ def chats(hours: int = 168, source: str = ""):
     return out
 
 
+SEARCH_DAYS = {"今天": (0, 1), "昨天": (1, 0), "近3天": (2, 1), "本周": (6, 1)}  # 词 → (起点往前几天, 终点相对今天0点往后几天)
+
+
 def like_pat(t) -> str:
     """搜索词 → LIKE 模式：% _ 按字面匹配（搜「100%」不再命中所有消息），限长 200。"""
     t = str(t)[:200]
@@ -2690,6 +2693,12 @@ def messages(chat: str = "", q: str = "", before: int = 0, limit: int = 60, sour
             continue
         if w in ("有链接", "有图"):  # 「有链接」= 带网址的消息；「有图」= 带图片的消息（找老师发的网盘/截图）
             sql += " AND text LIKE '%http%'" if w == "有链接" else " AND img<>''"
+            continue
+        if w in SEARCH_DAYS:  # 「今天/昨天/近3天/本周」= 时间范围词（原来要去点筛选条）；取最窄的一段
+            d0 = _tznow().replace(hour=0, minute=0, second=0, microsecond=0)
+            a, b = SEARCH_DAYS[w]
+            lo, hi = int((d0 - timedelta(days=a)).timestamp()), int((d0 + timedelta(days=b)).timestamp())
+            since, until = (max(since, lo) if since else lo), (min(until, hi) if until else hi)
             continue
         neg = w.startswith("-") and len(w) > 1
         w = (w[1:] if neg else w).strip('"') or w
