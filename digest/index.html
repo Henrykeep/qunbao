@@ -1531,6 +1531,7 @@ async function openChat(chat,focus,src,msgId){
     if(msgId)target=$(`#cmsgs .m[data-id="${msgId}"]`);
     if(!target&&focus){const f=String(focus).slice(0,12);target=$$("#cmsgs .m").reverse().find(e=>e.dataset.t.includes(f))}
     if(target)pinMsg(target)  // 跳转：同一帧内定位后才显示
+    if(focus&&target)cfseed(String(focus).trim(),target);  // 从搜索结果进来：本群查找带上同一关键词，其余匹配一键可翻
   }catch(e){if(my===chatSeq)failBox(box,"聊天记录加载失败",e,()=>openChat(chat,focus,src,msgId))}
   finally{if(my===chatSeq)box.classList.remove("pos");updToLatest()}
 }
@@ -1650,6 +1651,7 @@ $("#cfq").addEventListener("input",debounce(()=>{CFAUTO=0;cfind()},200));
 $("#cfq").addEventListener("keydown",e=>{if(e.isComposing)return;
   if(e.key==="Enter"){e.preventDefault();cfgo(CFI+(e.shiftKey?-1:1))}else if(e.key==="Escape"){e.preventDefault();cfopen(false)}});
 function cfreset(){$("#cfind").hidden=true;$("#cfq").value="";$("#cfbar").hidden=true;$("#cfn").textContent="";CFI=-1;CFAUTO=0}  // 进入/关闭群聊搜索都回到干净状态
+function cfseed(q,target){if(!q)return;$("#cfind").hidden=false;$("#cfq").value=q;cfind();const i=$$("#cmsgs .bub mark").findIndex(m=>target.contains(m));if(i>0)cfgo(i);else if(i<0)cfreset()}  // 目标消息里没有高亮就当没搜过
 function cfopen(on){if(on){$("#cfind").hidden=false;$("#cfq").focus()}else{cfreset();cfind();$("#cfbtn").focus()}}
 $("#cfbtn").onclick=()=>{tick();cfopen($("#cfind").hidden)};
 document.addEventListener("keydown",e=>{  // 群聊内 Ctrl/⌘+F：用页内查找代替浏览器的
