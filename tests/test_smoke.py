@@ -4534,3 +4534,4 @@ def test_search_multi_word_and():
     n = lambda q: len([m for m in c.get("/api/messages", params={"q": q, "chat": "mw群"}, headers=AUTH).json()])
     assert n("高数 作业") == 1 and n("作业  高数") == 1 and n("班长 作业") == 1 and n("高数 物理") == 0
     assert n("作业 -高数") == 0 and n("作业 -物理") == 1 and n("-") == 0 and n("-物理") == 1  # 「-词」排除；单独的「-」按字面
+    assert n('"周五交"') == 1 and n('"周五 交"') == 0 and n('"高数第三章 周五交作业"') == 1 and n('作业 -"周五交"') == 0 and n("“周五交”") == 1  # 引号 = 整串精确词组
