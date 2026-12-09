@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.979"
+VERSION = "0.39.980"
 
 
 
@@ -2682,10 +2682,16 @@ def like_pat(t) -> str:
     return "%" + t.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
 
 
+# 「有xx」类搜索词 → SQL 条件；有数字 = 连续4位以上数字（取件码、验证码、门牌、群号）；有时间 = 含 14:30 / 3点 / 3月5日 / 周三 这类时刻（找通知里的开会、截止时间）
+SEARCH_FLAGS = {"有链接": " AND text LIKE '%http%'", "有图": " AND img<>''",
+                "有数字": " AND text GLOB '*[0-9][0-9][0-9][0-9]*'",
+                "有时间": " AND (text GLOB '*[0-9]:[0-9][0-9]*' OR text GLOB '*[0-9]：[0-9][0-9]*' OR text GLOB '*[0-9]点*' OR text GLOB '*[0-9]月[0-9]*日*' OR text GLOB '*[0-9]号*' OR text GLOB '*周[一二三四五六日]*')"}
+
+
 def parse_search(q: str, since: int = 0, until: int = 0):
     """搜索框语法 → (SQL 片段, 参数, since, until)；所有搜索词语法收敛在这一处。
     「"词组"」整串一个词；空格隔开 = 都要出现（最多 6 个）；每个词在正文或发言人里命中即可；「-词」不要出现；
-    「群:名」限定群；「发言人:名」只看某人说的；「@我」；「有链接」「有图」「有数字」；时间范围词（今天/近7天/本月…）取最窄的一段。"""
+    「群:名」限定群；「发言人:名」只看某人说的；「@我」；「有链接」「有图」「有数字」「有时间」；时间范围词（今天/近7天/本月…）取最窄的一段。"""
     sql, args = "", []
     for w in re.findall(r'-?"[^"]+"|\S+', q.replace("“", '"').replace("”", '"'))[:6]:
         gm = re.match(r'^群[:：]"?(.+?)"?$', w)
@@ -2695,8 +2701,8 @@ def parse_search(q: str, since: int = 0, until: int = 0):
             sql += " AND sender LIKE ? ESCAPE '\\'"; args.append(like_pat(re.sub(r'^(?:发言人|谁)[:：]"?|"$', '', w)))
         elif w in ("@我", "@me"):
             sql += " AND at_me=1"
-        elif w in ("有链接", "有图", "有数字"):  # 有数字 = 含连续4位以上数字（取件码、验证码、课室门牌、群号）
-            sql += {"有链接": " AND text LIKE '%http%'", "有图": " AND img<>''", "有数字": " AND text GLOB '*[0-9][0-9][0-9][0-9]*'"}[w]
+        elif w in SEARCH_FLAGS:
+            sql += SEARCH_FLAGS[w]
         elif search_days(w):
             d0 = _tznow().replace(hour=0, minute=0, second=0, microsecond=0)
             a, b = search_days(w)
