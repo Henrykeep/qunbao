@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.970"
+VERSION = "0.39.971"
 
 
 
@@ -2660,13 +2660,13 @@ def chats(hours: int = 168, source: str = ""):
     return out
 
 
-SEARCH_DAYS = {"今天": (0, 1), "昨天": (1, 0), "本周": (6, 1)}  # 词 → (起点往前几天, 终点相对今天0点往后几天)
+SEARCH_DAYS = {"今天": (0, 1), "昨天": (1, 0), "本周": (6, 1), "上周": (13, -6)}  # 词 → (起点往前几天, 终点相对今天0点往后几天)
 
 
 def search_days(w: str):
-    """时间范围词 → (起点往前几天, 终点往后几天)；「近N天」（1–365）通用，不是时间词返回 None。"""
-    m = re.fullmatch(r"近(\d{1,3})天", w)
-    return (clamp(int(m.group(1)), 1, 365) - 1, 1) if m else SEARCH_DAYS.get(w)
+    """时间范围词 → (起点往前几天, 终点往后几天)；「近N天/周/个月」通用（最多 365 天），不是时间词返回 None。"""
+    m = re.fullmatch(r"近(\d{1,3})(天|周|个?月)", w)
+    return (clamp(int(m.group(1)) * {"天": 1, "周": 7}.get(m.group(2), 30), 1, 365) - 1, 1) if m else SEARCH_DAYS.get(w)
 
 
 def like_pat(t) -> str:
