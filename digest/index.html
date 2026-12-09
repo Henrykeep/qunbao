@@ -788,7 +788,7 @@ const typing=()=>{const a=document.activeElement;return /^(INPUT|TEXTAREA|SELECT
 const TABS=["home","msgs","set"],tabStep=d=>go(TABS[(TABS.indexOf(curView)+d+3)%3]);
 const KEYHELP=["快捷键：1今日 2原文 3设置","[ ] 切页","/ 搜索","a 问群报","j/k 翻页","t/b 顶/底","r 或 . 刷新","Esc 回今日","Backspace 返回","其余常见键（方向键、空格、Home/End 等）也可用"].join("　");
 const SCR=f=>()=>scrollBy({top:innerHeight*f,behavior:SMOOTH()});
-const REFRESH=async()=>{toast("刷新中…");await(curView==="msgs"?loadChats():curView==="set"?loadSettings():load());toast("已刷新")};
+const REFRESH=async()=>{toast("刷新中…");const ok=await(curView==="msgs"?loadChats():curView==="set"?loadSettings():load());toast(ok===false?"没刷新成功，页面上有重试":"已刷新")};
 const SMOOTH=()=>matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth";
 const KEYS={1:()=>go(TABS[0]),2:()=>go(TABS[1]),3:()=>go(TABS[2]),p:()=>tabStep(-1),n:()=>tabStep(1),t:()=>scrollTo({top:0,behavior:SMOOTH()}),b:()=>scrollTo({top:document.documentElement.scrollHeight,behavior:SMOOTH()}),j:SCR(.8),k:SCR(-.8),d:SCR(.4),u:SCR(-.4),"?":()=>toast(KEYHELP),F1:()=>toast(KEYHELP),r:REFRESH,".":REFRESH,g:()=>{go(TABS[0]);KEYS.t()},Backspace:()=>{if(NAV.length)history.back()},"/":()=>{go("msgs");const i=$("#sq");if(i)i.focus()},a:()=>{go(TABS[0]);const i=$("#q");if(i)i.focus()}};
 /* 别名表：同一动作的多个按键只在此登记，不再各写一个函数 */
@@ -1221,10 +1221,10 @@ function sortTodos(animate){
   items.forEach(e=>{const dy=f.get(e)-e.getBoundingClientRect().top;if(dy)e.animate([{transform:`translateY(${dy}px)`},{transform:"none"}],{duration:parseFloat(tok("--dur-slow"))*1000,easing:tok("--ease")})});
 }
 let loadRetryT=0,loadFails=0;
-async function load(){clearTimeout(loadRetryT);skeleton();try{render(await api("/api/state"+(viewId?`?id=${viewId}`:`?hours=${hours}`)));loadFails=0}
+async function load(){clearTimeout(loadRetryT);skeleton();try{render(await api("/api/state"+(viewId?`?id=${viewId}`:`?hours=${hours}`)));loadFails=0;return true}
   catch(e){loadFails++;const on=navigator.onLine;$("#main").removeAttribute("aria-busy");$("#main").innerHTML=`<div class="empty"><div class="big">${on?"连不上群报服务器":"没有网络"}</div>${on?`服务器可能正在重启，${Math.min(60,8*2**(loadFails-1))} 秒后会自动重试；一直不行再检查服务器是否在运行。<br><small>${esc(why(e))}</small>`:"连上网络后会自动刷新。"}<br><button class="btn line sm more-btn" id="retry">重试</button></div>`;
     $("#retry").onclick=()=>{tick();load()};
-    if(on){clearTimeout(loadRetryT);loadRetryT=setTimeout(()=>{if($("#retry")&&!document.hidden)load()},Math.min(60,8*2**(loadFails-1))*1000)}}}  // 页面承诺「自动重试」：8 秒后真的重试（失败页还在才重试）
+    if(on){clearTimeout(loadRetryT);loadRetryT=setTimeout(()=>{if($("#retry")&&!document.hidden)load()},Math.min(60,8*2**(loadFails-1))*1000)}return false}}  // 页面承诺「自动重试」：8 秒后真的重试（失败页还在才重试）
 async function regen(){
   const b=$("#regen");if(b.classList.contains("spin"))return;b.classList.add("spin");
   const p=ST&&ST.pending;$("#updated").textContent=p&&p.msgs?`正在整理 ${p.msgs} 条…`:"正在整理…";
@@ -1430,7 +1430,7 @@ function renderSrcs(){
 async function loadChats(){
   const q=$("#sq").value.trim();if(q)return search(q);
   if(!CHATS.length)$("#clist").innerHTML=skel("chat",5);
-  try{CHATS=await api("/api/chats");renderChats()}catch(e){failBox($("#clist"),"群列表加载失败",e,loadChats)}
+  try{CHATS=await api("/api/chats");renderChats();return true}catch(e){failBox($("#clist"),"群列表加载失败",e,loadChats);return false}
 }
 async function loadAct(){
   const el=$("#actbox");if(!el)return;
@@ -1786,8 +1786,8 @@ fill("#s-hour2",[[-1,"关闭"],...hs],s.digest_hour2??-1);fill("#s-qs",[[-1,"关
     $("#st-hour-d").textContent=lh.total?`整理群 ${lh.chat||0} · 头条 ${lh.head||0} · 问答/群简报 ${(lh.ask||0)+(lh.brief||0)}`:"每个有新消息的群整理一次；头条只在有新的要紧事时重写";
     const ds=st.digest&&st.digest.stats;$("#st-run").textContent=ds?`${ago(st.digest_ts)} · `+runInfo(ds,st.digest.mode):"还没有整理过";
     const l=$("#st-llm");l.className="stat-dot "+(S.llm?(S.llm_err?"bad":"ok"):"bad");l.querySelector("span").textContent=S.llm?(S.llm_err?"最近一次调用失败":"已配置"):"未配置";
-    setSummary();
-  }catch(e){failBox($("#set-fail"),"设置加载失败",e,loadSettings)}  // 以前只弹一下 toast，页面留一片空白且改了也存不上
+    setSummary();return true
+  }catch(e){failBox($("#set-fail"),"设置加载失败",e,loadSettings);return false}  // 以前只弹一下 toast，页面留一片空白且改了也存不上
 }
 $("#s-profile").oninput=e=>{SET.profile=e.target.value;saveSet()};
 $("#s-defmode").onchange=e=>{tick();SET.default_mode=e.target.value;saveSet()};
