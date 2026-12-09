@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.996"
+VERSION = "0.39.997"
 
 
 
@@ -2696,6 +2696,7 @@ _FLAG_WORDS = {
     "有快递": ("快递", "取件", "驿站", "外卖", "菜鸟", "丰巢", "顺丰"),
     "有作业": ("作业", "实验报告", "论文", "大作业", "课件", "打卡", "提交", "交一下"),
     "有招聘": ("实习", "兼职", "招聘", "内推", "校招", "宣讲", "简历", "面试", "offer"),
+    "有活动": ("讲座", "比赛", "社团", "志愿", "招新", "晚会", "团日", "竞赛", "活动"),
     "有成绩": ("成绩", "绩点", "挂科", "查分", "分数线", "排名", "奖学金", "保研"),
 }
 _FLAG_GLOB = {  # 数字/时间形态：GLOB 匹配
@@ -2717,7 +2718,7 @@ SEARCH_FLAGS = dict(_FLAG_SQL)  # 顺序 = 前端搜索快捷词（渲染首页�
 def parse_search(q: str, since: int = 0, until: int = 0):
     """搜索框语法 → (SQL 片段, 参数, since, until)；所有搜索词语法收敛在这一处。
     「"词组"」整串一个词；空格隔开 = 都要出现（最多 6 个）；每个词在正文或发言人里命中即可；「-词」不要出现；
-    「群:名」限定群；「发言人:名」只看某人说的；「@我」；「有链接」「有图」「有截止」「有文件」「有地点」「有金额」「有数字」「有时间」「有考试」「有调整」「有报名」「有快递」「有成绩」「有作业」（完整清单即 SEARCH_FLAGS）；时间范围词（今天/近7天/本月…）取最窄的一段。"""
+    「群:名」限定群；「发言人:名」只看某人说的；「@我」；「有链接」「有图」「有截止」「有文件」「有XX」类快捷词（完整清单即 SEARCH_FLAGS，含有活动：讲座/比赛/社团/志愿）；时间范围词（今天/近7天/本月…）取最窄的一段。"""
     sql, args = "", []
     for w in re.findall(r'-?"[^"]+"|\S+', q.replace("“", '"').replace("”", '"'))[:6]:
         gm = re.match(r'^群[:：]"?(.+?)"?$', w)
