@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.42.7"
+VERSION = "0.42.8"
 
 
 
@@ -2685,7 +2685,7 @@ def like_pat(t) -> str:
 # 「有xx」类搜索词 → SQL 条件；有数字 = 连续4位以上数字（取件码、验证码、门牌、群号）；有时间 = 含 14:30 / 3点 / 3月5日 / 周三 这类时刻（找通知里的开会、截止时间）
 # 「有XX」搜索词：关键词表，一行一个；新增只加一行（SQL 由 _flag_sql 统一生成）
 _FLAG_WORDS = {
-    "有链接": ("http",),
+    "有链接": ("http", "www.", "b23.tv", "t.cn/"),
     "有截止": ("截止", "ddl", "deadline", "最晚", "之前交", "前提交"),
     "有文件": (".pdf", ".doc", ".xls", ".ppt", ".zip", "[文件]", "群文件"),
     "有地点": ("教室", "教学楼", "校区", "会议室", "报告厅", "操场", "食堂", "楼%室"),
