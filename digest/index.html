@@ -1511,7 +1511,7 @@ async function openChat(chat,focus,src,msgId){
   if(top&&top.t==="chat")history.replaceState({qb:NAV.length},"",h0);  // 群里跳到另一个群：替换，不叠
   else{const pv=$("#msgs-chat").hidden?prev:"msgs",sy=window.scrollY;navPush({t:"chat",prev:pv,sy,close:()=>closeChatUI(pv,sy)},h0)}
   showChatView();
-  chatName=chat;oldest=0;SENDERF="";$("#cfq").value="";$("#cfn").hidden=true;$("#cfind").hidden=true;$("#msgs-list").hidden=true;$("#msgs-chat").hidden=false;
+  chatName=chat;oldest=0;SENDERF="";cfreset();$("#msgs-list").hidden=true;$("#msgs-chat").hidden=false;
   await ensureChats();
   const c=fillChatHead(chat,src);chatSrc=src||c?.source||"";
   if(!c&&!CHATS.length)setTimeout(async()=>{if(!await ensureChats())return;if(chatName===chat&&!$("#msgs-chat").hidden)fillChatHead(chat,src)},3000);  // 群列表没取到：几秒后补一次，标题和「模式」自己变对
@@ -1649,7 +1649,8 @@ $("#cfprev").onclick=()=>cfgo(CFI-1);$("#cfnext").onclick=()=>cfgo(CFI+1);
 $("#cfq").addEventListener("input",debounce(()=>{CFAUTO=0;cfind()},200));
 $("#cfq").addEventListener("keydown",e=>{if(e.isComposing)return;
   if(e.key==="Enter"){e.preventDefault();cfgo(CFI+(e.shiftKey?-1:1))}else if(e.key==="Escape"){e.preventDefault();cfopen(false)}});
-function cfopen(on){const f=$("#cfind");f.hidden=!on;if(on)$("#cfq").focus();else{$("#cfq").value="";cfind();$("#cfbtn").focus()}}
+function cfreset(){$("#cfind").hidden=true;$("#cfq").value="";$("#cfbar").hidden=true;$("#cfn").textContent="";CFI=-1;CFAUTO=0}  // 进入/关闭群聊搜索都回到干净状态
+function cfopen(on){if(on){$("#cfind").hidden=false;$("#cfq").focus()}else{cfreset();cfind();$("#cfbtn").focus()}}
 $("#cfbtn").onclick=()=>{tick();cfopen($("#cfind").hidden)};
 document.addEventListener("keydown",e=>{  // 群聊内 Ctrl/⌘+F：用页内查找代替浏览器的
   if(!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=="f"||$("#msgs-chat").hidden)return;
