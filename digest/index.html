@@ -1754,6 +1754,11 @@ function tagbox(el){
   el.onclick=e=>{if(e.target===el)inp.focus()};
   draw();
 }
+async function loadIngest(){  // 微信接收地址：读失败时点地址文字即可重试，不用刷新整页
+  const u=$("#wx-url"),c=$("#wx-copy");u.onclick=null;
+  try{const r=await api("/api/ingest");u.textContent=r.ready?`${location.origin}/ingest?token=${r.token}`:"服务器 .env 里还没设置 INGEST_TOKEN";c.disabled=!r.ready}
+  catch(e){u.textContent=`读取失败（${why(e)}），点这里重试`;c.disabled=true;u.onclick=loadIngest}
+}
 async function loadSettings(){
   try{
     const [s,st,chats]=await Promise.all([api("/api/settings"),api("/api/state"),api("/api/chats?hours=720")]);SET=s;SST=st;SCHATS=chats;$("#set-fail").innerHTML="";
@@ -1774,7 +1779,7 @@ fill("#s-hour2",[[-1,"关闭"],...hs],s.digest_hour2??-1);fill("#s-qs",[[-1,"关
     const S=st.status||{};
     const dot=(id,o)=>{const e=$(id);e.className="stat-dot "+(o?.online?"ok":o?.seen?"bad":"");e.querySelector("span").textContent=o?.online?"在线":o?.seen?`离线 · ${ago(o.seen)}`:"未连接"};
     dot("#st-qq",S.qq);dot("#st-wx",S.wx);$("#st-ver span").textContent=S.version?`v${S.version}`:"—";
-    api("/api/ingest").then(r=>{$("#wx-url").textContent=r.ready?`${location.origin}/ingest?token=${r.token}`:"服务器 .env 里还没设置 INGEST_TOKEN";$("#wx-copy").disabled=!r.ready}).catch(()=>{$("#wx-url").textContent="读取失败，刷新后重试";$("#wx-copy").disabled=true});
+    loadIngest();
     $("#st-last span").textContent=S.last_msg?ago(S.last_msg):"还没有";
     $("#st-calls span").textContent=callsText(st);
     const lh=st.llm_hour||{};$("#st-hour span").textContent=`${lh.total||0} 次`;
