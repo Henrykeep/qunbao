@@ -546,7 +546,7 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
   </div>
   <div id="msgs-chat" hidden>
     <div class="chat-head"><button class="back" id="cback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>返回</button>
-      <div class="ttl" id="ctitle"></div><button class="btn line sm" id="cfbtn" aria-label="在本群查找"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><button class="btn line sm cmode" id="cmode" aria-label="怎么盯这个群">正常</button></div>
+      <div class="ttl" id="ctitle"></div><button class="btn line sm" id="cfbtn" aria-label="在本群查找"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><button class="btn line sm cmode" id="cmode" aria-label="怎么盯这个群">模式</button></div>
     <div class="brief card" id="brief" hidden></div>
     <div class="sfchip" id="sfchip" hidden></div>
     <div class="cfind" id="cfind" hidden><input id="cfq" type="search" placeholder="在本群记录中查找" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false"><small id="cfn" hidden></small></div>
@@ -1437,7 +1437,7 @@ async function loadAct(){
   try{const a=await api("/api/activity");
   if(!a.total){el.innerHTML='<div class="row"><span class="rl">还没有足够的消息</span></div>';return}
   const mx=Math.max(...a.hours,1);
-  el.innerHTML=`<div class="act"><div class="bars">${a.hours.map((n,h)=>`<i title="${h}点 ${n}条" style="--h:${Math.round(n/mx*100)}%"></i>`).join("")}</div><div class="ax"><span>0时</span><span>12时</span><span>23时</span></div><div class="tp">最吵：${a.top.map(t=>`${esc(t.chat)} ${t.n}`).join(" · ")}</div></div>`}catch(e){}
+  el.innerHTML=`<div class="act"><div class="bars">${a.hours.map((n,h)=>`<i title="${h}点 ${n}条" style="--h:${Math.round(n/mx*100)}%"></i>`).join("")}</div><div class="ax"><span>0时</span><span>12时</span><span>23时</span></div><div class="tp">最吵：${a.top.map(t=>`${esc(t.chat)} ${t.n}`).join(" · ")}</div></div>`}catch(e){failBox(el,"活跃时段加载失败",e,loadAct)}
 }
 function renderChats(){
   renderSrcs();
