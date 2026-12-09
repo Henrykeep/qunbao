@@ -1501,7 +1501,7 @@ const search=debounce(async q=>{
       $$(".sres").forEach(r=>{r.onclick=e=>e.target.closest("a.ulk")||(rsSave(q),openChat(r.dataset.chat,r.dataset.q,r.dataset.src));});
       const mb=$("#smore");if(mb)mb.onclick=()=>busy(mb,"载入中…",async()=>{
         try{const old=Math.min(...rs.map(m=>m.id)),nx=await api(url(old));if(my!==searchSeq)return;
-          more=nx.length>=SPAGE;rs=rs.concat(nx.reverse());draw()}catch(e){toast("没取到："+why(e))}})};
+          more=nx.length>=SPAGE;rs=rs.concat(nx.reverse());draw();toast(nx.length?`又载入 ${nx.length} 条，已按群归类`:"没有更早的了")}catch(e){toast("没取到："+why(e))}})};
     rs=rs.reverse();draw();
     if(rs.length&&rsPend===q)rsSave(q);
   }catch(e){if(my!==searchSeq)return;
