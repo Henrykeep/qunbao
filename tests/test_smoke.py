@@ -4673,3 +4673,9 @@ def test_flag_amount_no_false_positive():
 def test_search_complete_negated():
     html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert "synFill" in html and "SYN_ALL" in html and html.count("...SYN_FLAGS") == 2
+
+
+def test_search_flag_zizhu():
+    import app as a
+    sql, _, _, _ = a.parse_search("有资助")
+    assert "助学金" in sql and "有资助" in a.SEARCH_FLAGS
