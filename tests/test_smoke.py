@@ -4668,3 +4668,8 @@ def test_flag_amount_no_false_positive():
     sql = a.SEARCH_FLAGS["有金额"]
     assert "GLOB '*[0-9]元*'" in sql and "LIKE '%元%'" not in sql
     assert "LIKE '%AA制%'" in sql and "LIKE '%AA%'" not in sql  # 裸 AA 会命中网址/英文
+
+
+def test_search_complete_negated():
+    html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert "synFill" in html and "SYN_ALL" in html and html.count("...SYN_FLAGS") == 2
