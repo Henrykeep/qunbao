@@ -1651,7 +1651,7 @@ function cfind(keep){const q=$("#cfq").value.trim(),n=$("#cfn"),cur=keep?$$("#cm
 $("#cfprev").onclick=()=>cfgo(CFI-1);$("#cfnext").onclick=()=>cfgo(CFI+1);
 $("#cfq").addEventListener("input",debounce(()=>{CFAUTO=0;cfind()},200));
 $("#cfq").addEventListener("keydown",e=>{if(e.isComposing)return;
-  if(e.key==="Enter"){e.preventDefault();cfgo(CFI+(e.shiftKey?-1:1))}else if(e.key==="Escape"){e.preventDefault();cfopen(false)}});
+  if(e.key==="Enter"){e.preventDefault();if(matchMedia("(pointer:coarse)").matches){if(CFI>=0)cfgo(CFI);e.target.blur()}else cfgo(CFI+(e.shiftKey?-1:1))}else if(e.key==="Escape"){e.preventDefault();cfopen(false)}});
 function cfreset(){$("#cfind").hidden=true;$("#cfq").value="";$("#cfbar").hidden=true;$("#cfn").textContent="";CFI=-1;CFAUTO=0}  // 进入/关闭群聊搜索都回到干净状态
 function cfseed(q,target){if(!q)return;$("#cfind").hidden=false;$("#cfq").value=q;cfind();const i=$$("#cmsgs .bub mark").findIndex(m=>target.contains(m));if(i>=0)cfgo(i);else cfreset()}  // 目标消息里没有高亮就当没搜过
 function cfopen(on){if(on){$("#cfind").hidden=false;$("#cfq").focus()}else{cfreset();cfind();$("#cfbtn").focus()}}
