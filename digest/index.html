@@ -1504,7 +1504,7 @@ function renderRecent(){const el=$("#srecent"),l=$("#sq").value.trim()?[]:rsList
   el.querySelectorAll("button").forEach(b=>b.onclick=()=>{if(b.dataset.clr){lsSet(RS_KEY,"[]");renderRecent();return}const i=$("#sq");i.value=b.dataset.q;$("#sbox").classList.add("has");renderRecent();search(b.dataset.q)})}
 $("#sq").addEventListener("input",e=>{$("#sbox").classList.toggle("has",!!e.target.value);renderRecent();search(e.target.value.trim())});
 $("#sq").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing&&$("#clist .sres"))rsSave(e.target.value.trim())});
-$("#sclr").onclick=()=>{$("#sq").value="";$("#sbox").classList.remove("has");renderRecent();search("")};
+$("#sclr").onclick=()=>{$("#sq").value="";$("#sbox").classList.remove("has");renderRecent();search("");$("#sq").focus()};
 renderRecent();
 
 let chatName=null,chatSrc="",oldest=0,chatSeq=0,READ0=0;
