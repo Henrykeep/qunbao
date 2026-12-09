@@ -1643,7 +1643,7 @@ function cfind(){const q=$("#cfq").value.trim(),n=$("#cfn");CFI=-1;$("#cfbar").h
   $$("#cmsgs .bub").forEach(b=>{const t=b.closest(".m").dataset.t;
     b.innerHTML=(q?hlQ(t,q):hlAt(t))+(b.querySelector(".thumbs")?b.querySelector(".thumbs").outerHTML:"")});
   const k=$$("#cmsgs .bub mark").length,o=$("#older"),more=!!o&&!o.dataset.end;$("#cfprev").hidden=$("#cfnext").hidden=!k;
-  if(k)cfgo(0);
+  if(k)cfgo(k-1);  // 先停在最新的一处：翻聊天记录找的多半是最近说的
   else if(q&&more&&CFAUTO<5){CFAUTO++;n.textContent="正在往前找…";o.click()}  // 没搜到就自动往前翻几页，不用手点
   else n.textContent=!q?"":more?"已加载的消息里没有，点上方「更早」继续翻":"没有匹配"}
 $("#cfprev").onclick=()=>cfgo(CFI-1);$("#cfnext").onclick=()=>cfgo(CFI+1);
@@ -1651,7 +1651,7 @@ $("#cfq").addEventListener("input",debounce(()=>{CFAUTO=0;cfind()},200));
 $("#cfq").addEventListener("keydown",e=>{if(e.isComposing)return;
   if(e.key==="Enter"){e.preventDefault();cfgo(CFI+(e.shiftKey?-1:1))}else if(e.key==="Escape"){e.preventDefault();cfopen(false)}});
 function cfreset(){$("#cfind").hidden=true;$("#cfq").value="";$("#cfbar").hidden=true;$("#cfn").textContent="";CFI=-1;CFAUTO=0}  // 进入/关闭群聊搜索都回到干净状态
-function cfseed(q,target){if(!q)return;$("#cfind").hidden=false;$("#cfq").value=q;cfind();const i=$$("#cmsgs .bub mark").findIndex(m=>target.contains(m));if(i>0)cfgo(i);else if(i<0)cfreset()}  // 目标消息里没有高亮就当没搜过
+function cfseed(q,target){if(!q)return;$("#cfind").hidden=false;$("#cfq").value=q;cfind();const i=$$("#cmsgs .bub mark").findIndex(m=>target.contains(m));if(i>=0)cfgo(i);else cfreset()}  // 目标消息里没有高亮就当没搜过
 function cfopen(on){if(on){$("#cfind").hidden=false;$("#cfq").focus()}else{cfreset();cfind();$("#cfbtn").focus()}}
 $("#cfbtn").onclick=()=>{tick();cfopen($("#cfind").hidden)};
 document.addEventListener("keydown",e=>{  // 群聊内 Ctrl/⌘+F：用页内查找代替浏览器的
