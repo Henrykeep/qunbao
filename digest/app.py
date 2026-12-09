@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.990"
+VERSION = "0.39.991"
 
 
 
@@ -2692,6 +2692,7 @@ SEARCH_FLAGS = {"有链接": " AND text LIKE '%http%'", "有图": " AND img<>''"
                 "有考试": " AND (text LIKE '%考试%' OR text LIKE '%期末%' OR text LIKE '%期中%' OR text LIKE '%考场%' OR text LIKE '%补考%' OR text LIKE '%测验%' OR text LIKE '%答辩%' OR text LIKE '%准考证%')",
                 "有调整": " AND (text LIKE '%调课%' OR text LIKE '%停课%' OR text LIKE '%改期%' OR text LIKE '%延期%' OR text LIKE '%推迟%' OR text LIKE '%取消%' OR text LIKE '%改到%' OR text LIKE '%换到%' OR text LIKE '%补课%')",
                 "有报名": " AND (text LIKE '%报名%' OR text LIKE '%接龙%' OR text LIKE '%问卷%' OR text LIKE '%填表%' OR text LIKE '%签到%' OR text LIKE '%腾讯文档%' OR text LIKE '%金山文档%' OR text LIKE '%表单%')",
+                "有快递": " AND (text LIKE '%快递%' OR text LIKE '%取件%' OR text LIKE '%驿站%' OR text LIKE '%外卖%' OR text LIKE '%菜鸟%' OR text LIKE '%丰巢%' OR text LIKE '%顺丰%')",
                 "有时间": " AND (text GLOB '*[0-9]:[0-9][0-9]*' OR text GLOB '*[0-9]：[0-9][0-9]*' OR text GLOB '*[0-9]点*' OR text GLOB '*[0-9]月[0-9]*日*' OR text GLOB '*[0-9]号*' OR text GLOB '*周[一二三四五六日]*')"}
 
 
