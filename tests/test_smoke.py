@@ -4543,3 +4543,11 @@ def test_search_group_filter():
             cx.execute("INSERT INTO msgs(ts,source,chat,sender,text,at_me) VALUES(?,?,?,?,?,?)", (1, "QQ", ch, "甲", "gf作业", 0))
     n = lambda q: len(c.get("/api/messages", params={"q": q}, headers=AUTH).json())
     assert n("群:gf高数 gf作业") == 1 and n("群：gf篮球 gf作业") == 1 and n("群:gf gf作业") == 2 and n("群:不存在 gf作业") == 0
+
+
+def test_search_at_me_filter():
+    with app_mod.db() as cx:
+        for t, a in (("am作业", 1), ("am作业2", 0)):
+            cx.execute("INSERT INTO msgs(ts,source,chat,sender,text,at_me) VALUES(?,?,?,?,?,?)", (1, "QQ", "am群", "甲", t, a))
+    n = lambda q: len(c.get("/api/messages", params={"q": q}, headers=AUTH).json())
+    assert n("am作业") == 2 and n("@我 am作业") == 1
