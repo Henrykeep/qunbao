@@ -4622,3 +4622,9 @@ def test_search_flag_place():
     from digest.app import parse_search
     sql, _, _, _ = parse_search("有地点")
     assert "教室" in sql and "食堂" in sql
+
+
+def test_search_flag_money():
+    from digest.app import parse_search
+    sql, _, _, _ = parse_search("有金额")
+    assert "班费" in sql and "转账" in sql
