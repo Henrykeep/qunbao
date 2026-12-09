@@ -4696,3 +4696,9 @@ def test_search_flag_zufang():
 def test_search_flags_sorted_by_usage():
     html = open("digest/index.html", encoding="utf-8").read()
     assert "synUse" in html and "synHot()" in html and "SYN_HOT" not in html and "SYN_ALL" not in html
+
+
+def test_search_flag_shetuan():
+    import app as a
+    sql, _, _, _ = a.parse_search("有社团")
+    assert "招新" in sql and "有社团" in a.SEARCH_FLAGS
