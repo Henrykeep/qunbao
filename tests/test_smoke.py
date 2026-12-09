@@ -4679,3 +4679,9 @@ def test_search_flag_zizhu():
     import app as a
     sql, _, _, _ = a.parse_search("有资助")
     assert "助学金" in sql and "有资助" in a.SEARCH_FLAGS
+
+
+def test_search_flag_jingsai():
+    import app as a
+    sql, _, _, _ = a.parse_search("有竞赛")
+    assert "挑战杯" in sql and "有竞赛" in a.SEARCH_FLAGS
