@@ -4569,3 +4569,4 @@ def test_search_day_words():
             cx.execute("INSERT INTO msgs(ts,source,chat,sender,text,at_me) VALUES(?,?,?,?,?,?)", (ts, "QQ", "dw群", "甲", t, 0))
     n = lambda q: len(c.get("/api/messages", params={"q": q}, headers=AUTH).json())
     assert n("dw") == 2 and n("今天 dw") == 1 and n("昨天 dw") == 0 and n("本周 dw") == 1
+    assert n("近7天 dw") == 1 and n("近30天 dw") == 2 and n("近1天 dw") == 1 and app_mod.search_days("近x天") is None
