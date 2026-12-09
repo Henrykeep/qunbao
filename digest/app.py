@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.991"
+VERSION = "0.39.992"
 
 
 
@@ -2683,17 +2683,32 @@ def like_pat(t) -> str:
 
 
 # 「有xx」类搜索词 → SQL 条件；有数字 = 连续4位以上数字（取件码、验证码、门牌、群号）；有时间 = 含 14:30 / 3点 / 3月5日 / 周三 这类时刻（找通知里的开会、截止时间）
-SEARCH_FLAGS = {"有链接": " AND text LIKE '%http%'", "有图": " AND img<>''",
-                "有截止": " AND (text LIKE '%截止%' OR text LIKE '%ddl%' OR text LIKE '%deadline%' OR text LIKE '%最晚%' OR text LIKE '%之前交%' OR text LIKE '%前提交%')",
-                "有文件": " AND (text LIKE '%.pdf%' OR text LIKE '%.doc%' OR text LIKE '%.xls%' OR text LIKE '%.ppt%' OR text LIKE '%.zip%' OR text LIKE '%[文件]%' OR text LIKE '%群文件%')",
-                "有地点": " AND (text LIKE '%教室%' OR text LIKE '%教学楼%' OR text LIKE '%校区%' OR text LIKE '%会议室%' OR text LIKE '%报告厅%' OR text LIKE '%操场%' OR text LIKE '%食堂%' OR text LIKE '%楼%室%')",
-                "有金额": " AND (text LIKE '%元%' OR text LIKE '%￥%' OR text LIKE '%¥%' OR text LIKE '%费用%' OR text LIKE '%收费%' OR text LIKE '%缴费%' OR text LIKE '%班费%' OR text LIKE '%转账%' OR text LIKE '%AA%')",
-                "有数字": " AND text GLOB '*[0-9][0-9][0-9][0-9]*'",
-                "有考试": " AND (text LIKE '%考试%' OR text LIKE '%期末%' OR text LIKE '%期中%' OR text LIKE '%考场%' OR text LIKE '%补考%' OR text LIKE '%测验%' OR text LIKE '%答辩%' OR text LIKE '%准考证%')",
-                "有调整": " AND (text LIKE '%调课%' OR text LIKE '%停课%' OR text LIKE '%改期%' OR text LIKE '%延期%' OR text LIKE '%推迟%' OR text LIKE '%取消%' OR text LIKE '%改到%' OR text LIKE '%换到%' OR text LIKE '%补课%')",
-                "有报名": " AND (text LIKE '%报名%' OR text LIKE '%接龙%' OR text LIKE '%问卷%' OR text LIKE '%填表%' OR text LIKE '%签到%' OR text LIKE '%腾讯文档%' OR text LIKE '%金山文档%' OR text LIKE '%表单%')",
-                "有快递": " AND (text LIKE '%快递%' OR text LIKE '%取件%' OR text LIKE '%驿站%' OR text LIKE '%外卖%' OR text LIKE '%菜鸟%' OR text LIKE '%丰巢%' OR text LIKE '%顺丰%')",
-                "有时间": " AND (text GLOB '*[0-9]:[0-9][0-9]*' OR text GLOB '*[0-9]：[0-9][0-9]*' OR text GLOB '*[0-9]点*' OR text GLOB '*[0-9]月[0-9]*日*' OR text GLOB '*[0-9]号*' OR text GLOB '*周[一二三四五六日]*')"}
+# 「有XX」搜索词：关键词表，一行一个；新增只加一行（SQL 由 _flag_sql 统一生成）
+_FLAG_WORDS = {
+    "有链接": ("http",),
+    "有截止": ("截止", "ddl", "deadline", "最晚", "之前交", "前提交"),
+    "有文件": (".pdf", ".doc", ".xls", ".ppt", ".zip", "[文件]", "群文件"),
+    "有地点": ("教室", "教学楼", "校区", "会议室", "报告厅", "操场", "食堂", "楼%室"),
+    "有金额": ("元", "￥", "¥", "费用", "收费", "缴费", "班费", "转账", "AA"),
+    "有考试": ("考试", "期末", "期中", "考场", "补考", "测验", "答辩", "准考证"),
+    "有调整": ("调课", "停课", "改期", "延期", "推迟", "取消", "改到", "换到", "补课"),
+    "有报名": ("报名", "接龙", "问卷", "填表", "签到", "腾讯文档", "金山文档", "表单"),
+    "有快递": ("快递", "取件", "驿站", "外卖", "菜鸟", "丰巢", "顺丰"),
+}
+_FLAG_GLOB = {  # 数字/时间形态：GLOB 匹配
+    "有数字": ("*[0-9][0-9][0-9][0-9]*",),
+    "有时间": ("*[0-9]:[0-9][0-9]*", "*[0-9]：[0-9][0-9]*", "*[0-9]点*", "*[0-9]月[0-9]*日*", "*[0-9]号*", "*周[一二三四五六日]*"),
+}
+
+
+def _flag_sql(col, op, pats):
+    return " AND (" + " OR ".join(f"{col} {op} '{p}'" for p in pats) + ")"
+
+
+_FLAG_SQL = {"有图": " AND img<>''",
+             **{k: _flag_sql("text", "LIKE", [f"%{w}%" for w in v]) for k, v in _FLAG_WORDS.items()},
+             **{k: _flag_sql("text", "GLOB", v) for k, v in _FLAG_GLOB.items()}}
+SEARCH_FLAGS = {k: _FLAG_SQL[k] for k in ("有链接", "有图", "有截止", "有文件", "有地点", "有金额", "有数字", "有考试", "有调整", "有报名", "有快递", "有时间")}  # 顺序 = 前端 SYN_FLAGS
 
 
 def parse_search(q: str, since: int = 0, until: int = 0):
