@@ -1394,7 +1394,7 @@ if(window.visualViewport){const vv=visualViewport,fix=()=>{const a=document.acti
 /* ---------- 群档位菜单（今日「各群在聊」⋯/长按、群聊标题栏、原文列表左滑/长按） ---------- */
 function modeSheet(src,chat){
   src=src||(CHATS.find(c=>c.chat===chat)||{}).source||"QQ";
-  const cur=(CHATS.find(c=>c.chat===chat&&c.source===src)||{}).mode||($("#cmode").dataset.m&&chat===chatName?$("#cmode").dataset.m:"normal");
+  const cur=(CHATS.find(c=>c.chat===chat&&c.source===src)||{}).mode||($("#cmode").dataset.m&&chat===chatName?$("#cmode").dataset.m:(CHATS.length?"normal":""));  // 群列表没取到时不知道真实档位：菜单里不高亮任何一项，别假装是「正常」
   $("#modettl").textContent=`怎么盯「${chat.length>12?chat.slice(0,12)+"…":chat}」`;
   $("#modeopts").innerHTML=Object.entries(MODE).map(([k,[n,d]])=>`<button class="modeopt ${k===cur?"on":""}" data-m="${k}"><i></i><div><b>${n}</b><span>${d}</span></div></button>`).join("");
   const pinned=!!(CHATS.find(c=>c.chat===chat&&c.source===src)||{}).pin||(ST&&pinOf(src,chat,ST.chat_pins)>0);
