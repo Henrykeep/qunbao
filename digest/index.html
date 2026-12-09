@@ -1674,7 +1674,7 @@ async function loadGroups(){
     $("#g-sskip")?.addEventListener("click",()=>{lsSet(sk,JSON.stringify([...skipped,...sugg.map(sid)]));sb.innerHTML=""});
     $("#g-sapply")?.addEventListener("click",e=>busy(e.currentTarget,"设置中…",async()=>{tick();await api("/api/chat_mode",{chats:sugg.map(x=>({source:x.source,chat:x.chat})),mode:"atonly"});toast(`${sugg.length} 个群改为只看@我`);loadGroups()}));
     drawGroups();
-  }catch(e){toast(why(e))}
+  }catch(e){failBox($("#g-list"),"群列表加载失败",e,loadGroups)}  // 以前只弹一下 toast，设置里的群列表留空白
 }
 function drawGroups(){
   const q=($("#g-q").value||"").trim().toLowerCase();
