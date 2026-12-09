@@ -1483,7 +1483,7 @@ let SDAYS=0;
 const sFilter=n=>`<div class="sfilter"><span>找到 ${n} 条${n>=80?"（最近 80 条）":""}</span>${[[0,"全部"],[1,"今天"],[7,"7天"],[30,"30天"]].map(([d,t])=>`<button class="btn line sm sdf ${SDAYS==d?"on":""}" data-d="${d}">${t}</button>`).join("")}</div>`;
 const sHit=(m,q)=>`<div class="sres lrow" role="button" tabindex="0" data-chat="${esc(m.chat)}" data-src="${esc(m.source)}" data-q="${esc(q)}"><div class="lh"><span><b>${esc(m.sender)}</b>${srcTag(m.source)}</span><span>${ago(m.ts)}</span></div><div class="st">${hlQ(m.text,q)}</div></div>`;
 const sGroups=(rs,q)=>Object.entries(rs.reduce((g,m)=>((g[m.chat]=g[m.chat]||[]).push(m),g),{})).map(([chat,ms])=>`<div class="sgh">${esc(chat)} · ${ms.length}</div>${ms.map(m=>sHit(m,q)).join("")}`).join("");
-let searchSeq=0;
+let searchSeq=0,rsPend="";
 const search=debounce(async q=>{
   const my=++searchSeq;
   if(!q){renderChats();return}
@@ -1491,6 +1491,7 @@ const search=debounce(async q=>{
     if(my!==searchSeq)return;
     $("#clist").innerHTML=rs.length?sFilter(rs.length)+sGroups(rs.reverse(),q)
       :emptyBox(`没搜到「${esc(q)}」`,"换个关键词试试",SDAYS?`<button class="btn line sm sdf" data-d="0">取消时间限制</button>`:"");
+    if(rs.length&&rsPend===q)rsSave(q);
     $$(".sdf").forEach(b=>b.onclick=()=>{SDAYS=+b.dataset.d;search(q)});
     $$(".sres").forEach(r=>{r.onclick=e=>e.target.closest("a.ulk")||(rsSave(q),openChat(r.dataset.chat,r.dataset.q,r.dataset.src));});
   }catch(e){if(my!==searchSeq)return;
@@ -1503,7 +1504,7 @@ function renderRecent(){const el=$("#srecent"),l=$("#sq").value.trim()?[]:rsList
   el.innerHTML=l.map(q=>`<button class="btn line sm" data-q="${esc(q)}">${esc(q)}</button>`).join("")+(l.length?`<button class="btn line sm" data-clr="1" aria-label="清除搜索记录">清除</button>`:"");
   el.querySelectorAll("button").forEach(b=>b.onclick=()=>{if(b.dataset.clr){lsSet(RS_KEY,"[]");renderRecent();return}const i=$("#sq");i.value=b.dataset.q;$("#sbox").classList.add("has");renderRecent();search(b.dataset.q)})}
 $("#sq").addEventListener("input",e=>{$("#sbox").classList.toggle("has",!!e.target.value);renderRecent();search(e.target.value.trim())});
-$("#sq").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing&&$("#clist .sres"))rsSave(e.target.value.trim())});
+$("#sq").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){const q=e.target.value.trim();rsPend=q;if($("#clist .sres"))rsSave(q)}});
 $("#sclr").onclick=()=>{$("#sq").value="";$("#sbox").classList.remove("has");renderRecent();search("");$("#sq").focus()};
 renderRecent();
 
