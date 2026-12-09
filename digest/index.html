@@ -1656,6 +1656,8 @@ function cfreset(){$("#cfind").hidden=true;$("#cfq").value="";$("#cfbar").hidden
 function cfseed(q,target){if(!q)return;$("#cfind").hidden=false;$("#cfq").value=q;cfind();const i=$$("#cmsgs .bub mark").findIndex(m=>target.contains(m));if(i>=0)cfgo(i);else cfreset()}  // 目标消息里没有高亮就当没搜过
 function cfopen(on){if(on){$("#cfind").hidden=false;$("#cfq").focus()}else{cfreset();cfind();$("#cfbtn").focus()}}
 $("#cfbtn").onclick=()=>{tick();cfopen($("#cfind").hidden)};
+document.addEventListener("keydown",e=>{  // 触屏上搜索框按「搜索」键＝收起键盘，露出结果（群内查找自己处理）
+  if(e.key==="Enter"&&!e.isComposing&&e.target.type==="search"&&e.target.id!=="cfq"&&matchMedia("(pointer:coarse)").matches)e.target.blur()});
 document.addEventListener("keydown",e=>{  // 群聊内 Ctrl/⌘+F：用页内查找代替浏览器的
   if(!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=="f"||$("#msgs-chat").hidden)return;
   e.preventDefault();cfopen(true);$("#cfq").select()});
