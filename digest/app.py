@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.42.0"
+VERSION = "0.42.1"
 
 
 
@@ -2704,6 +2704,7 @@ _FLAG_WORDS = {
     "有放假": ("放假", "假期", "调休", "寒假", "暑假", "开学", "返校", "离校", "校历"),
     "有请假": ("请假", "销假", "假条", "病假", "事假", "辅导员", "审批", "离校申请"),
     "有失物": ("失物", "招领", "捡到", "丢失", "遗失", "校园卡", "找到了", "认领"),
+    "有投票": ("投票", "评选", "评优", "表决", "推选", "选举", "票选", "民主评议"),
     "有出行": ("校车", "班车", "高铁", "火车票", "车票", "购票", "机票", "拼车", "大巴", "接送"),
 }
 _FLAG_GLOB = {  # 数字/时间形态：GLOB 匹配
