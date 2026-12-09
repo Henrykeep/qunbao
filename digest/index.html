@@ -1785,7 +1785,7 @@ function setSummary(){
   put("groups",`${SCHATS.length} 个群`+[["focus","重点"],["atonly","只看@我"],["off","不看"]].map(([k,n])=>cnt[k]?` · ${n} ${cnt[k]}`:"").join(""));
   put("kw",(s.keywords||[]).length?`${s.keywords.length} 个`:"未设置");
   const h2=+(s.digest_hour2??-1),qs=+(s.quiet_start??-1);
-  put("remind",`${pad(s.digest_hour)}:00${h2>=0?" · "+pad(h2)+":00":""} · ${qs<0?"免打扰关":`免打扰 ${pad(qs)}–${pad(s.quiet_end)}`}`);
+  put("remind",`${pad(s.digest_hour)}:00${h2>=0?" · "+pad(h2)+":00":""} · ${qs<0||qs===+s.quiet_end?"免打扰关":`免打扰 ${pad(qs)}–${pad(s.quiet_end)}`}`);
   const S=(SST&&SST.status)||{},on=o=>o?.online?"在线":o?.seen?"离线":"未接";
   put("conn",`QQ ${on(S.qq)} · 微信 ${on(S.wx)}`);
   put("data",dataLine(s,S));put("acct",S.sessions>1?`${S.sessions} 台设备登录`:"");const sd=$("#s-days");if(sd&&S.session_days)sd.textContent=`本机保持 ${S.session_days} 天，常用会自动续期`;put("about",aboutLine(S));
