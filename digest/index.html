@@ -1636,12 +1636,12 @@ function renderMsgs(ms,prepend){
 let CFI=-1;  // 当前匹配序号；回车跳下一处，Shift+回车上一处
 function cfgo(i){const ms=$$("#cmsgs .bub mark");if(!ms.length)return;
   ms[CFI]?.classList.remove("cur");CFI=(i+ms.length)%ms.length;ms[CFI].classList.add("cur");
-  ms[CFI].scrollIntoView({block:"center"});$("#cfn").textContent=`第 ${CFI+1}/${ms.length} 处`}
+  ms[CFI].scrollIntoView({block:"center"});const o=$("#older");$("#cfn").textContent=`第 ${CFI+1}/${ms.length} 处`+(o&&!o.dataset.end?"（已加载部分）":"")}
 function cfind(){const q=$("#cfq").value.trim(),n=$("#cfn");CFI=-1;
   $$("#cmsgs .bub").forEach(b=>{const t=b.closest(".m").dataset.t;
     b.innerHTML=(q?hlQ(t,q):hlAt(t))+(b.querySelector(".thumbs")?b.querySelector(".thumbs").outerHTML:"")});
   const k=$$("#cmsgs .bub mark").length,o=$("#older"),more=!!o&&!o.dataset.end;n.hidden=!q;
-  if(k){cfgo(0);if(more)n.textContent+="（已加载部分）"}
+  if(k)cfgo(0);
   else n.textContent=!q?"":more?"已加载的消息里没有，点上方「更早」继续翻":"没有匹配"}
 $("#cfq").addEventListener("input",debounce(cfind,200));
 $("#cfq").addEventListener("keydown",e=>{if(e.isComposing)return;
