@@ -4584,3 +4584,16 @@ def test_search_has_digits():
     from digest import app as A
     sql, args, _, _ = A.parse_search("有数字")
     assert "GLOB" in sql and not args
+
+
+def test_search_has_time():
+    import sqlite3
+    from digest import app as A
+    sql, args, _, _ = A.parse_search("有时间")
+    assert "周[一二三四五六日]" in sql and not args
+    c = sqlite3.connect(":memory:")
+    c.execute("CREATE TABLE msgs(text)")
+    for t in ("明晚 19:30 开会", "3月5日交作业", "周三交表", "验证码 123456", "哈哈"):
+        c.execute("INSERT INTO msgs VALUES(?)", (t,))
+    got = [r[0] for r in c.execute("SELECT text FROM msgs WHERE 1=1" + sql)]
+    assert got == ["明晚 19:30 开会", "3月5日交作业", "周三交表"]
