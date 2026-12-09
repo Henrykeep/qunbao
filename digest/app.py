@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.985"
+VERSION = "0.39.986"
 
 
 
@@ -2687,6 +2687,7 @@ SEARCH_FLAGS = {"有链接": " AND text LIKE '%http%'", "有图": " AND img<>''"
                 "有截止": " AND (text LIKE '%截止%' OR text LIKE '%ddl%' OR text LIKE '%deadline%' OR text LIKE '%最晚%' OR text LIKE '%之前交%' OR text LIKE '%前提交%')",
                 "有文件": " AND (text LIKE '%.pdf%' OR text LIKE '%.doc%' OR text LIKE '%.xls%' OR text LIKE '%.ppt%' OR text LIKE '%.zip%' OR text LIKE '%[文件]%' OR text LIKE '%群文件%')",
                 "有地点": " AND (text LIKE '%教室%' OR text LIKE '%教学楼%' OR text LIKE '%校区%' OR text LIKE '%会议室%' OR text LIKE '%报告厅%' OR text LIKE '%操场%' OR text LIKE '%食堂%' OR text LIKE '%楼%室%')",
+                "有金额": " AND (text LIKE '%元%' OR text LIKE '%￥%' OR text LIKE '%¥%' OR text LIKE '%费用%' OR text LIKE '%收费%' OR text LIKE '%缴费%' OR text LIKE '%班费%' OR text LIKE '%转账%' OR text LIKE '%AA%')",
                 "有数字": " AND text GLOB '*[0-9][0-9][0-9][0-9]*'",
                 "有时间": " AND (text GLOB '*[0-9]:[0-9][0-9]*' OR text GLOB '*[0-9]：[0-9][0-9]*' OR text GLOB '*[0-9]点*' OR text GLOB '*[0-9]月[0-9]*日*' OR text GLOB '*[0-9]号*' OR text GLOB '*周[一二三四五六日]*')"}
 
@@ -2694,7 +2695,7 @@ SEARCH_FLAGS = {"有链接": " AND text LIKE '%http%'", "有图": " AND img<>''"
 def parse_search(q: str, since: int = 0, until: int = 0):
     """搜索框语法 → (SQL 片段, 参数, since, until)；所有搜索词语法收敛在这一处。
     「"词组"」整串一个词；空格隔开 = 都要出现（最多 6 个）；每个词在正文或发言人里命中即可；「-词」不要出现；
-    「群:名」限定群；「发言人:名」只看某人说的；「@我」；「有链接」「有图」「有截止」「有文件」「有地点」「有数字」「有时间」；时间范围词（今天/近7天/本月…）取最窄的一段。"""
+    「群:名」限定群；「发言人:名」只看某人说的；「@我」；「有链接」「有图」「有截止」「有文件」「有地点」「有金额」「有数字」「有时间」；时间范围词（今天/近7天/本月…）取最窄的一段。"""
     sql, args = "", []
     for w in re.findall(r'-?"[^"]+"|\S+', q.replace("“", '"').replace("”", '"'))[:6]:
         gm = re.match(r'^群[:：]"?(.+?)"?$', w)
