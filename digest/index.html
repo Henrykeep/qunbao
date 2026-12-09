@@ -543,11 +543,11 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
     <div class="rule"></div>
     <div class="search" id="sbox">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input id="sq" type="search" placeholder="搜索消息、发送人，-词 排除，群:群名 限定群，发言人:名 只看某人，@我 只看点名我的，有链接/有图，今天/上周/本月/近2周" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <input id="sq" type="search" placeholder="搜索消息、发送人" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false">
       <button class="clr" id="sclr" aria-label="清除"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></i></button>
     </div>
     <div class="srcs" id="srcs"></div>
-    <div class="srecent" id="srecent" hidden></div>
+    <div class="srecent" id="srecent"></div>
     <div class="clist" id="clist"></div>
   </div>
   <div id="msgs-chat" hidden>
@@ -1510,9 +1510,12 @@ const search=debounce(async q=>{
 // 最近搜索：点开某条结果才算一次有效搜索；搜索框为空时在来源筛选下给快捷药丸，点一下重搜
 const RS_KEY="qb_recent_q", rsList=()=>lsJson(RS_KEY,[]).filter(x=>typeof x==="string").slice(0,6);
 const rsSave=q=>{q=(q||"").trim();if(q)lsSet(RS_KEY,JSON.stringify([q,...rsList().filter(x=>x.toLowerCase()!==q.toLowerCase())].slice(0,6)))};
-function renderRecent(){const el=$("#srecent"),l=$("#sq").value.trim()?[]:rsList();el.hidden=!l.length;
-  el.innerHTML=l.map(q=>`<button class="btn line sm" data-q="${esc(q)}">${esc(q)}</button>`).join("")+(l.length?`<button class="btn line sm" data-clr="1" aria-label="清除搜索记录">清除</button>`:"");
-  el.querySelectorAll("button").forEach(b=>b.onclick=()=>{if(b.dataset.clr){lsSet(RS_KEY,"[]");renderRecent();return}const i=$("#sq");i.value=b.dataset.q;$("#sbox").classList.add("has");renderRecent();search(b.dataset.q)})}
+// 搜索语法快捷词：搜索框为空时常驻在最近搜索下面，点一下把词填进搜索框（带冒号的留着光标等你接着输入）
+const SYN=["@我","有链接","有图","今天","本周","近7天","群:","发言人:"];
+function renderRecent(){const el=$("#srecent"),on=!$("#sq").value.trim(),l=on?rsList():[];el.hidden=!on;
+  el.innerHTML=l.map(q=>`<button class="btn line sm" data-q="${esc(q)}">${esc(q)}</button>`).join("")+(l.length?`<button class="btn line sm" data-clr="1" aria-label="清除搜索记录">清除</button>`:"")+(on?SYN.map(w=>`<button class="btn ghost sm" data-s="${w}">${w}</button>`).join(""):"");
+  el.querySelectorAll("button").forEach(b=>b.onclick=()=>{if(b.dataset.clr){lsSet(RS_KEY,"[]");renderRecent();return}
+    const i=$("#sq"),w=b.dataset.s;i.value=w||b.dataset.q;$("#sbox").classList.add("has");renderRecent();if(w&&/[:：]$/.test(w)){i.focus();return}search(i.value)})}
 $("#sq").addEventListener("input",e=>{$("#sbox").classList.toggle("has",!!e.target.value);renderRecent();search(e.target.value.trim())});
 $("#sq").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){const q=e.target.value.trim();rsPend=q;if($("#clist .sres"))rsSave(q)}});
 $("#sclr").onclick=()=>{$("#sq").value="";$("#sbox").classList.remove("has");renderRecent();search("");$("#sq").focus()};
