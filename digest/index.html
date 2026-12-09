@@ -274,6 +274,8 @@ footer{margin-top:var(--s7);text-align:center;font-size:var(--t-2xs);color:var(-
 .search .clr i{width:var(--ico-xl);height:var(--ico-xl);border-radius:var(--r-round);background:var(--chip);display:grid;place-items:center;color:var(--sub)}
 .search .clr svg{width:var(--ico-xs);height:var(--ico-xs)}
 .search.has .clr{display:grid}
+.srecent{display:flex;flex-wrap:wrap;gap:var(--s1h);margin-top:var(--s3)}
+.srecent[hidden]{display:none}
 .srcs{display:flex;gap:var(--s1h);margin-top:var(--s3);overflow-x:auto;scrollbar-width:none}
 .srcs .btn i{width:var(--dot-sm);height:var(--dot-sm);border-radius:var(--r-round);background:var(--faint)}
 .srcs .btn i.s-qq{background:var(--qq)} .srcs .btn i.s-wx{background:var(--wx)}
@@ -544,6 +546,7 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
       <button class="clr" id="sclr" aria-label="清除"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></i></button>
     </div>
     <div class="srcs" id="srcs"></div>
+    <div class="srecent" id="srecent" hidden></div>
     <div class="clist" id="clist"></div>
   </div>
   <div id="msgs-chat" hidden>
@@ -1489,12 +1492,19 @@ const search=debounce(async q=>{
     $("#clist").innerHTML=rs.length?sFilter(rs.length)+sGroups(rs.reverse(),q)
       :emptyBox(`没搜到「${esc(q)}」`,"换个关键词试试",SDAYS?`<button class="btn line sm sdf" data-d="0">取消时间限制</button>`:"");
     $$(".sdf").forEach(b=>b.onclick=()=>{SDAYS=+b.dataset.d;search(q)});
-    $$(".sres").forEach(r=>{r.onclick=e=>e.target.closest("a.ulk")||openChat(r.dataset.chat,r.dataset.q,r.dataset.src);});
+    $$(".sres").forEach(r=>{r.onclick=e=>e.target.closest("a.ulk")||(rsSave(q),openChat(r.dataset.chat,r.dataset.q,r.dataset.src));});
   }catch(e){if(my!==searchSeq)return;
     failBox($("#clist"),"搜索失败",e,()=>search(q))}
 },250);
-$("#sq").addEventListener("input",e=>{$("#sbox").classList.toggle("has",!!e.target.value);search(e.target.value.trim())});
-$("#sclr").onclick=()=>{$("#sq").value="";$("#sbox").classList.remove("has");search("")};
+// 最近搜索：点开某条结果才算一次有效搜索；搜索框为空时在来源筛选下给快捷药丸，点一下重搜
+const RS_KEY="qb_recent_q", rsList=()=>lsJson(RS_KEY,[]).filter(x=>typeof x==="string").slice(0,6);
+const rsSave=q=>{if(q)lsSet(RS_KEY,JSON.stringify([q,...rsList().filter(x=>x!==q)].slice(0,6)))};
+function renderRecent(){const el=$("#srecent"),l=$("#sq").value.trim()?[]:rsList();el.hidden=!l.length;
+  el.innerHTML=l.map(q=>`<button class="btn line sm" data-q="${esc(q)}">${esc(q)}</button>`).join("");
+  el.querySelectorAll("button").forEach(b=>b.onclick=()=>{const i=$("#sq");i.value=b.dataset.q;$("#sbox").classList.add("has");renderRecent();search(b.dataset.q)})}
+$("#sq").addEventListener("input",e=>{$("#sbox").classList.toggle("has",!!e.target.value);renderRecent();search(e.target.value.trim())});
+$("#sclr").onclick=()=>{$("#sq").value="";$("#sbox").classList.remove("has");renderRecent();search("")};
+renderRecent();
 
 let chatName=null,chatSrc="",oldest=0,chatSeq=0,READ0=0;
 const unreadAts=c=>{const r=readGet("qb_read:"+c.source+"|"+c.chat);return (c.at_ids||[]).filter(i=>i>r).length};
