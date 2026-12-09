@@ -1510,7 +1510,7 @@ async function openChat(chat,focus,src,msgId){
   if(!CHATS.length){try{CHATS=await api("/api/chats")}catch(e){}}
   const c=CHATS.find(x=>x.chat===chat&&(!src||x.source===src));chatSrc=src||c?.source||"";
   $("#ctitle").innerHTML=`${esc(chat)}<small>${c?`${c.n} 条 · ${esc(c.source)}`:"聊天记录"}</small>`;
-  setCmode(c?.mode||"normal");
+  setCmode(c?(c.mode||"normal"):"");
   READ0=readGet(RK());
   const box=$("#cmsgs");box.classList.add("pos");box.innerHTML=skel("msg",4);
   const my=++chatSeq;NEWBELOW=0;window.scrollTo(0,0);
@@ -1570,7 +1570,7 @@ function bindCites(root,cites){
   root.querySelectorAll("button.cite").forEach(b=>b.onclick=e=>{e.stopPropagation();const c=by.get(+b.dataset.n);if(!c)return;tick();
     $$(".sheet.on").forEach(sheetOff);jumpTo(c.msg_id,c.chat,c.source)});
 }
-function setCmode(m){const b=$("#cmode");b.dataset.m=m;b.textContent=MODE[m]?.[0]||"正常"}
+function setCmode(m){const b=$("#cmode");b.dataset.m=m||"";b.textContent=m?(MODE[m]?.[0]||"正常"):"模式"}  // 群列表没取到时不知道真实档位：显示「模式」，别假装是「正常」
 $("#cmode").onclick=()=>{tick();modeSheet(chatSrc,chatName)};
 const atBottom=()=>window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-80;
 let NEWBELOW=0;
