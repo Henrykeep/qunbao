@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.42.3"
+VERSION = "0.42.4"
 
 
 
@@ -2689,7 +2689,7 @@ _FLAG_WORDS = {
     "有截止": ("截止", "ddl", "deadline", "最晚", "之前交", "前提交"),
     "有文件": (".pdf", ".doc", ".xls", ".ppt", ".zip", "[文件]", "群文件"),
     "有地点": ("教室", "教学楼", "校区", "会议室", "报告厅", "操场", "食堂", "楼%室"),
-    "有金额": ("元", "￥", "¥", "费用", "收费", "缴费", "班费", "转账", "AA"),
+    "有金额": ("*[0-9]元*", "*[0-9]块*", "￥", "¥", "费用", "收费", "缴费", "班费", "转账", "AA"),
     "有考试": ("考试", "期末", "期中", "考场", "补考", "测验", "答辩", "准考证"),
     "有调整": ("调课", "停课", "改期", "延期", "推迟", "取消", "改到", "换到", "补课"),
     "有报名": ("报名", "接龙", "问卷", "填表", "签到", "腾讯文档", "金山文档", "表单"),
@@ -2720,7 +2720,7 @@ def _flag_sql(col, op, pats):
 
 
 _FLAG_SQL = {"有图": " AND img<>''",
-             **{k: _flag_sql("text", "LIKE", [f"%{w}%" for w in v]) for k, v in _FLAG_WORDS.items()},
+             **{k: " AND (" + " OR ".join(f"text GLOB '{w}'" if w.startswith("*") else f"text LIKE '%{w}%'" for w in v) + ")" for k, v in _FLAG_WORDS.items()},  # 以 * 开头的词按 GLOB 匹配（数字+元，免得「元旦」「单元」命中）
              **{k: _flag_sql("text", "GLOB", v) for k, v in _FLAG_GLOB.items()}}
 SEARCH_FLAGS = dict(_FLAG_SQL)  # 顺序 = 前端搜索快捷词（渲染首页时注入）
 
