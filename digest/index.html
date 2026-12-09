@@ -1512,10 +1512,10 @@ const RS_KEY="qb_recent_q", rsList=()=>lsJson(RS_KEY,[]).filter(x=>typeof x==="s
 const rsSave=q=>{q=(q||"").trim();if(q)lsSet(RS_KEY,JSON.stringify([q,...rsList().filter(x=>x.toLowerCase()!==q.toLowerCase())].slice(0,6)))};
 // 搜索语法快捷词：搜索框为空时常驻在最近搜索下面，点一下把词填进搜索框（带冒号的留着光标等你接着输入）
 const SYN=["@我","有链接","有图","今天","本周","近7天","群:","发言人:"];
-function renderRecent(){const el=$("#srecent"),on=!$("#sq").value.trim(),l=on?rsList():[];el.hidden=!on;
-  el.innerHTML=l.map(q=>`<button class="btn line sm" data-q="${esc(q)}">${esc(q)}</button>`).join("")+(l.length?`<button class="btn line sm" data-clr="1" aria-label="清除搜索记录">清除</button>`:"")+(on?SYN.map(w=>`<button class="btn ghost sm" data-s="${w}">${w}</button>`).join(""):"");
+function renderRecent(){const el=$("#srecent"),cur=$("#sq").value.trim(),on=!cur,l=on?rsList():[];el.hidden=false;
+  el.innerHTML=l.map(q=>`<button class="btn line sm" data-q="${esc(q)}">${esc(q)}</button>`).join("")+(l.length?`<button class="btn line sm" data-clr="1" aria-label="清除搜索记录">清除</button>`:"")+SYN.filter(w=>on||!cur.includes(w)).map(w=>`<button class="btn ghost sm" data-s="${w}">${w}</button>`).join("");
   el.querySelectorAll("button").forEach(b=>b.onclick=()=>{if(b.dataset.clr){lsSet(RS_KEY,"[]");renderRecent();return}
-    const i=$("#sq"),w=b.dataset.s;i.value=w||b.dataset.q;$("#sbox").classList.add("has");renderRecent();if(w&&/[:：]$/.test(w)){i.focus();return}search(i.value)})}
+    const i=$("#sq"),w=b.dataset.s;i.value=w?(!i.value.trim()?w:i.value.trim()+" "+w):b.dataset.q;$("#sbox").classList.add("has");renderRecent();if(w&&/[:：]$/.test(w)){i.focus();return}search(i.value)})}
 $("#sq").addEventListener("input",e=>{$("#sbox").classList.toggle("has",!!e.target.value);renderRecent();search(e.target.value.trim())});
 $("#sq").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){const q=e.target.value.trim();rsPend=q;if($("#clist .sres"))rsSave(q)}});
 $("#sclr").onclick=()=>{$("#sq").value="";$("#sbox").classList.remove("has");renderRecent();search("");$("#sq").focus()};
