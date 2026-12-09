@@ -4610,3 +4610,9 @@ def test_search_flags_front_back_in_sync():
     html = open(os.path.join(os.path.dirname(A.__file__), "index.html"), encoding="utf-8").read()
     m = re.search(r'const SYN_FLAGS=\[(.*?)\]', html)
     assert m and re.findall(r'"([^"]+)"', m.group(1)) == list(A.SEARCH_FLAGS)
+
+
+def test_search_flag_deadline():
+    A = app_mod
+    sql, args, _, _ = A.parse_search("有截止 作业")
+    assert "截止" in sql and "deadline" in sql and len(args) == 2
