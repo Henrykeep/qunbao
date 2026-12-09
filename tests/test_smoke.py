@@ -4687,6 +4687,12 @@ def test_search_flag_jingsai():
     assert "挑战杯" in sql and "有竞赛" in a.SEARCH_FLAGS
 
 
+def test_search_flag_zufang():
+    import app as a
+    sql, _, _, _ = a.parse_search("有租房")
+    assert "转租" in sql and "有租房" in a.SEARCH_FLAGS
+
+
 def test_search_flags_sorted_by_usage():
     html = open("digest/index.html", encoding="utf-8").read()
     assert "synUse" in html and "synHot()" in html and "SYN_HOT" not in html and "SYN_ALL" not in html
