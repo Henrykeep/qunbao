@@ -4597,3 +4597,8 @@ def test_search_has_time():
         c.execute("INSERT INTO msgs VALUES(?)", (t,))
     got = [r[0] for r in c.execute("SELECT text FROM msgs WHERE 1=1" + sql)]
     assert got == ["明晚 19:30 开会", "3月5日交作业", "周三交表"]
+
+
+def test_search_range_pills_hidden_when_range_used():
+    h = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert "SYN_RANGE" in h and "hasRange" in h and "!(SYN_RANGE.includes(w)&&hasRange(cur))" in h
