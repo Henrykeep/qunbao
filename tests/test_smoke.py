@@ -4551,3 +4551,11 @@ def test_search_at_me_filter():
             cx.execute("INSERT INTO msgs(ts,source,chat,sender,text,at_me) VALUES(?,?,?,?,?,?)", (1, "QQ", "am群", "甲", t, a))
     n = lambda q: len(c.get("/api/messages", params={"q": q}, headers=AUTH).json())
     assert n("am作业") == 2 and n("@我 am作业") == 1
+
+
+def test_search_has_link_and_img():
+    with app_mod.db() as cx:
+        for t, im in (("hl网盘 https://pan.x/1", ""), ("hl无链接", ""), ("hl图", "a.jpg")):
+            cx.execute("INSERT INTO msgs(ts,source,chat,sender,text,at_me,img) VALUES(?,?,?,?,?,?,?)", (1, "QQ", "hl群", "甲", t, 0, im))
+    n = lambda q: len(c.get("/api/messages", params={"q": q}, headers=AUTH).json())
+    assert n("hl") == 3 and n("有链接 hl") == 1 and n("有图 hl") == 1
