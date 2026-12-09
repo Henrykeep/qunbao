@@ -4616,3 +4616,9 @@ def test_search_flag_deadline():
     A = app_mod
     sql, args, _, _ = A.parse_search("有截止 作业")
     assert "截止" in sql and "deadline" in sql and len(args) == 2
+
+
+def test_search_flag_place():
+    from digest.app import parse_search
+    sql, _, _, _ = parse_search("有地点")
+    assert "教室" in sql and "食堂" in sql
