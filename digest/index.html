@@ -134,6 +134,7 @@ em.at-hl{font-style:normal;color:var(--accent);font-weight:600}
 a.ulk{padding:var(--s2) 0;color:var(--sub);text-decoration:underline;text-decoration-style:dotted;text-underline-offset:var(--s1q);white-space:nowrap}
 a.ulk::after{content:" ↗";font-size:var(--t-xs)}
 mark{background:color-mix(in srgb,var(--amber) 30%,transparent);color:inherit;border-radius:var(--r-xs);padding:0 var(--s0)}
+mark.cur{background:var(--amber);color:var(--on)}
 /* 分段切换 */
 .seg{display:inline-flex;flex:none;position:relative;padding:var(--s0);border-radius:var(--r-pill);background:var(--chip)}
 .seg button{position:relative;z-index:1;border:0;background:none;min-height:var(--ctl);padding:0 var(--s3);border-radius:var(--r-pill);font-size:var(--t-sm);color:var(--sub);transition:color var(--dur-fast)}
@@ -1632,18 +1633,18 @@ function renderMsgs(ms,prepend){
   $("#older")?.addEventListener("click",e=>busy(e.currentTarget,"加载中…",async()=>{const ms2=await api(`/api/messages?chat=${encodeURIComponent(chatName)}&before=${oldest}&limit=120${chatSrc?`&source=${encodeURIComponent(chatSrc)}`:""}`);
     if(!ms2.length){$("#older").textContent="没有更早的了";$("#older").dataset.end=1;cfind();return}renderMsgs(ms2,true);if($("#cfq").value.trim())cfind()}));
 }
-function cfind(){const q=$("#cfq").value.trim(),n=$("#cfn");let k=0;CFI=-1;
-  $$("#cmsgs .bub").forEach(b=>{const m=b.closest(".m");const t=m.dataset.t;
-    if(!q){b.innerHTML=hlAt(t)+(b.querySelector(".thumbs")?b.querySelector(".thumbs").outerHTML:"");return}
-    const hit=t.toLowerCase().includes(q.toLowerCase());if(hit)k++;
-    b.innerHTML=hlQ(t,q)+(b.querySelector(".thumbs")?b.querySelector(".thumbs").outerHTML:"")});
-  n.hidden=!q;const o=$("#older"),more=!!o&&!o.dataset.end;n.textContent=k?`匹配 ${k} 条`+(more?"（已加载部分）":""):more?"已加载的消息里没有，点上方「更早」继续翻":"没有匹配";
-  if(q){const f=$("#cmsgs .bub mark");f&&f.scrollIntoView({block:"center"})}}
+let CFI=-1;  // 当前匹配序号；回车跳下一处，Shift+回车上一处
+function cfgo(i){const ms=$$("#cmsgs .bub mark");if(!ms.length)return;
+  ms[CFI]?.classList.remove("cur");CFI=(i+ms.length)%ms.length;ms[CFI].classList.add("cur");
+  ms[CFI].scrollIntoView({block:"center"});$("#cfn").textContent=`第 ${CFI+1}/${ms.length} 处`}
+function cfind(){const q=$("#cfq").value.trim(),n=$("#cfn");CFI=-1;
+  $$("#cmsgs .bub").forEach(b=>{const t=b.closest(".m").dataset.t;
+    b.innerHTML=(q?hlQ(t,q):hlAt(t))+(b.querySelector(".thumbs")?b.querySelector(".thumbs").outerHTML:"")});
+  const k=$$("#cmsgs .bub mark").length,o=$("#older"),more=!!o&&!o.dataset.end;n.hidden=!q;
+  if(k){cfgo(0);if(more)n.textContent+="（已加载部分）"}
+  else n.textContent=!q?"":more?"已加载的消息里没有，点上方「更早」继续翻":"没有匹配"}
 $("#cfq").addEventListener("input",debounce(cfind,200));
-let CFI=-1;  // 回车跳下一条匹配，Shift+回车上一条
-$("#cfq").addEventListener("keydown",e=>{if(e.key!=="Enter"||e.isComposing)return;e.preventDefault();
-  const ms=$$("#cmsgs .bub mark");if(!ms.length)return;CFI=(CFI+(e.shiftKey?-1:1)+ms.length)%ms.length;
-  ms[CFI].scrollIntoView({block:"center"});$("#cfn").textContent=`第 ${CFI+1}/${ms.length} 处`});
+$("#cfq").addEventListener("keydown",e=>{if(e.key!=="Enter"||e.isComposing)return;e.preventDefault();cfgo(CFI+(e.shiftKey?-1:1))});
 $("#cfbtn").onclick=()=>{tick();const f=$("#cfind");f.hidden=!f.hidden;if(!f.hidden)$("#cfq").focus();else{$("#cfq").value="";cfind()}};
 let SENDERF="";
 function applySF(){const b=$("#cmsgs"),c=$("#sfchip");b.classList.toggle("sf",!!SENDERF);
