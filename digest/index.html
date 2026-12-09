@@ -1644,10 +1644,13 @@ function cfind(){const q=$("#cfq").value.trim(),n=$("#cfn");CFI=-1;
   if(k){cfgo(0);if(more)n.textContent+="（已加载部分）"}
   else n.textContent=!q?"":more?"已加载的消息里没有，点上方「更早」继续翻":"没有匹配"}
 $("#cfq").addEventListener("input",debounce(cfind,200));
-$("#cfq").addEventListener("keydown",e=>{if(e.key!=="Enter"||e.isComposing)return;e.preventDefault();cfgo(CFI+(e.shiftKey?-1:1))});
+$("#cfq").addEventListener("keydown",e=>{if(e.isComposing)return;
+  if(e.key==="Enter"){e.preventDefault();cfgo(CFI+(e.shiftKey?-1:1))}else if(e.key==="Escape"){e.preventDefault();cfopen(false)}});
 function cfopen(on){const f=$("#cfind");f.hidden=!on;if(on)$("#cfq").focus();else{$("#cfq").value="";cfind();$("#cfbtn").focus()}}
 $("#cfbtn").onclick=()=>{tick();cfopen($("#cfind").hidden)};
-$("#cfq").addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();cfopen(false)}});
+document.addEventListener("keydown",e=>{  // 群聊内 Ctrl/⌘+F：用页内查找代替浏览器的
+  if(!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=="f"||$("#msgs-chat").hidden)return;
+  e.preventDefault();cfopen(true);$("#cfq").select()});
 let SENDERF="";
 function applySF(){const b=$("#cmsgs"),c=$("#sfchip");b.classList.toggle("sf",!!SENDERF);
   $$("#cmsgs .m").forEach(e=>e.classList.toggle("sfhit",e.dataset.s===SENDERF));
