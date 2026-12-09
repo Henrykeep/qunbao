@@ -4578,3 +4578,9 @@ def test_search_sender_syntax():
     from app import parse_search
     sql, args, _, _ = parse_search('发言人:王老师 谁:"李"')
     assert sql.count("sender LIKE") == 2 and len(args) == 2 and "李" in args[1] and "王老师" in args[0]
+
+
+def test_search_has_digits():
+    from digest import app as A
+    sql, args, _, _ = A.parse_search("有数字")
+    assert "GLOB" in sql and not args
