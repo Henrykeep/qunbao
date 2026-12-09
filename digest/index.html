@@ -1633,7 +1633,7 @@ function renderMsgs(ms,prepend){
   $("#older")?.addEventListener("click",e=>busy(e.currentTarget,"加载中…",async()=>{const ms2=await api(`/api/messages?chat=${encodeURIComponent(chatName)}&before=${oldest}&limit=120${chatSrc?`&source=${encodeURIComponent(chatSrc)}`:""}`);
     if(!ms2.length){$("#older").textContent="没有更早的了";$("#older").dataset.end=1;cfind();return}renderMsgs(ms2,true);if($("#cfq").value.trim())cfind()}));
 }
-let CFI=-1;  // 当前匹配序号；回车跳下一处，Shift+回车上一处
+let CFI=-1,CFAUTO=0;  // 当前匹配序号；回车跳下一处，Shift+回车上一处
 function cfgo(i){const ms=$$("#cmsgs .bub mark");if(!ms.length)return;
   ms[CFI]?.classList.remove("cur");CFI=(i+ms.length)%ms.length;ms[CFI].classList.add("cur");
   ms[CFI].scrollIntoView({block:"center"});const o=$("#older");$("#cfn").textContent=`第 ${CFI+1}/${ms.length} 处`+(o&&!o.dataset.end?"（已加载部分）":"")}
@@ -1642,8 +1642,9 @@ function cfind(){const q=$("#cfq").value.trim(),n=$("#cfn");CFI=-1;
     b.innerHTML=(q?hlQ(t,q):hlAt(t))+(b.querySelector(".thumbs")?b.querySelector(".thumbs").outerHTML:"")});
   const k=$$("#cmsgs .bub mark").length,o=$("#older"),more=!!o&&!o.dataset.end;n.hidden=!q;
   if(k)cfgo(0);
+  else if(q&&more&&CFAUTO<5){CFAUTO++;n.textContent="正在往前找…";o.click()}  // 没搜到就自动往前翻几页，不用手点
   else n.textContent=!q?"":more?"已加载的消息里没有，点上方「更早」继续翻":"没有匹配"}
-$("#cfq").addEventListener("input",debounce(cfind,200));
+$("#cfq").addEventListener("input",debounce(()=>{CFAUTO=0;cfind()},200));
 $("#cfq").addEventListener("keydown",e=>{if(e.isComposing)return;
   if(e.key==="Enter"){e.preventDefault();cfgo(CFI+(e.shiftKey?-1:1))}else if(e.key==="Escape"){e.preventDefault();cfopen(false)}});
 function cfopen(on){const f=$("#cfind");f.hidden=!on;if(on)$("#cfq").focus();else{$("#cfq").value="";cfind();$("#cfbtn").focus()}}
