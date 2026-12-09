@@ -1508,9 +1508,8 @@ async function openChat(chat,focus,src,msgId){
   showChatView();
   chatName=chat;oldest=0;SENDERF="";$("#cfq").value="";$("#cfn").hidden=true;$("#cfind").hidden=true;$("#msgs-list").hidden=true;$("#msgs-chat").hidden=false;
   if(!CHATS.length){try{CHATS=await api("/api/chats")}catch(e){}}
-  const c=CHATS.find(x=>x.chat===chat&&(!src||x.source===src));chatSrc=src||c?.source||"";
-  $("#ctitle").innerHTML=`${esc(chat)}<small>${c?`${c.n} 条 · ${esc(c.source)}`:"聊天记录"}</small>`;
-  setCmode(c?(c.mode||"normal"):"");
+  const c=fillChatHead(chat,src);chatSrc=src||c?.source||"";
+  if(!c&&!CHATS.length)setTimeout(async()=>{try{CHATS=await api("/api/chats")}catch(e){return}if(chatName===chat&&!$("#msgs-chat").hidden)fillChatHead(chat,src)},3000);  // 群列表没取到：几秒后补一次，标题和「模式」自己变对
   READ0=readGet(RK());
   const box=$("#cmsgs");box.classList.add("pos");box.innerHTML=skel("msg",4);
   const my=++chatSeq;NEWBELOW=0;window.scrollTo(0,0);
@@ -1570,6 +1569,10 @@ function bindCites(root,cites){
   root.querySelectorAll("button.cite").forEach(b=>b.onclick=e=>{e.stopPropagation();const c=by.get(+b.dataset.n);if(!c)return;tick();
     $$(".sheet.on").forEach(sheetOff);jumpTo(c.msg_id,c.chat,c.source)});
 }
+function fillChatHead(chat,src){  // 群聊页顶部标题+档位按钮，只有这一处按群列表填
+  const c=CHATS.find(x=>x.chat===chat&&(!src||x.source===src));
+  $("#ctitle").innerHTML=`${esc(chat)}<small>${c?`${c.n} 条 · ${esc(c.source)}`:"聊天记录"}</small>`;
+  setCmode(c?(c.mode||"normal"):"");return c}
 function setCmode(m){const b=$("#cmode");b.dataset.m=m||"";b.textContent=m?(MODE[m]?.[0]||"正常"):"模式"}  // 群列表没取到时不知道真实档位：显示「模式」，别假装是「正常」
 $("#cmode").onclick=()=>{tick();modeSheet(chatSrc,chatName)};
 const atBottom=()=>window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-80;
