@@ -4635,3 +4635,10 @@ def test_search_flag_money():
 def test_search_chips_collapse_flags_under_more():
     h = open(os.path.join(os.path.dirname(app_mod.__file__), "index.html"), encoding="utf-8").read()
     assert "SYN_HOT" in h and "synMore" in h and 'data-more="1"' in h
+
+
+def test_search_flag_xuanke():
+    from digest import app as a
+    assert "有选课" in a.SEARCH_FLAGS
+    sql, args, _, _ = a.parse_search("有选课")
+    assert "选课" in sql
