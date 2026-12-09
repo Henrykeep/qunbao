@@ -1513,9 +1513,11 @@ const search=debounce(async q=>{
 const RS_KEY="qb_recent_q", rsList=()=>lsJson(RS_KEY,[]).filter(x=>typeof x==="string").slice(0,6);
 const rsSave=q=>{q=(q||"").trim();if(q)lsSet(RS_KEY,JSON.stringify([q,...rsList().filter(x=>x.toLowerCase()!==q.toLowerCase())].slice(0,6)))};
 // 搜索语法快捷词：搜索框为空时常驻在最近搜索下面，点一下把词填进搜索框（带冒号的留着光标等你接着输入）
-const SYN=["@我","有链接","有图","有数字","有时间","今天","本周","近7天","群:","发言人:"];
+const SYN=["@我","有链接","有图","有数字","有时间","今天","本周","近7天","群:","发言人:"], SYN_RANGE=["今天","本周","近7天"];
+// 时间范围词只会取最窄的一个：查询里已有任一时间范围词（含 昨天/近30天/本月 等）就不再给另外的范围快捷词
+const hasRange=cur=>(cur.match(/\S+/g)||[]).some(w=>/^(今天|昨天|本周|上周|本月|上月)$/.test(w)||/^近\d{1,3}(天|周|个?月)$/.test(w));
 function renderRecent(){const el=$("#srecent"),cur=$("#sq").value.trim(),on=!cur,l=on?rsList():[];el.hidden=false;
-  el.innerHTML=l.map(q=>`<button class="btn line sm" data-q="${esc(q)}">${esc(q)}</button>`).join("")+(l.length?`<button class="btn line sm" data-clr="1" aria-label="清除搜索记录">清除</button>`:"")+SYN.filter(w=>on||!cur.includes(w)).map(w=>`<button class="btn ghost sm" data-s="${w}">${w}</button>`).join("");
+  el.innerHTML=l.map(q=>`<button class="btn line sm" data-q="${esc(q)}">${esc(q)}</button>`).join("")+(l.length?`<button class="btn line sm" data-clr="1" aria-label="清除搜索记录">清除</button>`:"")+SYN.filter(w=>on||!cur.includes(w)&&!(SYN_RANGE.includes(w)&&hasRange(cur))).map(w=>`<button class="btn ghost sm" data-s="${w}">${w}</button>`).join("");
   el.querySelectorAll("button").forEach(b=>b.onclick=()=>{if(b.dataset.clr){lsSet(RS_KEY,"[]");renderRecent();return}
     const i=$("#sq"),w=b.dataset.s;i.value=w?(!i.value.trim()?w:i.value.trim()+" "+w):b.dataset.q;$("#sbox").classList.add("has");renderRecent();if(w&&/[:：]$/.test(w)){i.focus();return}search(i.value)})}
 $("#sq").addEventListener("input",e=>{$("#sbox").classList.toggle("has",!!e.target.value);renderRecent();search(e.target.value.trim())});
