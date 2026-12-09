@@ -4667,3 +4667,4 @@ def test_flag_amount_no_false_positive():
     import app as a
     sql = a.SEARCH_FLAGS["有金额"]
     assert "GLOB '*[0-9]元*'" in sql and "LIKE '%元%'" not in sql
+    assert "LIKE '%AA制%'" in sql and "LIKE '%AA%'" not in sql  # 裸 AA 会命中网址/英文
