@@ -4535,3 +4535,11 @@ def test_search_multi_word_and():
     assert n("高数 作业") == 1 and n("作业  高数") == 1 and n("班长 作业") == 1 and n("高数 物理") == 0
     assert n("作业 -高数") == 0 and n("作业 -物理") == 1 and n("-") == 0 and n("-物理") == 1  # 「-词」排除；单独的「-」按字面
     assert n('"周五交"') == 1 and n('"周五 交"') == 0 and n('"高数第三章 周五交作业"') == 1 and n('作业 -"周五交"') == 0 and n("“周五交”") == 1  # 引号 = 整串精确词组
+
+
+def test_search_group_filter():
+    with app_mod.db() as cx:
+        for ch in ("gf高数群", "gf篮球群"):
+            cx.execute("INSERT INTO msgs(ts,source,chat,sender,text,at_me) VALUES(?,?,?,?,?,?)", (1, "QQ", ch, "甲", "gf作业", 0))
+    n = lambda q: len(c.get("/api/messages", params={"q": q}, headers=AUTH).json())
+    assert n("群:gf高数 gf作业") == 1 and n("群：gf篮球 gf作业") == 1 and n("群:gf gf作业") == 2 and n("群:不存在 gf作业") == 0
