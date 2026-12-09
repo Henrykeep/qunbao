@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.973"
+VERSION = "0.39.974"
 
 
 
@@ -2685,12 +2685,14 @@ def like_pat(t) -> str:
 def parse_search(q: str, since: int = 0, until: int = 0):
     """搜索框语法 → (SQL 片段, 参数, since, until)；所有搜索词语法收敛在这一处。
     「"词组"」整串一个词；空格隔开 = 都要出现（最多 6 个）；每个词在正文或发言人里命中即可；「-词」不要出现；
-    「群:名」限定群；「@我」；「有链接」「有图」；时间范围词（今天/近7天/本月…）取最窄的一段。"""
+    「群:名」限定群；「发言人:名」只看某人说的；「@我」；「有链接」「有图」；时间范围词（今天/近7天/本月…）取最窄的一段。"""
     sql, args = "", []
     for w in re.findall(r'-?"[^"]+"|\S+', q.replace("“", '"').replace("”", '"'))[:6]:
         gm = re.match(r'^群[:：]"?(.+?)"?$', w)
         if gm:
             sql += " AND chat LIKE ? ESCAPE '\\'"; args.append(like_pat(gm.group(1)))
+        elif re.match(r'^(?:发言人|谁)[:：]"?.+', w):
+            sql += " AND sender LIKE ? ESCAPE '\\'"; args.append(like_pat(re.sub(r'^(?:发言人|谁)[:：]"?|"$', '', w)))
         elif w in ("@我", "@me"):
             sql += " AND at_me=1"
         elif w in ("有链接", "有图"):
