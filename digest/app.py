@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.995"
+VERSION = "0.39.996"
 
 
 
@@ -2695,6 +2695,7 @@ _FLAG_WORDS = {
     "有报名": ("报名", "接龙", "问卷", "填表", "签到", "腾讯文档", "金山文档", "表单"),
     "有快递": ("快递", "取件", "驿站", "外卖", "菜鸟", "丰巢", "顺丰"),
     "有作业": ("作业", "实验报告", "论文", "大作业", "课件", "打卡", "提交", "交一下"),
+    "有招聘": ("实习", "兼职", "招聘", "内推", "校招", "宣讲", "简历", "面试", "offer"),
     "有成绩": ("成绩", "绩点", "挂科", "查分", "分数线", "排名", "奖学金", "保研"),
 }
 _FLAG_GLOB = {  # 数字/时间形态：GLOB 匹配
