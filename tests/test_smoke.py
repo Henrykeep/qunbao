@@ -4559,6 +4559,7 @@ def test_search_has_link_and_img():
             cx.execute("INSERT INTO msgs(ts,source,chat,sender,text,at_me,img) VALUES(?,?,?,?,?,?,?)", (1, "QQ", "hl群", "甲", t, 0, im))
     n = lambda q: len(c.get("/api/messages", params={"q": q}, headers=AUTH).json())
     assert n("hl") == 3 and n("有链接 hl") == 1 and n("有图 hl") == 1
+    assert n("hl -有链接") == 2 and n("hl -有图") == 2
 
 
 def test_search_day_words():
@@ -4647,3 +4648,9 @@ def test_search_flag_xuanke():
 def test_search_prefix_completion_wired():
     html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert "synPref" in html and 'data-comp="1"' in html
+
+
+def test_search_negated_flag():
+    sql, _, _, _ = app_mod.parse_search("-有链接")
+    assert sql.startswith(" AND NOT (") and "http" in sql
+    assert app_mod.parse_search("-有图")[0] == " AND NOT img<>''"
