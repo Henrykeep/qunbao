@@ -844,7 +844,7 @@ function linkChip(m){
 }
 const hlAt=s=>esc(s).replace(URL_RE,linkChip).replace(/(@我|@全体成员|@所有人)/g,'<em class="at-hl">$1</em>');
 // 搜索框里的语法词（时间范围/有链接/@我…）不是内容关键词：高亮跳过，与服务端 parse_search 同一份口径
-const SYN_FLAGS=["有链接","有图","有截止","有文件","有地点","有数字","有时间"]; // 与服务端 SEARCH_FLAGS 同步（测试校验）
+const SYN_FLAGS=["有链接","有图","有截止","有文件","有地点","有金额","有数字","有时间"]; // 与服务端 SEARCH_FLAGS 同步（测试校验）
 const isSyn=w=>["@我","@me",...SYN_FLAGS,"今天","昨天","本周","上周","本月","上月"].includes(w)||/^近\d{1,3}(天|周|个?月)$/.test(w);
 const hlQ=(s,q)=>{const e=hlAt(s);if(!q)return e;const qq=(q.replace(/[“”]/g,'"').match(/-?"[^"]+"|\S+/g)||[]).filter(w=>!(w.length>1&&w[0]==="-")&&!/^(群|发言人|谁)[:：]/.test(w)&&!isSyn(w)).map(w=>esc(w.replace(/^"|"$/g,""))).filter(Boolean).sort((a,b)=>b.length-a.length).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|");if(!qq)return e;return e.split(/(<[^>]*>|&(?:amp|lt|gt|quot|#39);)/).map((x,i)=>i%2?x:x.replace(new RegExp(qq,"gi"),m=>`<mark>${m}</mark>`)).join("")};
 const debounce=(f,ms)=>{let t,args=null;const d=(...a)=>{args=a;clearTimeout(t);t=setTimeout(()=>{args=null;f(...a)},ms)};d.flush=()=>{if(args){clearTimeout(t);const a=args;args=null;f(...a)}};return d};
