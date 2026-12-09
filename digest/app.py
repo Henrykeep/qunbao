@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.39.962"
+VERSION = "0.39.963"
 
 
 
@@ -2680,8 +2680,8 @@ def messages(chat: str = "", q: str = "", before: int = 0, limit: int = 60, sour
         sql += " AND chat=?"; args.append(chat)
     if source:
         sql += " AND source=?"; args.append(source)
-    if q:
-        sql += " AND (text LIKE ? ESCAPE '\\' OR sender LIKE ? ESCAPE '\\')"; args += [like_pat(q)] * 2
+    for w in q.split()[:6]:  # 多个词用空格隔开 = 都要出现（「高数 作业」不必紧挨着）；每个词在正文或发言人里命中即可
+        sql += " AND (text LIKE ? ESCAPE '\\' OR sender LIKE ? ESCAPE '\\')"; args += [like_pat(w)] * 2
     if sender:
         sql += " AND sender LIKE ? ESCAPE '\\'"; args.append(like_pat(sender))
     if since:
