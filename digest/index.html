@@ -1222,7 +1222,7 @@ function sortTodos(animate){
 }
 let loadRetryT=0,loadFails=0;
 async function load(){clearTimeout(loadRetryT);skeleton();try{render(await api("/api/state"+(viewId?`?id=${viewId}`:`?hours=${hours}`)));loadFails=0}
-  catch(e){loadFails++;const on=navigator.onLine;$("#main").removeAttribute("aria-busy");$("#main").innerHTML=`<div class="empty"><div class="big">${on?"连不上群报服务器":"没有网络"}</div>${on?`服务器可能正在重启，${Math.min(60,8*2**(loadFails-1))} 秒后会自动重试；一直不行再检查服务器是否在运行。<br><small>${esc(e.message)}</small>`:"连上网络后会自动刷新。"}<br><button class="btn line sm more-btn" id="retry">重试</button></div>`;
+  catch(e){loadFails++;const on=navigator.onLine;$("#main").removeAttribute("aria-busy");$("#main").innerHTML=`<div class="empty"><div class="big">${on?"连不上群报服务器":"没有网络"}</div>${on?`服务器可能正在重启，${Math.min(60,8*2**(loadFails-1))} 秒后会自动重试；一直不行再检查服务器是否在运行。<br><small>${esc(why(e))}</small>`:"连上网络后会自动刷新。"}<br><button class="btn line sm more-btn" id="retry">重试</button></div>`;
     $("#retry").onclick=()=>{tick();load()};
     if(on){clearTimeout(loadRetryT);loadRetryT=setTimeout(()=>{if($("#retry")&&!document.hidden)load()},Math.min(60,8*2**(loadFails-1))*1000)}}}  // 页面承诺「自动重试」：8 秒后真的重试（失败页还在才重试）
 async function regen(){
@@ -1372,7 +1372,7 @@ async function ask(q,scope,opts={}){
       history:hist.flatMap(x=>[{role:"user",content:x.q},{role:"assistant",content:x.a}])});
     qa.innerHTML=qaHtml(q,r.a,r.citations);qa.querySelector(".aa").classList.add("fade");bindQa(qa,r.a,r.citations);
     histSave([...hist,{q,a:r.a,c:r.citations||[]}])}
-  catch(e){a.innerHTML=`<p>没答上来：${esc(e.message)}</p>`}
+  catch(e){a.innerHTML=`<p>没答上来：${esc(why(e))}</p>`}
 }
 function chatAsk(q,unread){ask(q,{chat:chatName,source:chatSrc},{since:unread?READ0||0:0})}
 $("#askf").onsubmit=e=>{e.preventDefault();ask($("#q").value,{chat:"",source:""})};
@@ -1557,7 +1557,7 @@ async function loadBrief(my,refresh){
       <div class="bf"><button class="btn line sm" data-a="unread">我没看的这段讲了啥</button></div>`;
     b.querySelector('[data-a="unread"]').onclick=()=>{tick();chatAsk("我没看的这段讲了啥",true)};
     bindCites(b,r.citations);
-  }catch(e){if(my===chatSeq)b.innerHTML=`<div class="bh"><b>助 手</b><span></span></div><p class="subtxt">${esc(e.message)}</p><div class="bf"><button class="btn line sm" id="brf">重试</button></div>`;$("#brf")?.addEventListener("click",()=>loadBrief(chatSeq,true))}
+  }catch(e){if(my===chatSeq)b.innerHTML=`<div class="bh"><b>助 手</b><span></span></div><p class="subtxt">${esc(why(e))}</p><div class="bf"><button class="btn line sm" id="brf">重试</button></div>`;$("#brf")?.addEventListener("click",()=>loadBrief(chatSeq,true))}
 }
 /* 回答里的 [1][2] 角标：点一下跳到原文那条 */
 function mdCite(text,cites){
