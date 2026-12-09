@@ -1633,17 +1633,18 @@ function renderMsgs(ms,prepend){
   else box.innerHTML=h;
   if(SENDERF)applySF();
   $("#older")?.addEventListener("click",e=>busy(e.currentTarget,"加载中…",async()=>{const ms2=await api(`/api/messages?chat=${encodeURIComponent(chatName)}&before=${oldest}&limit=120${chatSrc?`&source=${encodeURIComponent(chatSrc)}`:""}`);
-    if(!ms2.length){$("#older").textContent="没有更早的了";$("#older").dataset.end=1;cfind();return}renderMsgs(ms2,true);if($("#cfq").value.trim())cfind()}));
+    if(!ms2.length){$("#older").textContent="没有更早的了";$("#older").dataset.end=1;cfind();return}renderMsgs(ms2,true);if($("#cfq").value.trim())cfind(true)}));
 }
 let CFI=-1,CFAUTO=0;  // 当前匹配序号；回车跳下一处，Shift+回车上一处
 function cfgo(i){const ms=$$("#cmsgs .bub mark");if(!ms.length)return;
   ms[CFI]?.classList.remove("cur");CFI=(i+ms.length)%ms.length;ms[CFI].classList.add("cur");
   ms[CFI].scrollIntoView({block:"center"});const o=$("#older");$("#cfn").textContent=`第 ${CFI+1}/${ms.length} 处`+(o&&!o.dataset.end?"（已加载部分）":"")}
-function cfind(){const q=$("#cfq").value.trim(),n=$("#cfn");CFI=-1;$("#cfbar").hidden=!q;
+function cfind(keep){const q=$("#cfq").value.trim(),n=$("#cfn"),cur=keep?$$("#cmsgs .bub mark")[CFI]:null,host=cur?.closest(".m"),off=host?[...host.querySelectorAll("mark")].indexOf(cur):-1;CFI=-1;$("#cfbar").hidden=!q;
   $$("#cmsgs .bub").forEach(b=>{const t=b.closest(".m").dataset.t;
     b.innerHTML=(q?hlQ(t,q):hlAt(t))+(b.querySelector(".thumbs")?b.querySelector(".thumbs").outerHTML:"")});
   const k=$$("#cmsgs .bub mark").length,o=$("#older"),more=!!o&&!o.dataset.end;$("#cfprev").hidden=$("#cfnext").hidden=!k;
-  if(k)cfgo(k-1);  // 先停在最新的一处：翻聊天记录找的多半是最近说的
+  const back=host&&off>=0?$$("#cmsgs .bub mark").indexOf(host.querySelectorAll("mark")[off]):-1;  // 加载更早消息后留在原来看的那一处，不跳走
+  if(k)cfgo(back>=0?back:k-1);  // 否则先停在最新的一处：翻聊天记录找的多半是最近说的
   else if(q&&more&&CFAUTO<5){CFAUTO++;n.textContent="正在往前找…";o.click()}  // 没搜到就自动往前翻几页，不用手点
   else n.textContent=!q?"":more?"已加载的消息里没有，点上方「更早」继续翻":"没有匹配"}
 $("#cfprev").onclick=()=>cfgo(CFI-1);$("#cfnext").onclick=()=>cfgo(CFI+1);
