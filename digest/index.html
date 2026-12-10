@@ -1795,7 +1795,8 @@ function drawGroups(){
     return `<div class="gl">${label} · ${xs.length}</div>`+(on.length?`<div class="group card">${on.map(grow).join("")}</div>`:"")
       +(off.length?`<details class="offgrp group card" data-src="${esc(src)}"${GOFF.has(src)?" open":""}><summary class="sgh">不看的 ${off.length} 个群</summary>${off.map(grow).join("")}</details>`:"")};
   const srcs=[...new Set(L.map(c=>c.source))];
-  $("#g-list").innerHTML=(sec("QQ","QQ 群")+sec("微信","微信群")+srcs.filter(x=>x!=="QQ"&&x!=="微信").map(x=>sec(x,x)).join(""))||(q?emptyBox("没有匹配的群"):emptyBox("还没有群","有消息进来后，群会出现在这里"));
+  $("#g-list").innerHTML=(sec("QQ","QQ 群")+sec("微信","微信群")+srcs.filter(x=>x!=="QQ"&&x!=="微信").map(x=>sec(x,x)).join(""))||((q||GMODE)?emptyBox(q?`没有匹配「${esc(q)}」的群`:"这一档没有群",GMODE&&q?`当前只看「${MODE[GMODE][0]}」档，可能被筛选挡住了`:"换个关键词试试",`<button class="btn line sm" data-clr>清除搜索和筛选</button>`):emptyBox("还没有群","有消息进来后，群会出现在这里"));
+  $("#g-list [data-clr]")?.addEventListener("click",()=>{tick();GMODE="";$("#g-q").value="";drawGroups()});
   $$("#g-list details.offgrp").forEach(d=>d.addEventListener("toggle",()=>d.open?GOFF.add(d.dataset.src):GOFF.delete(d.dataset.src)));  // 展开过的「不看」分组，批量改档重画后保持展开
   const pair=k=>{const i=k.indexOf("|");return{source:k.slice(0,i),chat:k.slice(i+1)}};
   $$("#g-list .grow").forEach(r=>{const k=r.dataset.k;
