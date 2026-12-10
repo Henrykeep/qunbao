@@ -5101,3 +5101,12 @@ def test_parse_due_fixed_holidays():
     assert parse_due("元旦前", n) == datetime(2027, 1, 1, 23, 59)
     assert parse_due("年底前", n) == datetime(2026, 12, 31, 23, 59)
     assert parse_due("国庆", n) == datetime(2027, 10, 1, 23, 59)
+
+
+def test_parse_due_meal_and_work_words():
+    from datetime import datetime
+    from todo_match import parse_due
+    n = datetime(2026, 12, 10, 9, 0)
+    assert parse_due("下班前", n) == datetime(2026, 12, 10, 18, 0)
+    assert parse_due("明天下班前", n) == datetime(2026, 12, 11, 18, 0)
+    assert parse_due("午饭前", n) == datetime(2026, 12, 10, 12, 0)
