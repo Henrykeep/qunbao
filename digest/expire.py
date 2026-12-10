@@ -1,5 +1,5 @@
 """自动收起规则（纯函数，不碰数据库；0.43.30 从 app.py 拆出）：哪些待办该过期。
-三条规则：①「立刻/马上」类即时事项 6 小时后；②截止已过 1 天的待办；③没写截止的待办 14 天没动静。"""
+四条规则（含通知 NOTICE_DAYS 天过期）：①「立刻/马上」类即时事项 6 小时后；②截止已过 1 天的待办；③没写截止的待办 14 天没动静。"""
 import re
 from datetime import timedelta
 
@@ -9,6 +9,7 @@ from todo_match import parse_due
 IMMEDIATE_RE = re.compile(r"立刻|马上|立即|即刻|速来|速到|赶紧|赶快|现在就|现在到|紧急(?:开会|集合|会议)")
 STALE_TODO_DAYS = env_int("STALE_TODO_DAYS", 14, 1, 365)          # 没写截止的待办：14 天没人提、没人动，自动收起（置顶 / 挂着稍后提醒的不动）
 IMMEDIATE_HOURS = env_int("IMMEDIATE_HOURS", 6, 1, 72)           # 「立刻 / 马上去开会」这种当下的事，没写具体截止：6 小时后自动算过期
+NOTICE_DAYS = env_int("NOTICE_DAYS", 3, 1, 90)                     # 通知（不是待办）几天没更新就自动收起
 EXPIRED_VIEW_DAYS = 14   # 设置里「自动收起的待办」回看多久
 EXPIRED_HINT_DAYS = 3    # 首页提示只管近几天收起的
 OVERDUE_GRACE = env_int("OVERDUE_GRACE_HOURS", 24, 1, 720) * 3600         # 带截止的待办，过了截止多久才收起
