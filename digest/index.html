@@ -1790,8 +1790,10 @@ function drawGroups(){
       try{await api("/api/chat_mode",{chats:[pair(k)],mode:m});const c=SCHATS.find(x=>x.source+"|"+x.chat===k);if(c)c.mode=m;CHATS=[];setSummary();toast(`改为${MODE[m][0]}`)}catch(err){sel.value=old;sel.className=old;toast("没改成："+why(err))}};
   });
   drawBatch();
-  function drawBatch(){const b=$("#g-batch");b.hidden=!GSEL.size;
-    b.innerHTML=`<span>已选 ${GSEL.size} 个</span>${Object.entries(MODE).map(([m,[n]])=>`<button class="btn sm" data-m="${m}">${n}</button>`).join("")}<button class="btn sm" data-m="*">全选</button><button class="btn sm" data-m="">取消</button>`;
+  function drawBatch(){const b=$("#g-batch");b.hidden=!GSEL.size&&L.length<2;
+    /* 还没选任何群：只给一个「选中这 N 个」入口，筛出「不看」或搜出一批后不用逐个打勾 */
+    if(!GSEL.size)b.innerHTML=`<span>批量改档</span><button class="btn sm" data-m="*">选中这 ${L.length} 个</button>`;
+    else b.innerHTML=`<span>已选 ${GSEL.size} 个</span>${Object.entries(MODE).map(([m,[n]])=>`<button class="btn sm" data-m="${m}">${n}</button>`).join("")}<button class="btn sm" data-m="*">全选</button><button class="btn sm" data-m="">取消</button>`;
     b.querySelectorAll("button").forEach(x=>x.onclick=async()=>{tick();const m=x.dataset.m;if(!m){GSEL.clear();drawGroups();return}
       if(m==="*"){$$("#g-list .grow").forEach(r=>GSEL.add(r.dataset.k));drawGroups();return}
       await busy(x,"设置中…",async()=>{await api("/api/chat_mode",{chats:[...GSEL].map(pair),mode:m});toast(`${GSEL.size} 个群改为${MODE[m][0]}`);GSEL.clear();loadGroups()})})}
