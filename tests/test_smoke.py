@@ -4857,3 +4857,18 @@ def test_sys_alert_retries_when_push_fails(monkeypatch):
     result["ok"] = True
     asyncio.run(app_mod.sys_alert("t_alert", "k", bad, ("好", "y")))
     assert app_mod.kv_get("t_alert") == "1" and len(calls) == 2
+
+
+def test_backup_alert_once_and_recover(monkeypatch):
+    import asyncio
+    sent = []
+
+    async def fake_push(title, body, **kw):
+        sent.append(title)
+        return True
+    monkeypatch.setattr(app_mod, "push", fake_push)
+    app_mod.kv_set("backup_alert", "")
+    for age in (None, 100, 120, 5):
+        monkeypatch.setattr(app_mod, "backup_age_h", lambda a=age: a)
+        asyncio.run(app_mod.backup_alert())
+    assert len(sent) == 2 and "没备份" in sent[0] and sent[1] == "群报：备份恢复了"
