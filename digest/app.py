@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.14"
+VERSION = "0.43.15"
 
 
 
@@ -2232,57 +2232,47 @@ def stall_minutes():
     return age
 
 
+async def sys_alert(flag, key, bad, ok):
+    """系统提醒统一规则：出问题时只推一次（kv 标记），恢复后静音推一条；深夜（23–7 点）出问题也静音。
+    bad=(标题, 正文) 表示正在出问题，None 表示正常；ok=(标题, 正文) 是恢复提示。"""
+    if bad is None:
+        if kv_get(flag):
+            kv_set(flag, "")
+            await push(ok[0], ok[1], key=key, force=True, level="passive", web=False)
+        return
+    if kv_get(flag):
+        return
+    kv_set(flag, "1")
+    night = _nowdt().hour < 7 or _nowdt().hour >= 23
+    await push(bad[0], bad[1], key=key, force=True, level="passive" if night else "active", web=False)
+
+
 async def stall_alert():
-    """悄悄断流时 Bark 提醒一次（手机转发被杀/NapCat 掉线）：每次断流只提醒一回，恢复后再断才会再提醒。"""
+    """悄悄断流（手机转发被杀/NapCat 掉线）时提醒；每次断流只提醒一回。"""
     age = stall_minutes()
-    if age is None:
-        if kv_get("stall_alert"):
-            kv_set("stall_alert", "")
-            await push("群报：消息恢复了", "又收到新消息了，转发已恢复正常。断流期间的消息可能漏收，重要的群建议翻一下原文。",
-                       key="sys-stall", force=True, level="passive", web=False)
-        return
-    if kv_get("stall_alert"):
-        return
-    kv_set("stall_alert", "1")
-    h = age // 60
-    await push("群报：已 %d 小时没收到消息" % h, "QQ/微信显示在线，但一直没有新消息。检查转发手机的后台权限，或 NapCat 是否还登录着。",
-               key="sys-stall", force=True, level="passive" if _nowdt().hour < 7 or _nowdt().hour >= 23 else "active", web=False)
+    await sys_alert("stall_alert", "sys-stall",
+                    None if age is None else ("群报：已 %d 小时没收到消息" % (age // 60), "QQ/微信显示在线，但一直没有新消息。检查转发手机的后台权限，或 NapCat 是否还登录着。"),
+                    ("群报：消息恢复了", "又收到新消息了，转发已恢复正常。断流期间的消息可能漏收，重要的群建议翻一下原文。"))
 
 
 async def llm_alert():
-    """大模型报错（余额/密钥/地址）时 Bark 提醒一次：没人开首页就看不到黄条，消息却一直没人整理。恢复后静音推一条。"""
+    """大模型报错（余额/密钥/地址）时提醒：没人开首页就看不到黄条，消息却一直没人整理。"""
     err = llm_err_shown()
-    if not err:
-        if kv_get("llm_alert"):
-            kv_set("llm_alert", "")
-            await push("群报：大模型恢复了", "又能正常整理消息了，积压的会自动补上。", key="sys-llm", force=True, level="passive", web=False)
-        return
-    if kv_get("llm_alert"):
-        return
-    kv_set("llm_alert", "1")
-    night = _nowdt().hour < 7 or _nowdt().hour >= 23
-    await push("群报：大模型调用失败，消息暂停整理", err, key="sys-llm", force=True, level="passive" if night else "active", web=False)
+    await sys_alert("llm_alert", "sys-llm", ("群报：大模型调用失败，消息暂停整理", err) if err else None,
+                    ("群报：大模型恢复了", "又能正常整理消息了，积压的会自动补上。"))
 
 
 DISK_WARN_MB = 100
 
 
 async def disk_alert():
-    """磁盘只剩不到 100 MB 时 Bark 提醒一次（写满后数据库写入失败、消息丢失，比 healthz 503 早一步）；腾出空间后静音推一条恢复。"""
+    """磁盘只剩不到 100 MB 时提醒（写满后消息存不进去，比 healthz 503 早一步）；回到两倍阈值以上才算恢复，避免抖动。"""
     free = disk_free_mb()
-    if free is None:
+    if free is None or (DISK_WARN_MB <= free < DISK_WARN_MB * 2):
         return
-    if free >= DISK_WARN_MB * 2:  # 回到两倍阈值以上才算恢复，避免在线上抖动
-        if kv_get("disk_alert"):
-            kv_set("disk_alert", "")
-            await push("群报：磁盘空间恢复了", "剩余空间够用了，消息可以正常入库。", key="sys-disk", force=True, level="passive", web=False)
-        return
-    if free >= DISK_WARN_MB or kv_get("disk_alert"):
-        return
-    kv_set("disk_alert", "1")
-    night = _nowdt().hour < 7 or _nowdt().hour >= 23
-    await push("群报：服务器磁盘快满了（剩 %d MB）" % free, "写满后新消息会存不进去。清理 docker 镜像/日志，或扩容磁盘；设置页「数据库快照」可删旧快照。",
-               key="sys-disk", force=True, level="passive" if night else "active", web=False)
+    await sys_alert("disk_alert", "sys-disk",
+                    ("群报：服务器磁盘快满了（剩 %d MB）" % free, "写满后新消息会存不进去。清理 docker 镜像/日志，或扩容磁盘；设置页「数据库快照」可删旧快照。") if free < DISK_WARN_MB else None,
+                    ("群报：磁盘空间恢复了", "剩余空间够用了，消息可以正常入库。"))
 
 
 def disk_free_mb():
