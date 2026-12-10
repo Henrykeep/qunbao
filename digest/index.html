@@ -284,6 +284,7 @@ footer{margin-top:var(--s7);text-align:center;font-size:var(--t-2xs);color:var(-
 .sfilter{display:flex;gap:var(--s1h);align-items:center;margin:var(--s3) 0 var(--s0);font-size:var(--t-xs);color:var(--faint)}
 .sfilter span{flex:1}
 .offgrp>summary{cursor:pointer}
+.group.offgrp>summary{margin:0;padding:var(--s3) var(--s4)}
 .sgh{margin:var(--s3) 0 0;font-size:var(--t-xs);color:var(--faint)}
 .sres .st{margin-top:var(--s0);font-size:var(--t-md)}
 .sres{display:block}
@@ -1777,11 +1778,16 @@ function drawGroups(){
   const L=SCHATS.filter(c=>(!q||c.chat.toLowerCase().includes(q))&&(!GMODE||c.mode===GMODE)).sort((a,b)=>MODE_RANK(a.mode)-MODE_RANK(b.mode)||b.today-a.today||b.n-a.n);  // 先按盯的程度（重点→正常→只看@我→不看），同档再按今天消息多少
   /* 批量只作用于眼前看得见的群：筛选/搜索换了，被藏起来的已选项自动取消，免得一键改到看不见的群 */
   const vis=new Set(L.map(c=>c.source+"|"+c.chat));[...GSEL].forEach(k=>vis.has(k)||GSEL.delete(k));
-  const sec=(src,label)=>{const xs=L.filter(c=>c.source===src);if(!xs.length)return"";
-    return `<div class="gl">${label} · ${xs.length}</div><div class="group card">`+xs.map(c=>{const k=c.source+"|"+c.chat;return `<div class="grow" data-k="${esc(k)}">
+  const grow=c=>{const k=c.source+"|"+c.chat;return `<div class="grow" data-k="${esc(k)}">
       <label class="pick"><input type="checkbox" ${GSEL.has(k)?"checked":""} aria-label="选中"></label>
       <div class="gi"><b>${esc(c.chat)}</b><small>今天 ${c.today} 条 · 30 天 ${c.n} 条${c.ats?` · @我 ${c.ats}`:""}</small></div>
-      <select class="${c.mode}" aria-label="怎么盯">${Object.entries(MODE).map(([m,[n]])=>`<option value="${m}" ${c.mode===m?"selected":""}>${n}</option>`).join("")}</select></div>`}).join("")+`</div>`};
+      <select class="${c.mode}" aria-label="怎么盯">${Object.entries(MODE).map(([m,[n]])=>`<option value="${m}" ${c.mode===m?"selected":""}>${n}</option>`).join("")}</select></div>`};
+  /* 没筛选没搜索时，「不看」的群折进各分组底部一行，列表只剩要盯的；筛选/搜索时照常平铺 */
+  const fold=!q&&!GMODE;
+  const sec=(src,label)=>{const xs=L.filter(c=>c.source===src);if(!xs.length)return"";
+    const off=fold?xs.filter(c=>c.mode==="off"):[],on=fold?xs.filter(c=>c.mode!=="off"):xs;
+    return `<div class="gl">${label} · ${xs.length}</div>`+(on.length?`<div class="group card">${on.map(grow).join("")}</div>`:"")
+      +(off.length?`<details class="offgrp group card"><summary class="sgh">不看的 ${off.length} 个群</summary>${off.map(grow).join("")}</details>`:"")};
   const srcs=[...new Set(L.map(c=>c.source))];
   $("#g-list").innerHTML=(sec("QQ","QQ 群")+sec("微信","微信群")+srcs.filter(x=>x!=="QQ"&&x!=="微信").map(x=>sec(x,x)).join(""))||(q?emptyBox("没有匹配的群"):emptyBox("还没有群","有消息进来后，群会出现在这里"));
   const pair=k=>{const i=k.indexOf("|");return{source:k.slice(0,i),chat:k.slice(i+1)}};
@@ -1796,7 +1802,7 @@ function drawGroups(){
     if(!GSEL.size)b.innerHTML=`<span>批量改档</span><button class="btn sm" data-m="*">选中这 ${L.length} 个</button>`;
     else b.innerHTML=`<span>已选 ${GSEL.size} 个</span>${Object.entries(MODE).map(([m,[n]])=>`<button class="btn sm" data-m="${m}">${n}</button>`).join("")}<button class="btn sm" data-m="*">全选</button><button class="btn sm" data-m="">取消</button>`;
     b.querySelectorAll("button").forEach(x=>x.onclick=async()=>{tick();const m=x.dataset.m;if(!m){GSEL.clear();drawGroups();return}
-      if(m==="*"){$$("#g-list .grow").forEach(r=>GSEL.add(r.dataset.k));drawGroups();return}
+      if(m==="*"){$$("#g-list .grow").forEach(r=>r.closest("details:not([open])")||GSEL.add(r.dataset.k));drawGroups();return}
       /* 已经是目标档的群不再提交；全都已是就直说，别假装改了 */
       const todo=[...GSEL].filter(k=>{const c=SCHATS.find(y=>y.source+"|"+y.chat===k);return !c||c.mode!==m});
       if(!todo.length){toast(`选中的群已经都是「${MODE[m][0]}」`);GSEL.clear();drawGroups();return}
