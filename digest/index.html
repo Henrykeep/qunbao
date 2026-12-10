@@ -1580,7 +1580,7 @@ $("#sq").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){cons
 $("#sclr").onclick=()=>{$("#sq").value="";$("#sbox").classList.remove("has");renderRecent();search("");$("#sq").focus()};
 renderRecent();
 
-let chatName=null,chatSrc="",oldest=0,chatSeq=0,READ0=0;
+let NXC=null,chatName=null,chatSrc="",oldest=0,chatSeq=0,READ0=0;
 /* 群列表「有新消息」小点：比上次在这个群看到的位置新就亮；第一次打开时把当前最新位置当基线，免得所有群一起亮 */
 const unreadBase=()=>{let b=lsGet("qb_read_base");if(b==null){b=Math.max(0,...CHATS.map(c=>c.last_id||0));lsSet("qb_read_base",b)}return +b};
 const hasNew=c=>c.mode!=="off"&&(c.last_id||0)>Math.max(readGet("qb_read:"+c.source+"|"+c.chat),unreadBase());
@@ -1673,7 +1673,12 @@ function setCmode(m){const b=$("#cmode");b.dataset.m=m||"";b.textContent=m?(MODE
 $("#cmode").onclick=()=>{tick();modeSheet(chatSrc,chatName)};
 const atBottom=()=>window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-80;
 let NEWBELOW=0;
-function updToLatest(){updAtme();updRead();const b=$("#tolatestmsg");if(atBottom())NEWBELOW=0;b.textContent=NEWBELOW?`↓ ${NEWBELOW} 条新消息`:"↓ 最新";b.hidden=curView!=="msgs"||$("#msgs-chat").hidden||atBottom()||(!NEWBELOW&&document.documentElement.scrollHeight<window.innerHeight*1.6)}
+/* 读到底了：下面还有别的群亮着新消息，浮动按钮变成「下一群：群名 →」，一路点下去把所有群过一遍（@我 的群优先） */
+function nextUnread(){return CHATS.filter(c=>hasNew(c)&&!(c.chat===chatName&&(c.source||"")===chatSrc)).sort((a,b)=>unreadAts(b)-unreadAts(a)||b.last_ts-a.last_ts)[0]}
+function updToLatest(){updAtme();updRead();const b=$("#tolatestmsg"),inChat=curView==="msgs"&&!$("#msgs-chat").hidden;if(atBottom())NEWBELOW=0;
+  const nx=inChat&&atBottom()&&!NEWBELOW?nextUnread():null;b.dataset.nx=nx?"1":"";NXC=nx||null;
+  b.textContent=nx?`下一群：${nx.chat.length>10?nx.chat.slice(0,10)+"…":nx.chat} →`:NEWBELOW?`↓ ${NEWBELOW} 条新消息`:"↓ 最新";
+  b.hidden=!inChat||(!nx&&(atBottom()||(!NEWBELOW&&document.documentElement.scrollHeight<window.innerHeight*1.6)))}
 /* 还没滚到的 @我：群里几百条消息里最怕漏掉被点名的那条；有就在「最新」上面再出一个按钮，一点跳到下一条 */
 const atBelow=()=>$$("#cmsgs .m.atme").filter(e=>e.getBoundingClientRect().top>window.innerHeight-60);
 function updAtme(){const b=$("#toatme"),a=curView==="msgs"&&!$("#msgs-chat").hidden?atBelow():[];b.hidden=!a.length;if(a.length)b.textContent=`@我 ${a.length} 条 ↓`}
@@ -1681,7 +1686,7 @@ const readLine=()=>$("#cmsgs .readline");
 function updRead(){const b=$("#toread"),l=curView==="msgs"&&!$("#msgs-chat").hidden?readLine():null;b.hidden=!l||l.getBoundingClientRect().bottom>=0}  // 分隔线已滚出屏幕上方才亮：进群先到最新，想补看再一点回去
 $("#toread").onclick=()=>{const l=readLine();if(l){tick();l.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}};
 $("#toatme").onclick=()=>{const a=atBelow();if(a.length){tick();pinMsg(a[0],true)}};
-$("#tolatestmsg").onclick=()=>{tick();window.scrollTo({top:document.documentElement.scrollHeight,behavior:SMOOTH()})};
+$("#tolatestmsg").onclick=()=>{tick();if(NXC){openChat(NXC.chat,null,NXC.source);return}window.scrollTo({top:document.documentElement.scrollHeight,behavior:SMOOTH()})};
 window.addEventListener("scroll",debounce(updToLatest,120),{passive:true});
 /* 群聊打开时每 20 秒只拉新消息并追加；用户不在底部就不跳 */
 let POLLING=false;
