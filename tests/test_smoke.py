@@ -4893,3 +4893,20 @@ def test_offline_alert_once_and_recover(monkeypatch):
     app_mod.kv_set("heartbeat", str(int(app_mod._now())))
     asyncio.run(app_mod.offline_alert())
     assert sent[-1] == "群报：QQ 通道恢复了" and len(sent) == 2
+
+
+def test_pend_alert_once_and_recover(monkeypatch):
+    import asyncio
+    sent = []
+
+    async def fake_push(title, body, **kw):
+        sent.append(title)
+        return True
+    monkeypatch.setattr(app_mod, "push", fake_push)
+    monkeypatch.setattr(app_mod, "llm_err_shown", lambda: "")
+    monkeypatch.setattr(app_mod, "settings", lambda: {"auto_on": True})
+    app_mod.kv_set("pend_alert", "")
+    for rows, old in (([1], 100), ([1, 2], 4000), ([1, 2], 5000), ([], 0)):
+        monkeypatch.setattr(app_mod, "pending_info", lambda s=None, r=rows, o=old: (r, {"msgs": len(r), "oldest": o}))
+        asyncio.run(app_mod.pend_alert())
+    assert len(sent) == 2 and "没整理" in sent[0] and sent[1] == "群报：积压整理完了"
