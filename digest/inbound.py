@@ -31,7 +31,8 @@ def norm_ts(ts, now=None) -> int:
 
 CQ = re.compile(r"\[CQ:(\w+)([^\]]*)\]")
 CQ_NAME = {"image": "[图片]", "face": "", "record": "[语音]", "video": "[视频]", "file": "[文件]",
-           "reply": "", "forward": "[聊天记录]", "json": "[卡片]", "xml": "[卡片]", "mface": "[表情]"}
+           "reply": "", "forward": "[聊天记录]", "json": "[卡片]", "xml": "[卡片]", "mface": "[表情]", "bface": "[表情]", "dice": "[表情]", "rps": "[表情]",
+           "share": "[链接]", "location": "[位置]", "contact": "[名片]", "music": "[链接]", "poke": ""}
 
 
 def cq_images(raw: str) -> str:
