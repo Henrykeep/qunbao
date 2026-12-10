@@ -18,3 +18,11 @@ def test_due_weeks_and_month_phrases():
     assert parse_due("本月内", now) == datetime(2026, 12, 31, 23, 59)
     assert parse_due("下月初", now) == datetime(2027, 1, 1, 23, 59)
     assert parse_due("明天一早", now) == datetime(2026, 12, 11, 12, 0)
+
+
+def test_due_mid_month():
+    from datetime import datetime
+    from todo_match import parse_due
+    assert parse_due("月中前", datetime(2026, 12, 10, 22)) == datetime(2026, 12, 15, 23, 59)
+    assert parse_due("月中", datetime(2026, 12, 20, 9)) == datetime(2027, 1, 15, 23, 59)
+    assert parse_due("下月中", datetime(2026, 12, 10, 22)) == datetime(2027, 1, 15, 23, 59)
