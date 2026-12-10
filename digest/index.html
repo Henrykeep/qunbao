@@ -1757,6 +1757,7 @@ const saveSet=debounce(async()=>{
 addEventListener("pagehide",()=>saveSet.flush());
 /* 群设置：搜索、按 QQ/微信分组、按消息量排序、多选批量设档、吵闹群建议 */
 let GSEL=new Set(),GMODE="";
+const GOFF=new Set();
 async function loadGroups(){
   try{const [chats,sugg]=await Promise.all([api("/api/chats?hours=720"),api("/api/chat_suggest")]);SCHATS=chats;CHATS=[];setSummary();
     const sb=$("#g-sugg");
@@ -1788,9 +1789,10 @@ function drawGroups(){
   const sec=(src,label)=>{const xs=L.filter(c=>c.source===src);if(!xs.length)return"";
     const off=fold?xs.filter(c=>c.mode==="off"):[],on=fold?xs.filter(c=>c.mode!=="off"):xs;
     return `<div class="gl">${label} · ${xs.length}</div>`+(on.length?`<div class="group card">${on.map(grow).join("")}</div>`:"")
-      +(off.length?`<details class="offgrp group card"><summary class="sgh">不看的 ${off.length} 个群</summary>${off.map(grow).join("")}</details>`:"")};
+      +(off.length?`<details class="offgrp group card" data-src="${esc(src)}"${GOFF.has(src)?" open":""}><summary class="sgh">不看的 ${off.length} 个群</summary>${off.map(grow).join("")}</details>`:"")};
   const srcs=[...new Set(L.map(c=>c.source))];
   $("#g-list").innerHTML=(sec("QQ","QQ 群")+sec("微信","微信群")+srcs.filter(x=>x!=="QQ"&&x!=="微信").map(x=>sec(x,x)).join(""))||(q?emptyBox("没有匹配的群"):emptyBox("还没有群","有消息进来后，群会出现在这里"));
+  $$("#g-list details.offgrp").forEach(d=>d.addEventListener("toggle",()=>d.open?GOFF.add(d.dataset.src):GOFF.delete(d.dataset.src)));  // 展开过的「不看」分组，批量改档重画后保持展开
   const pair=k=>{const i=k.indexOf("|");return{source:k.slice(0,i),chat:k.slice(i+1)}};
   $$("#g-list .grow").forEach(r=>{const k=r.dataset.k;
     r.querySelector("input").onchange=e=>{tick();e.target.checked?GSEL.add(k):GSEL.delete(k);drawBatch()};
