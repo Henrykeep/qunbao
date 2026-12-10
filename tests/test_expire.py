@@ -13,3 +13,9 @@ def test_immediate_dead():
     assert expire.immediate_dead(r, nd)
     r2 = {"title": "交作业", "detail": "", "due": "", "quote": ""}
     assert not expire.immediate_dead(r2, nd)
+
+
+def test_expired_windows_shared():
+    import expire, app
+    assert app.EXPIRED_VIEW_DAYS == expire.EXPIRED_VIEW_DAYS == 14
+    assert app.EXPIRED_HINT_DAYS == expire.EXPIRED_HINT_DAYS == 3
