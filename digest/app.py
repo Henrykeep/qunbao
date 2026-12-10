@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.6"
+VERSION = "0.43.7"
 
 
 
@@ -2204,6 +2204,16 @@ def backup_age_h():
 HEALTH_MIN_DISK_MB = 20
 
 
+def last_msg_age_min():
+    """最近一条入库消息距今多少分钟；还没有消息返回 None（healthz 里能看出 QQ/微信是否悄悄断流）。"""
+    try:
+        with db() as c:
+            r = c.execute("SELECT MAX(ts) t FROM msgs").fetchone()
+    except Exception:
+        return None
+    return round(_age(r["t"]) / 60) if r and r["t"] else None
+
+
 def disk_free_mb():
     """数据目录所在磁盘剩余空间（MB）；读不到返回 None。小服务器磁盘写满会让数据库写入失败。"""
     try:
@@ -3212,7 +3222,7 @@ def healthz():
     if free is not None and free < HEALTH_MIN_DISK_MB:  # 磁盘快写满：数据库写入会失败，让 docker 标 unhealthy
         _log.error("healthz 磁盘仅剩 %s MB", free)
         return JSONResponse({"ok": False, "version": VERSION, "disk_free_mb": free}, status_code=503)
-    return {"ok": True, "version": VERSION, "backup_age_h": backup_age_h(), "disk_free_mb": free, "loop_lag_s": _watchdog.lag_s(), "loop_restarts": dict(LOOP_RESTARTS)}
+    return {"ok": True, "version": VERSION, "backup_age_h": backup_age_h(), "disk_free_mb": free, "last_msg_age_min": last_msg_age_min(), "loop_lag_s": _watchdog.lag_s(), "loop_restarts": dict(LOOP_RESTARTS)}
 
 
 migrate_items()
