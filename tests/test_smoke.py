@@ -4790,6 +4790,7 @@ def test_stall_alert_once(monkeypatch):
 
     async def fake_push(title, body, **kw):
         sent.append(title)
+        return True
     monkeypatch.setattr(app_mod, "push", fake_push)
     monkeypatch.setattr(app_mod, "stall_minutes", lambda: 500)
     app_mod.kv_set("stall_alert", "")
@@ -4811,6 +4812,7 @@ def test_llm_alert_once(monkeypatch):
 
     async def fake_push(title, body, **kw):
         sent.append(title)
+        return True
     monkeypatch.setattr(app_mod, "push", fake_push)
     monkeypatch.setattr(app_mod, "llm_err_shown", lambda: "余额不足")
     app_mod.kv_set("llm_alert", "")
@@ -4829,9 +4831,29 @@ def test_disk_alert_once_and_recover(monkeypatch):
 
     async def fake_push(title, body, **kw):
         sent.append(title)
+        return True
     monkeypatch.setattr(app_mod, "push", fake_push)
     app_mod.kv_set("disk_alert", "")
     for free in (50, 40, 150, 300):
         monkeypatch.setattr(app_mod, "disk_free_mb", lambda f=free: f)
         asyncio.run(app_mod.disk_alert())
     assert len(sent) == 2 and "磁盘快满" in sent[0] and sent[1] == "群报：磁盘空间恢复了"
+
+
+def test_sys_alert_retries_when_push_fails(monkeypatch):
+    import asyncio
+    calls = []
+    result = {"ok": False}
+
+    async def fake_push(title, body, **kw):
+        calls.append(title)
+        return result["ok"]
+    monkeypatch.setattr(app_mod, "push", fake_push)
+    monkeypatch.setattr(app_mod, "in_quiet", lambda s: False)
+    app_mod.kv_set("t_alert", "")
+    bad = ("坏", "x")
+    asyncio.run(app_mod.sys_alert("t_alert", "k", bad, ("好", "y")))
+    assert app_mod.kv_get("t_alert") == ""  # 没推出去，不记标记
+    result["ok"] = True
+    asyncio.run(app_mod.sys_alert("t_alert", "k", bad, ("好", "y")))
+    assert app_mod.kv_get("t_alert") == "1" and len(calls) == 2
