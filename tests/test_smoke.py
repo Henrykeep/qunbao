@@ -4703,3 +4703,4 @@ def test_search_flag_shetuan():
     sql, _, _, _ = a.parse_search("有社团")
     assert "招新" in sql and "有社团" in a.SEARCH_FLAGS
     assert "三方" in a.parse_search("有毕业")[0] and "有毕业" in a.SEARCH_FLAGS
+    assert "保研" in a.parse_search("有升学")[0] and "有升学" in a.SEARCH_FLAGS
