@@ -1508,7 +1508,7 @@ function renderChats(){
   S.filter(c=>tg(c)<4).forEach(c=>{const t=tg(c);if(t!==last){html+=`<div class="sgh">${t<0?"置顶":TIERS[t]}</div>`;last=t}html+=row(c)});
   if(off.length)html+=`<details class="offgrp"><summary class="sgh">已静音 ${off.length} 个群</summary>${off.map(row).join("")}</details>`;
   $("#clist").innerHTML=S.length?html:emptyBox("还没有消息","连上 QQ 或微信后，这里能翻所有群的原始记录");
-  $("#allrd")?.addEventListener("click",()=>{tick();lsSet("qb_read_base",Math.max(unreadBase(),...CHATS.map(c=>c.last_id||0)));renderChats()});  // 只清小点，@我 标记不动
+  $("#allrd")?.addEventListener("click",()=>{tick();const was=unreadBase();lsSet("qb_read_base",Math.max(was,...CHATS.map(c=>c.last_id||0)));renderChats();toast(`${nn} 个群已标为已读`,()=>{lsSet("qb_read_base",was);renderChats()})});  // 只清小点，@我 标记不动
   $$(".crow").forEach(b=>{b.onclick=()=>{if(b._sw){b._sw=0;return}tick();openChat(b.dataset.chat,null,b.dataset.src)};swipeRow(b);longPress(b,()=>modeSheet(b.dataset.src,b.dataset.chat))});
 }
 /* 原文群列表：左滑一行 → 怎么盯 */
