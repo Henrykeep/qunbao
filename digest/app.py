@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.38"
+VERSION = "0.43.39"
 
 
 
@@ -2776,9 +2776,12 @@ def digests(limit: int = 30):
 def expired_todos():
     """最近 EXPIRED_VIEW_DAYS 天被自动收起的「没写截止」待办（带截止且已过的是真过期，不列）。恢复走 /api/todo done:false。"""
     with db() as c:
+        since = _now() - EXPIRED_VIEW_DAYS * 86400
         rows = c.execute("SELECT id, title, chat, updated_ts FROM items WHERE status='expired' AND kind='todo' AND due='' AND updated_ts>=? "
-                         "ORDER BY updated_ts DESC LIMIT 30", (_now() - EXPIRED_VIEW_DAYS * 86400,)).fetchall()
-    return [{"key": f"item:{r['id']}", "title": r["title"], "chat": r["chat"], "ts": r["updated_ts"]} for r in rows]
+                         "ORDER BY updated_ts DESC LIMIT 30", (since,)).fetchall()
+        total = c.execute("SELECT COUNT(*) FROM items WHERE status='expired' AND kind='todo' AND due='' AND updated_ts>=?", (since,)).fetchone()[0]
+    # total 是真实总数：列表最多给 30 条，「全部恢复」恢复的是 total 条，前端据此写「共 N 条」而不是猜「30+」
+    return {"total": total, "items": [{"key": f"item:{r['id']}", "title": r["title"], "chat": r["chat"], "ts": r["updated_ts"]} for r in rows]}
 
 
 @app.post("/api/expired/restore", dependencies=[Depends(auth)])
