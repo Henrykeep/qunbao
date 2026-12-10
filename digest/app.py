@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.16"
+VERSION = "0.43.17"
 
 
 
@@ -2126,11 +2126,13 @@ async def scheduler():
             try:
                 await flush_held()
                 await check_reminders()
-                await stall_alert()
-                await llm_alert()
-                await disk_alert()
             except Exception as ex:
                 _log.warning("截止提醒失败: %s", ex)
+            for alert in (stall_alert, llm_alert, disk_alert, backup_alert):  # 各自独立：一个报错不挡住后面的
+                try:
+                    await alert()
+                except Exception as ex:
+                    _log.warning("系统提醒 %s 失败: %s", alert.__name__, ex)
             if not _within(qq_cleaned, 6 * 3600):  # 每 6 小时清一次 QQ 媒体缓存（启动后先清一次）
                 qq_cleaned = _clock()
                 with contextlib.suppress(Exception):
@@ -2260,6 +2262,17 @@ async def llm_alert():
     err = llm_err_shown()
     await sys_alert("llm_alert", "sys-llm", ("群报：大模型调用失败，消息暂停整理", err) if err else None,
                     ("群报：大模型恢复了", "又能正常整理消息了，积压的会自动补上。"))
+
+
+BACKUP_STALE_H = 72
+
+
+async def backup_alert():
+    """数据库快照超过 72 小时没更新时提醒（每天凌晨自动备份，停了说明备份挂了而没人知道）；还没有快照不算。"""
+    age = backup_age_h()
+    await sys_alert("backup_alert", "sys-backup",
+                    ("群报：数据库已 %d 天没备份" % (age // 24), "每天凌晨的自动快照停了。看一眼磁盘空间和服务日志；设置页「数据库快照」可手动备份。") if age is not None and age >= BACKUP_STALE_H else None,
+                    ("群报：备份恢复了", "数据库快照又在正常更新了。"))
 
 
 DISK_WARN_MB = 100
