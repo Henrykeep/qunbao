@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.18"
+VERSION = "0.43.19"
 
 
 
@@ -2128,7 +2128,7 @@ async def scheduler():
                 await check_reminders()
             except Exception as ex:
                 _log.warning("截止提醒失败: %s", ex)
-            for alert in (stall_alert, offline_alert, llm_alert, disk_alert, backup_alert):  # 各自独立：一个报错不挡住后面的
+            for alert in (stall_alert, offline_alert, llm_alert, pend_alert, disk_alert, backup_alert):  # 各自独立：一个报错不挡住后面的
                 try:
                     await alert()
                 except Exception as ex:
@@ -2285,6 +2285,20 @@ async def llm_alert():
 
 
 BACKUP_STALE_H = 72
+PEND_STUCK_MIN = 60
+
+
+async def pend_alert():
+    """有消息等了超过 60 分钟还没整理（自动整理开着、且不是大模型报错——那个有单独提醒）时提醒；积压清掉后静音推一条恢复。"""
+    s = settings()
+    stuck = None
+    if s.get("auto_on") and not llm_err_shown():
+        rows, d = await asyncio.to_thread(pending_info, s)
+        if rows and d.get("oldest", 0) >= PEND_STUCK_MIN * 60:
+            stuck = (d["msgs"], d["oldest"] // 60)
+    await sys_alert("pend_alert", "sys-pend",
+                    None if stuck is None else ("群报：%d 条消息 %s没整理" % (stuck[0], ("%d 分钟" % stuck[1]) if stuck[1] < 120 else ("%d 小时" % (stuck[1] // 60))), "自动整理好像卡住了，消息先存着没丢。看一眼服务是否在跑、模型接口是否可达；首页状态行也会写原因。"),
+                    ("群报：积压整理完了", "待整理的消息已经清空，自动整理恢复正常。"))
 
 
 async def backup_alert():
