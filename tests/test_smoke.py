@@ -5124,3 +5124,8 @@ def test_msgs_tab_dot_wired():
     h = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert 'id="msgdot"' in h and "updMsgDot" in h and "quietChats" in h
     assert h.count("updMsgDot()") >= 3
+
+
+def test_frontend_atme_jump_button():
+    h = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert 'id="toatme"' in h and "function updAtme" in h and "updAtme();const b=$(\"#tolatestmsg\")" in h
