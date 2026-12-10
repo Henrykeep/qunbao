@@ -27,3 +27,7 @@ def immediate_dead(r, nd) -> bool:
 def overdue_dead(due, nd) -> bool:
     d = parse_due(due, nd)
     return bool(d) and (nd - d).total_seconds() > OVERDUE_GRACE
+
+
+# 「自动收起的待办」的唯一口径（首页提示 / 设置列表 / 全部恢复共用，0.43.41 收敛）：只含没写截止的待办，带截止且已过的是真过期不算
+EXPIRED_TODO_WHERE = "status='expired' AND kind='todo' AND due='' AND updated_ts>=?"
