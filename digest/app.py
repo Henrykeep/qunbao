@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.35"
+VERSION = "0.43.36"
 
 
 
@@ -2779,6 +2779,15 @@ def expired_todos():
         rows = c.execute("SELECT id, title, chat, updated_ts FROM items WHERE status='expired' AND kind='todo' AND due='' AND updated_ts>=? "
                          "ORDER BY updated_ts DESC LIMIT 30", (_now() - EXPIRED_VIEW_DAYS * 86400,)).fetchall()
     return [{"key": f"item:{r['id']}", "title": r["title"], "chat": r["chat"], "ts": r["updated_ts"]} for r in rows]
+
+
+@app.post("/api/expired/restore", dependencies=[Depends(auth)])
+def restore_expired():
+    """「全部恢复」一次请求、一个事务放回首页（以前前端逐条请求，断网半路停下只恢复一部分，还受列表 30 条上限限制）。"""
+    with db() as c:
+        n = c.execute("UPDATE items SET status='open', updated_ts=? WHERE status='expired' AND kind='todo' AND due='' AND updated_ts>=?",
+                      (_now(), _now() - EXPIRED_VIEW_DAYS * 86400)).rowcount
+    return {"ok": True, "n": n}
 
 
 @app.post("/api/todo", dependencies=[Depends(auth)])
