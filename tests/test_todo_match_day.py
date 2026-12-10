@@ -27,3 +27,13 @@ def test_week_and_month_end():
     assert parse_due("下周", N) == datetime(2026, 12, 20, 23, 59)
     assert parse_due("月底", N) == datetime(2026, 12, 31, 23, 59)
     assert parse_due("下月底", N) == datetime(2027, 1, 31, 23, 59)
+
+
+def test_due_midnight24_relative_days_dotted():
+    from datetime import datetime
+    from todo_match import parse_due
+    nd = datetime(2026, 12, 10, 20, 0)
+    assert parse_due("明天24点前", nd) == datetime(2026, 12, 11, 23, 59)
+    assert parse_due("三天内", nd) == datetime(2026, 12, 13, 23, 59)
+    assert parse_due("3天后", nd) == datetime(2026, 12, 13, 23, 59)
+    assert parse_due("12.20前", nd) == datetime(2026, 12, 20, 23, 59)
