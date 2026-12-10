@@ -1448,6 +1448,11 @@ function modeSheet(src,chat){
   $("#modeopts").innerHTML=Object.entries(MODE).map(([k,[n,d]])=>`<button class="modeopt ${k===cur?"on":""}" data-m="${k}"><i></i><div><b>${n}</b><span>${d}</span></div></button>`).join("");
   const pinned=!!(CHATS.find(c=>c.chat===chat&&c.source===src)||{}).pin||(ST&&pinOf(src,chat,ST.chat_pins)>0);
   $("#modeopts").insertAdjacentHTML("beforeend",`<button class="modeopt pinopt" id="pinopt"><i></i><div><b>${pinned?"取消置顶":"置顶这个群"}</b><span>只管排在列表哪里，和上面怎么盯互不影响</span></div></button>`);
+  const cc=CHATS.find(c=>c.chat===chat&&c.source===src),rk="qb_read:"+src+"|"+chat;
+  if(cc&&(hasNew(cc)||unreadAts(cc))){  // 有新消息/@我 没看：不进群也能直接清掉（可撤销）
+    $("#modeopts").insertAdjacentHTML("beforeend",`<button class="modeopt pinopt" id="rdopt"><i></i><div><b>标为已读</b><span>清掉这个群的新消息和 @我 小点，不用点进去</span></div></button>`);
+    $("#rdopt").onclick=()=>{tick();sheetOff($("#modeSheet"));const was=lsGet(rk);readSet(rk,cc.last_id||0);renderChats();
+      toast("已标为已读",()=>{was==null?localStorage.removeItem(rk):lsSet(rk,was);renderChats();updMsgDot()})}}
   const sh=$("#modeSheet");sheetOn(sh);
   $("#pinopt").onclick=async()=>{tick();sheetOff(sh);
     try{await api("/api/chat_pin",{source:src,chat,pin:!pinned});
