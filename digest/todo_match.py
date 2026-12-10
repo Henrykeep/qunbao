@@ -27,6 +27,23 @@ def parse_due(text: str, now: datetime) -> datetime | None:
             if w in t:
                 day = (now + timedelta(days=n)).replace(hour=0, minute=0, second=0, microsecond=0)
                 break
+    if day is None:  # 没写月份：「25号前」「下个月5号」「本月25日」
+        m = re.search(r"(下个?月|下下个?月|本月|这个月|这月)?\s*(\d{1,2})\s*[日号](?![楼线门院馆厅机教宿窗口食堂车厢座位组桌柜口岗区栋店库])", t)
+        if m:
+            add = 2 if (m.group(1) or "").startswith("下下") else 1 if (m.group(1) or "").startswith("下") else 0
+            y, mo = now.year, now.month + add
+            y, mo = y + (mo - 1) // 12, (mo - 1) % 12 + 1
+            try:
+                day = datetime(y, mo, int(m.group(2)), tzinfo=now.tzinfo)
+            except ValueError:
+                return None
+            if not m.group(1) and day.date() < now.date() - timedelta(days=7):  # 只说「5号」且早过了一周：指下个月的5号
+                day = datetime(y + mo // 12, mo % 12 + 1, int(m.group(2)), tzinfo=now.tzinfo) if int(m.group(2)) <= 28 else day
+    if day is None and re.search(r"周末", t) and not re.search(r"周末[^前]*[一二三四五六日天]", t):  # 「周末」「本周末」「下周末」：取那周日
+        base = (now - timedelta(days=now.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
+        day = base + timedelta(days=6 + (7 if "下周末" in t or "下个周末" in t else 0))
+        if day.date() < now.date():
+            day += timedelta(days=7)
     if day is None:
         m = re.search(r"(下下|下个?|本|这)?(?:周|星期|礼拜)([一二三四五六日天])", t)
         if m:
