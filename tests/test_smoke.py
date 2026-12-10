@@ -4704,3 +4704,20 @@ def test_search_flag_shetuan():
     assert "招新" in sql and "有社团" in a.SEARCH_FLAGS
     assert "三方" in a.parse_search("有毕业")[0] and "有毕业" in a.SEARCH_FLAGS
     assert "保研" in a.parse_search("有升学")[0] and "有升学" in a.SEARCH_FLAGS
+
+
+def test_restore_snapshot(tmp_path):
+    import sqlite3, restore
+    db = str(tmp_path / "q.db"); bk = tmp_path / "backups"; bk.mkdir()
+    for p, v in ((db, "new"), (str(bk / "qunbao-20260101.db"), "old")):
+        x = sqlite3.connect(p); x.execute("create table t(v)"); x.execute("insert into t values(?)", (v,)); x.commit(); x.close()
+    (bk / "qunbao-20260102.db").write_bytes(b"garbage" * 100)
+    assert [os.path.basename(s) for s in restore.snapshots(db)] == ["qunbao-20260102.db", "qunbao-20260101.db"]
+    try:
+        restore.restore(str(bk / "qunbao-20260102.db"), db); assert False
+    except Exception:
+        pass
+    assert sqlite3.connect(db).execute("select v from t").fetchone()[0] == "new"
+    restore.restore(str(bk / "qunbao-20260101.db"), db)
+    assert sqlite3.connect(db).execute("select v from t").fetchone()[0] == "old"
+    assert os.path.exists(db + ".before-restore")
