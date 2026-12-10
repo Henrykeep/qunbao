@@ -1878,7 +1878,7 @@ fill("#s-hour2",[[-1,"关闭"],...hs],s.digest_hour2??-1);fill("#s-qs",[[-1,"关
 async function loadExpired(){
   try{const R=await api("/api/expired"),L=R.items;const on=L.length>0;["#exp-gl","#expbox","#exp-gd"].forEach(i=>{$(i).hidden=!on});
     $("#expbox").innerHTML=L.map((x,i)=>`<div class="row"><span class="rl">${esc(x.title)}<small>${esc(x.chat)} · ${ago(x.ts)}收起</small></span><button class="btn ghost" data-i="${i}">恢复</button></div>`).join("")+(L.length>1?`<div class="row"><span class="rl"><small>共 ${R.total} 条</small></span><button class="btn ghost" id="exp-all">全部恢复</button></div>`:"");
-    const ea=$("#exp-all");if(ea)ea.onclick=()=>busy(ea,"恢复中…",async()=>{
+    const ea=$("#exp-all");if(ea)ea.onclick=()=>R.total>=5&&!confirm(`把 ${R.total} 条没截止的待办全放回首页？`)?0:busy(ea,"恢复中…",async()=>{
       try{const r=await api("/api/expired/restore",{});toast(`已放回首页 ${r.n} 条`)}catch(e){toast("没恢复完："+why(e))}
       loadExpired()});
     $$("#expbox button[data-i]").forEach(b=>b.onclick=()=>busy(b,"恢复中…",async()=>{
