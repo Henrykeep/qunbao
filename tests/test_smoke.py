@@ -4757,3 +4757,13 @@ def test_healthz_unhealthy_when_disk_nearly_full(monkeypatch):
     monkeypatch.setattr(app_mod, "disk_free_mb", lambda: 5)
     r = c.get("/healthz")
     assert r.status_code == 503 and r.json()["disk_free_mb"] == 5
+
+
+def test_backup_removes_stale_tmp(tmp_path, monkeypatch):
+    import app as A
+    monkeypatch.setattr(A, "DB", str(tmp_path / "x.db"))
+    d = tmp_path / "backups"; d.mkdir(); (d / "qunbao-20200101.db.tmp").write_bytes(b"x" * 10)
+    monkeypatch.setattr(A, "disk_free_mb", lambda: 0)
+    with pytest.raises(RuntimeError):
+        A.backup_db()
+    assert not (d / "qunbao-20200101.db.tmp").exists()
