@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.11"
+VERSION = "0.43.12"
 
 
 
@@ -2244,7 +2244,7 @@ async def stall_alert():
     kv_set("stall_alert", "1")
     h = age // 60
     await push("群报：已 %d 小时没收到消息" % h, "QQ/微信显示在线，但一直没有新消息。检查转发手机的后台权限，或 NapCat 是否还登录着。",
-               key="sys-stall", force=True, level="active", web=False)
+               key="sys-stall", force=True, level="passive" if _nowdt().hour < 7 or _nowdt().hour >= 23 else "active", web=False)
 
 
 def disk_free_mb():
