@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.3"
+VERSION = "0.43.4"
 
 
 
@@ -2164,19 +2164,24 @@ def backup_db(keep=None):
     if free is not None and free < size * 2 + HEALTH_MIN_DISK_MB:  # 快照要写一份和库一样大的文件；磁盘紧张时硬写会把库本身挤到写不进
         raise RuntimeError("磁盘剩余 %s MB，不够再存一份 %s MB 的快照，跳过" % (free, size))
     dst = os.path.join(d, "qunbao-" + _today().replace("-", "") + ".db")
-    src = db(); out = _sq.connect(dst)
+    tmp = dst + ".tmp"  # 先写临时文件、校验通过再换名：写到一半断电/写满，不会留下半份快照顶掉今天的好快照
     try:
-        src.backup(out)
+        src = db(); out = _sq.connect(tmp)
+        try:
+            src.backup(out)
+        finally:
+            out.close(); src.close()
+        chk = _sq.connect(tmp)
+        try:
+            ok = chk.execute("PRAGMA quick_check").fetchone()[0] == "ok"
+        finally:
+            chk.close()
+        if not ok:
+            raise RuntimeError("backup quick_check failed")
+        os.replace(tmp, dst)
     finally:
-        out.close(); src.close()
-    chk = _sq.connect(dst)
-    try:
-        ok = chk.execute("PRAGMA quick_check").fetchone()[0] == "ok"
-    finally:
-        chk.close()
-    if not ok:  # 坏快照不能占名额挤掉好的
-        os.remove(dst)
-        raise RuntimeError("backup quick_check failed")
+        with contextlib.suppress(OSError):
+            os.remove(tmp)
     for f in sorted(x for x in os.listdir(d) if x.startswith("qunbao-") and x.endswith(".db"))[:-(keep or BACKUP_KEEP)]:
         os.remove(os.path.join(d, f))
     return dst
