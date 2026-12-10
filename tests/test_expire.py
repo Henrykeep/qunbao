@@ -25,4 +25,4 @@ def test_expired_api_total(tmp_path=None):
     import app as A
     from fastapi.testclient import TestClient
     src = open(A.__file__).read()
-    assert '"total": total' in src and "COUNT(*) FROM items WHERE status='expired'" in src
+    assert '"total": total' in src and 'COUNT(*) FROM items WHERE " + EXPIRED_TODO_WHERE' in src
