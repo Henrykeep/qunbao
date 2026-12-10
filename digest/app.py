@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.42"
+VERSION = "0.43.43"
 
 
 
@@ -2787,9 +2787,10 @@ def expired_todos():
 @app.post("/api/expired/restore", dependencies=[Depends(auth)])
 def restore_expired():
     """「全部恢复」一次请求、一个事务放回首页（以前前端逐条请求，断网半路停下只恢复一部分，还受列表 30 条上限限制）。"""
+    now = _now()
     with db() as c:
-        n = c.execute("UPDATE items SET status='open', updated_ts=? WHERE " + EXPIRED_TODO_WHERE,
-                      (_now(), _now() - EXPIRED_VIEW_DAYS * 86400)).rowcount
+        n = c.execute("UPDATE items SET status='open', updated_ts=?, first_ts=? WHERE " + EXPIRED_TODO_WHERE,  # first_ts 重置：「马上开会」类恢复后重新给 IMMEDIATE_HOURS，否则下一轮又被收起
+                      (now, now, now - EXPIRED_VIEW_DAYS * 86400)).rowcount
     return {"ok": True, "n": n}
 
 
