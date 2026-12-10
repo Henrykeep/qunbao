@@ -5117,3 +5117,10 @@ def test_chats_expose_last_id():
     r = c.get("/api/chats", headers=AUTH)
     assert r.status_code == 200
     assert all("last_id" in c for c in r.json())
+
+
+def test_msgs_tab_dot_wired():
+    # 底栏「原文」小点：有群新消息/@我 没看就亮；不在原文页时轮询也要悄悄拉群列表
+    h = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert 'id="msgdot"' in h and "updMsgDot" in h and "quietChats" in h
+    assert h.count("updMsgDot()") >= 3
