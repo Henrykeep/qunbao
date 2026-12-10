@@ -5141,3 +5141,8 @@ def test_readline_shows_new_count():
 def test_chat_list_only_new_filter():
     html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert 'id="onlynew"' in html and "ONLYNEW" in html
+
+
+def test_chat_list_only_at_filter():
+    html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert 'id="onlyat"' in html and 'ONLYNEW==="at"' in html
