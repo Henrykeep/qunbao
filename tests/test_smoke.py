@@ -5040,6 +5040,10 @@ def test_expired_todos_listed_and_restorable():
         c.execute(f"INSERT INTO items({cols}) VALUES('todo','expired','有截止','', '明天','群A','','',0,0,0,'QQ',?, '',?)", (now - 99999, now - 3600))
     L = A.expired_todos()
     assert [x["title"] for x in L] == ["无截止"]
+    assert A.restore_expired()["n"] == 1  # 一次放回，带截止的不动
+    assert A.expired_todos() == []
+    with A.db() as c:
+        assert sorted(r[0] for r in c.execute("SELECT status FROM items")) == ["expired", "open"]
 
 
 def test_expire_rules_pure():
