@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.5"
+VERSION = "0.43.6"
 
 
 
@@ -2085,7 +2085,7 @@ async def supervise(name: str, make, retry: float = 5.0, cap: float = 120.0):
 
 async def scheduler():
     async def loop():
-        last, cleaned, qq_cleaned = set(), None, 0.0
+        last, qq_cleaned = set(), 0.0
         if kv_get("rule_backfill") != VERSION:  # 升级后补一遍最近几小时漏掉的查寝/点名/开会待办（每个版本一次）
             kv_set("rule_backfill", VERSION)
             try:
@@ -2132,8 +2132,8 @@ async def scheduler():
                 qq_cleaned = _clock()
                 with contextlib.suppress(Exception):
                     await asyncio.to_thread(clean_qq_cache)
-            if now.hour == 4 and cleaned != now.date():  # 每天凌晨清理过期消息（不依赖正好 4:00 这一分钟醒着）
-                cleaned = now.date()
+            if now.hour >= 4 and kv_get("pruned_day") != _today():  # 每天清理过期消息+备份：4 点后第一次醒来就做，记在库里——4 点那会儿服务不在（重启/升级）也会补上，重启也不会重做
+                kv_set("pruned_day", _today())
                 with contextlib.suppress(Exception):
                     probs = await asyncio.to_thread(prune_db)
                     if probs:  # 备份失败 / 磁盘将满：不再只写日志，Bark 提醒一次（每天凌晨最多一条）
