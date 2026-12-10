@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.19"
+VERSION = "0.43.20"
 
 
 
@@ -2234,6 +2234,9 @@ def stall_minutes():
     return age
 
 
+ALERT_REPEAT_S = 24 * 3600
+
+
 async def sys_alert(flag, key, bad, ok):
     """系统提醒统一规则：出问题时只推一次（kv 标记），恢复后静音推一条；深夜（23–7 点）出问题也静音。
     bad=(标题, 正文) 表示正在出问题，None 表示正常；ok=(标题, 正文) 是恢复提示。"""
@@ -2242,11 +2245,18 @@ async def sys_alert(flag, key, bad, ok):
         if kv_get(flag) and (await push(ok[0], ok[1], key=key, force=True, level="passive", web=False) or in_quiet(settings())):
             kv_set(flag, "")
         return
-    if kv_get(flag):
-        return
     night = _nowdt().hour < 7 or _nowdt().hour >= 23
+    last = kv_int(flag)
+    if last:
+        # 问题一整天还没解决：白天再提醒一次（只推一次容易被淹没），之后每 24 小时一次；旧版标记「1」按刚提醒过处理
+        if last < 10**9:
+            kv_set(flag, str(int(_now())))
+            return
+        if night or _now() - last < ALERT_REPEAT_S:
+            return
+        bad = ("[仍未解决] " + bad[0], bad[1])
     if await push(bad[0], bad[1], key=key, force=True, level="passive" if night else "active", web=False) or in_quiet(settings()):
-        kv_set(flag, "1")
+        kv_set(flag, str(int(_now())))
 
 
 async def stall_alert():
