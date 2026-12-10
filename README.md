@@ -54,4 +54,6 @@ QQ 和微信的群放在同一个界面里看：「原文」可以按 全部 / Q
 
 ## 更新
     git pull && docker compose up -d --build qunbao
-数据都在 `./data/qunbao.db`，更新不会丢。
+数据都在 `./data/qunbao.db`，更新不会丢。每天自动留一份快照在 `./data/backups/`。
+
+出问题要回滚：先 `docker compose stop qunbao`，再 `docker compose run --rm qunbao python restore.py latest`（不带参数则列出所有快照，也可指定某一份），最后 `docker compose up -d`。恢复前原库会另存为 `qunbao.db.before-restore`。
