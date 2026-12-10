@@ -1773,7 +1773,7 @@ function drawGroups(){
   const gm=$("#g-modes");gm.hidden=Object.keys(cnt).length<2;
   gm.innerHTML=[["","全部",SCHATS.length],...Object.entries(MODE).filter(([m])=>cnt[m]).map(([m,[n]])=>[m,n,cnt[m]])].map(([m,n,k])=>`<button class="btn sm${m===GMODE?" on":""}" data-m="${m}" aria-pressed="${m===GMODE}">${n} ${k}</button>`).join("");
   gm.querySelectorAll("button").forEach(b=>b.onclick=()=>{tick();GMODE=b.dataset.m;drawGroups()});
-  const L=SCHATS.filter(c=>(!q||c.chat.toLowerCase().includes(q))&&(!GMODE||c.mode===GMODE)).sort((a,b)=>b.today-a.today||b.n-a.n);
+  const L=SCHATS.filter(c=>(!q||c.chat.toLowerCase().includes(q))&&(!GMODE||c.mode===GMODE)).sort((a,b)=>(a.mode==='off')-(b.mode==='off')||b.today-a.today||b.n-a.n);  // 「不看」的群沉到各分组底部，别挤在吵闹群前面
   /* 批量只作用于眼前看得见的群：筛选/搜索换了，被藏起来的已选项自动取消，免得一键改到看不见的群 */
   const vis=new Set(L.map(c=>c.source+"|"+c.chat));[...GSEL].forEach(k=>vis.has(k)||GSEL.delete(k));
   const sec=(src,label)=>{const xs=L.filter(c=>c.source===src);if(!xs.length)return"";
