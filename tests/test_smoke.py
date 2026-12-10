@@ -4872,3 +4872,24 @@ def test_backup_alert_once_and_recover(monkeypatch):
         monkeypatch.setattr(app_mod, "backup_age_h", lambda a=age: a)
         asyncio.run(app_mod.backup_alert())
     assert len(sent) == 2 and "没备份" in sent[0] and sent[1] == "群报：备份恢复了"
+
+
+def test_offline_alert_once_and_recover(monkeypatch):
+    import asyncio
+    sent = []
+
+    async def fake_push(title, body, **kw):
+        sent.append(title)
+        return True
+    monkeypatch.setattr(app_mod, "push", fake_push)
+    app_mod.kv_set("offline_alert", "")
+    app_mod.kv_set("heartbeat", "")
+    asyncio.run(app_mod.offline_alert())
+    assert sent == []  # 从没连过 QQ 不提醒
+    app_mod.kv_set("heartbeat", str(int(app_mod._now()) - 3600))
+    asyncio.run(app_mod.offline_alert())
+    asyncio.run(app_mod.offline_alert())
+    assert len(sent) == 1 and "掉线" in sent[0]
+    app_mod.kv_set("heartbeat", str(int(app_mod._now())))
+    asyncio.run(app_mod.offline_alert())
+    assert sent[-1] == "群报：QQ 通道恢复了" and len(sent) == 2
