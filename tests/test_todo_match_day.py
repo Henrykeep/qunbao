@@ -1,0 +1,22 @@
+from datetime import datetime
+
+from todo_match import parse_due
+
+N = datetime(2026, 12, 10, 20, 0)
+
+
+def test_bare_day_and_next_month():
+    assert parse_due("25号前", N) == datetime(2026, 12, 25, 23, 59)
+    assert parse_due("下个月5号", N) == datetime(2027, 1, 5, 23, 59)
+    assert parse_due("本月25日", N) == datetime(2026, 12, 25, 23, 59)
+    assert parse_due("1号前", N) == datetime(2027, 1, 1, 23, 59)
+
+
+def test_weekend():
+    assert parse_due("周末", N) == datetime(2026, 12, 13, 23, 59)
+    assert parse_due("下周末", N) == datetime(2026, 12, 20, 23, 59)
+
+
+def test_not_a_date():
+    for t in ("3号楼", "5号线", "2号门", "7号食堂"):
+        assert parse_due(t, N) is None
