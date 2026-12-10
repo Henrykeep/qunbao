@@ -1784,6 +1784,7 @@ function drawGroups(){
       <select class="${c.mode}" aria-label="怎么盯">${Object.entries(MODE).map(([m,[n]])=>`<option value="${m}" ${c.mode===m?"selected":""}>${n}</option>`).join("")}</select></div>`};
   /* 没筛选没搜索时，「不看」的群折进各分组底部一行，列表只剩要盯的；筛选/搜索时照常平铺 */
   const fold=!q&&!GMODE;
+  const PK=(fold?L.filter(c=>c.mode!=="off"):L).map(c=>c.source+"|"+c.chat);  // 「全选」「选中这 N 个」只算眼前平铺的群，折起来的不算
   const sec=(src,label)=>{const xs=L.filter(c=>c.source===src);if(!xs.length)return"";
     const off=fold?xs.filter(c=>c.mode==="off"):[],on=fold?xs.filter(c=>c.mode!=="off"):xs;
     return `<div class="gl">${label} · ${xs.length}</div>`+(on.length?`<div class="group card">${on.map(grow).join("")}</div>`:"")
@@ -1797,12 +1798,12 @@ function drawGroups(){
       try{await api("/api/chat_mode",{chats:[pair(k)],mode:m});const c=SCHATS.find(x=>x.source+"|"+x.chat===k);if(c)c.mode=m;CHATS=[];setSummary();toast(`改为${MODE[m][0]}`)}catch(err){sel.value=old;sel.className=old;toast("没改成："+why(err))}};
   });
   drawBatch();
-  function drawBatch(){const b=$("#g-batch");b.hidden=!GSEL.size&&L.length<2;
+  function drawBatch(){const b=$("#g-batch");b.hidden=!GSEL.size&&PK.length<2;
     /* 还没选任何群：只给一个「选中这 N 个」入口，筛出「不看」或搜出一批后不用逐个打勾 */
-    if(!GSEL.size)b.innerHTML=`<span>批量改档</span><button class="btn sm" data-m="*">选中这 ${L.length} 个</button>`;
+    if(!GSEL.size)b.innerHTML=`<span>批量改档</span><button class="btn sm" data-m="*">选中这 ${PK.length} 个</button>`;
     else b.innerHTML=`<span>已选 ${GSEL.size} 个</span>${Object.entries(MODE).map(([m,[n]])=>`<button class="btn sm" data-m="${m}">${n}</button>`).join("")}<button class="btn sm" data-m="*">全选</button><button class="btn sm" data-m="">取消</button>`;
     b.querySelectorAll("button").forEach(x=>x.onclick=async()=>{tick();const m=x.dataset.m;if(!m){GSEL.clear();drawGroups();return}
-      if(m==="*"){$$("#g-list .grow").forEach(r=>r.closest("details:not([open])")||GSEL.add(r.dataset.k));drawGroups();return}
+      if(m==="*"){PK.forEach(k=>GSEL.add(k));drawGroups();return}
       /* 已经是目标档的群不再提交；全都已是就直说，别假装改了 */
       const todo=[...GSEL].filter(k=>{const c=SCHATS.find(y=>y.source+"|"+y.chat===k);return !c||c.mode!==m});
       if(!todo.length){toast(`选中的群已经都是「${MODE[m][0]}」`);GSEL.clear();drawGroups();return}
