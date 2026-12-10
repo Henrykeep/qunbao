@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.17"
+VERSION = "0.43.18"
 
 
 
@@ -2128,7 +2128,7 @@ async def scheduler():
                 await check_reminders()
             except Exception as ex:
                 _log.warning("截止提醒失败: %s", ex)
-            for alert in (stall_alert, llm_alert, disk_alert, backup_alert):  # 各自独立：一个报错不挡住后面的
+            for alert in (stall_alert, offline_alert, llm_alert, disk_alert, backup_alert):  # 各自独立：一个报错不挡住后面的
                 try:
                     await alert()
                 except Exception as ex:
@@ -2255,6 +2255,26 @@ async def stall_alert():
     await sys_alert("stall_alert", "sys-stall",
                     None if age is None else ("群报：已 %d 小时没收到消息" % (age // 60), "QQ/微信显示在线，但一直没有新消息。检查转发手机的后台权限，或 NapCat 是否还登录着。"),
                     ("群报：消息恢复了", "又收到新消息了，转发已恢复正常。断流期间的消息可能漏收，重要的群建议翻一下原文。"))
+
+
+OFFLINE_MIN = 30
+
+
+def qq_offline_minutes():
+    """QQ（NapCat）心跳曾经有过、却已超过 30 分钟没来时返回掉线分钟数，否则 None。从没连过 QQ（没有心跳记录）不算。"""
+    hb = kv_int("heartbeat")
+    if not hb:
+        return None
+    m = int((_now() - hb) // 60)
+    return m if m >= OFFLINE_MIN else None
+
+
+async def offline_alert():
+    """NapCat 掉线（容器挂了/QQ 被踢下线）时提醒：断流提醒只管「显示在线却没消息」，通道已离线时以前谁也不会通知你。"""
+    m = qq_offline_minutes()
+    await sys_alert("offline_alert", "sys-offline",
+                    None if m is None else ("群报：QQ 通道掉线了（%s）" % (("%d 分钟" % m) if m < 120 else ("%d 小时" % (m // 60))), "NapCat 的心跳停了，QQ 群消息现在收不到。检查 NapCat 容器是否在跑、QQ 是否被踢下线。"),
+                    ("群报：QQ 通道恢复了", "NapCat 心跳回来了。掉线期间的 QQ 群消息可能漏收。"))
 
 
 async def llm_alert():
