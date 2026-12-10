@@ -29,6 +29,13 @@ def parse_due(text: str, now: datetime) -> datetime | None:
             if w in t:
                 day = (now + timedelta(days=n)).replace(hour=0, minute=0, second=0, microsecond=0)
                 break
+    if day is None:  # 固定日期节点：「元旦前」「年底前」「圣诞节」，取最近一个还没过的
+        m = re.search(r"元旦|年底|年末|圣诞|双十一|双11|国庆", t)
+        if m:
+            md = {"元旦": (1, 1), "年底": (12, 31), "年末": (12, 31), "圣诞": (12, 25), "双十一": (11, 11), "双11": (11, 11), "国庆": (10, 1)}[m.group(0)]
+            day = datetime(now.year, *md, tzinfo=now.tzinfo)
+            if day.date() < now.date():
+                day = day.replace(year=now.year + 1)
     if day is None:  # 「3天内」「三天后」「两天之内」：从今天往后数
         m = re.search(r"(\d{1,2}|[一二两三四五六七八九十]{1,2})\s*天\s*(?:之?内|以内|后|之后)", t)
         if m:
