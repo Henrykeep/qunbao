@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.30"
+VERSION = "0.43.31"
 
 
 
@@ -1466,7 +1466,7 @@ async def _update_chat(source, chat, rows, s, stats) -> bool:
     return changed or summary != old_summary
 
 
-from expire import immediate_dead, overdue_dead, IMMEDIATE_HOURS, STALE_TODO_DAYS  # noqa: E402,F401 (0.43.30 拆出)
+from expire import immediate_dead, overdue_dead, IMMEDIATE_HOURS, STALE_TODO_DAYS  # noqa: E402,F401 (0.43.31 拆出)
 
 
 def expire_items(now=None):
