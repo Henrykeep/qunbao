@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.78"
+VERSION = "0.43.79"
 
 
 
@@ -2903,11 +2903,15 @@ def chats(hours: int = 168, source: str = ""):
                               (PARTITION BY source, chat ORDER BY id DESC) rn FROM msgs WHERE at_me=1 AND ts>=?) WHERE rn<=50
                               ORDER BY id DESC""", (since,)):
             at_ids.setdefault((r["source"], r["chat"]), []).append(r["id"])
+        tail = {}  # 每群时间窗内最近 99 条消息 id：前端用来数「N 条新消息」
+        for r in c.execute("""SELECT id, source, chat FROM (SELECT id, source, chat, ROW_NUMBER() OVER
+                           (PARTITION BY source, chat ORDER BY id DESC) rn FROM msgs WHERE ts>=?) WHERE rn<=99""", (since,)):
+            tail.setdefault((r["source"], r["chat"]), []).append(r["id"])
         out = []
         for r in rows:
             m = last.get(r["last_id"])
             out.append({"chat": r["chat"], "source": r["source"], "n": r["n"], "last_ts": r["last_ts"],
-                        "ats": r["ats"] or 0, "at_ids": at_ids.get((r["source"], r["chat"]), []), "last": f"{m['sender']}：{m['text']}" if m else "",
+                        "ats": r["ats"] or 0, "at_ids": at_ids.get((r["source"], r["chat"]), []), "tail_ids": tail.get((r["source"], r["chat"]), []), "last": f"{m['sender']}：{m['text']}" if m else "",
                         "open": nopen.get((r["source"], r["chat"]), 0),
                         "pin": (s.get("chat_pins") or {}).get(ckey(r["source"], r["chat"]), 0),
                         "mode": chat_mode(r["source"], r["chat"], s), "today": r["today"],
