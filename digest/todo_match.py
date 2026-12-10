@@ -13,6 +13,7 @@ def parse_due(text: str, now: datetime) -> datetime | None:
     if not t:
         return None
     t = re.sub(r"([一二两三四五六七八九十]{1,3})点", lambda m: f"{_cn_hour(m.group(1))}点", t)  # 「晚上八点」「下午三点半」中文钟点
+    t = re.sub(r"(?<!\d)24\s*[:：点时](?:00|0)?", "23:59", t)  # 「明天24点前」= 当天午夜
     day = None
     m = re.search(r"(?:(\d{4})[年/-])?(\d{1,2})[月/-](\d{1,2})[日号]?", t)
     if m:
@@ -28,6 +29,20 @@ def parse_due(text: str, now: datetime) -> datetime | None:
             if w in t:
                 day = (now + timedelta(days=n)).replace(hour=0, minute=0, second=0, microsecond=0)
                 break
+    if day is None:  # 「3天内」「三天后」「两天之内」：从今天往后数
+        m = re.search(r"(\d{1,2}|[一二两三四五六七八九十]{1,2})\s*天\s*(?:之?内|以内|后|之后)", t)
+        if m:
+            n = int(m.group(1)) if m.group(1).isdigit() else _cn_hour(m.group(1))
+            day = (now + timedelta(days=int(n))).replace(hour=0, minute=0, second=0, microsecond=0)
+    if day is None:  # 「12.20前」「12.20」点号日期（只认月 1-12、日 1-31，且后面不是数字，免得吃掉小数）
+        m = re.fullmatch(r"\s*(1[0-2]|[1-9])\.(3[01]|[12]\d|[1-9])\s*(?:日|号)?\s*(?:前|之前|截止)?\s*", t)
+        if m:
+            try:
+                day = datetime(now.year, int(m.group(1)), int(m.group(2)), tzinfo=now.tzinfo)
+            except ValueError:
+                return None
+            if day.date() < now.date() - timedelta(days=30):
+                day = day.replace(year=now.year + 1)
     if day is None:  # 没写月份：「25号前」「下个月5号」「本月25日」
         m = re.search(r"(下个?月|下下个?月|本月|这个月|这月)?\s*(\d{1,2})\s*[日号](?![楼线门院馆厅机教宿窗口食堂车厢座位组桌柜口岗区栋店库])", t)
         if m:
