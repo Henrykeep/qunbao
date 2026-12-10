@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.20"
+VERSION = "0.43.21"
 
 
 
@@ -425,6 +425,24 @@ def chat_path(key: str) -> str:
     return "/#chat/" + {"QQ": "qq", "微信": "wx"}.get(src, quote(src, safe="")) + "/" + quote(ch, safe="")
 
 
+PUSH_FAIL_SHOW = 3
+
+
+def push_track(ok):
+    """记连续推送失败次数（真发送才算；免打扰攒着不算）：Bark 地址失效/服务不通时手机一直收不到提醒，用户却毫无察觉。"""
+    if ok:
+        if kv_get("push_fail"):
+            kv_set("push_fail", "")
+    else:
+        kv_set("push_fail", str(kv_int("push_fail") + 1))
+
+
+def push_fail_count():
+    """连续失败达到 3 次才算「推送不通」，偶发抖动不吓人；成功一次清零。"""
+    n = kv_int("push_fail")
+    return n if n >= PUSH_FAIL_SHOW else 0
+
+
 async def push(title: str, body: str, key: str = "", force=False, test=False, level: str = "active", gap: int = 60,
                url: str = "", tag: str = "", web: bool = True, bark: bool = True, _retrying: bool = False):
     """同时发 Bark 和 Web Push（主屏幕网页 App 的原生通知），哪个配了发哪个。
@@ -452,6 +470,8 @@ async def push(title: str, body: str, key: str = "", force=False, test=False, le
     if web and level != "passive":
         ok_w = await webpush_all({"title": title[:60], "body": body[:300], "url": path, "tag": tag or key or "",
                                   "badge": open_todo_count(s)}) > 0
+    if not test:
+        push_track(ok_b or ok_w)
     if not (ok_b or ok_w):
         if key:
             _last_push.pop(key, None)  # 没送达就不占限频名额，下一条同群消息可以马上再试
@@ -2620,7 +2640,7 @@ def state(id: int | None = None, hours: int | None = None):
         "status": {"last_msg": last, "heartbeat": hb_ts, "online": qq_on or wx_on,
                    "qq": {"online": qq_on, "seen": hb_ts or last_qq, "last": last_qq},
                    "wx": {"online": wx_on, "seen": wx_ts, "last": last_wx, "ready": bool(INGEST_TOKEN)},
-                   "llm": bool(LLM_KEY), "llm_err": llm_err_shown(),
+                   "llm": bool(LLM_KEY), "llm_err": llm_err_shown(), "push_fail": push_fail_count(),
                    "llm_err_ts": LLM_STATE["ts"], "version": VERSION, "backup_age_h": backup_age_h(), "disk_free_mb": disk_free_mb(), "last_msg_age_min": last_msg_age_min(), "loop_lag_s": _watchdog.lag_s(), "loop_restarts": dict(LOOP_RESTARTS), "sessions": session_count(), "session_days": SESSION_DAYS},
     }
 
@@ -3107,6 +3127,7 @@ async def push_test(req: Request):
     ok = await push("群报", "推送通了。之后有人 @你 或说到关键词，会第一时间提醒你。", force=True, test=True, web=False)
     if not ok:
         raise HTTPException(502, "推送失败：" + (bark_mod.LAST_ERR or "检查 Bark 地址是否正确"))
+    push_track(True)  # 测试通了，首页「提醒没送到」黄条随之消失
     return {"ok": True}
 
 
