@@ -5158,3 +5158,8 @@ def test_chats_preview_skips_noise():
             d.execute("INSERT INTO msgs(ts,source,chat,sender,text) VALUES(?,?,?,?,?)", (now - 10 + i, "QQ", "预览噪音群", snd, tx))
     g = [x for x in c.get("/api/chats", headers=AUTH).json() if x["chat"] == "预览噪音群"][0]
     assert "实验报告" in g["last"]
+
+
+def test_chat_preview_shortens_urls():
+    html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert "🔗$1" in html
