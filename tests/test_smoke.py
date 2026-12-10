@@ -5038,10 +5038,10 @@ def test_expired_todos_listed_and_restorable():
         cols = "kind,status,title,detail,due,chat,sender,quote,urgency,pinned,at_me,source,first_ts,msg_ids,updated_ts"
         c.execute(f"INSERT INTO items({cols}) VALUES('todo','expired','无截止','', '','群A','','',0,0,0,'QQ',?, '',?)", (now - 99999, now - 3600))
         c.execute(f"INSERT INTO items({cols}) VALUES('todo','expired','有截止','', '明天','群A','','',0,0,0,'QQ',?, '',?)", (now - 99999, now - 3600))
-    L = A.expired_todos()
+    R = A.expired_todos(); L = R["items"]; assert R["total"] == 1
     assert [x["title"] for x in L] == ["无截止"]
     assert A.restore_expired()["n"] == 1  # 一次放回，带截止的不动
-    assert A.expired_todos() == []
+    assert A.expired_todos()["items"] == []
     with A.db() as c:
         assert sorted(r[0] for r in c.execute("SELECT status FROM items")) == ["expired", "open"]
 
@@ -5073,6 +5073,6 @@ def test_full_rebuild_leftovers_not_listed_as_auto_collapsed():
         c.post("/api/digest", headers=AUTH, json={"hours": 24, "full": True})
         with app_mod.db() as x:
             assert x.execute("SELECT status FROM items WHERE title='旧事'").fetchone()[0] == "dropped"
-        assert app_mod.expired_todos() == []
+        assert app_mod.expired_todos()["items"] == []
     finally:
         app_mod.llm = old
