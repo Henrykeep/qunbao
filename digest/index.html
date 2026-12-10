@@ -1493,10 +1493,12 @@ function renderChats(){
     ${avEl(c.chat,"gav",srcBadge(c.source))}
     <div class="ci"><div class="cn"><b>${esc(c.chat)}</b>${c.pin?`<span class="pinic" title="已置顶">${ICON.pin}</span>`:""}${c.mode&&c.mode!=="normal"?`<span class="mtag ${c.mode}">${MODE[c.mode][0]}</span>`:""}<span class="sp"></span><span class="tm">${ago(c.last_ts)}</span>${hasNew(c)?`<span class="newdot" role="img" aria-label="有新消息"></span>`:""}</div>
     <div class="cl">${c.mode==="off"?ICON.bell.replace("<svg",'<svg class="mute-ic"'):""}<span>${esc(prev(c.last))}</span>${unreadAts(c)?`<span class="badge">@${unreadAts(c)}</span>`:""}</div></div></button>`;
-  let html="",last=-2;const off=S.filter(c=>tg(c)===4);
+  const nn=L.filter(hasNew).length;
+  let html=nn>=2?`<div class="sfilter"><span>${nn} 个群有新消息</span><button class="btn line sm" id="allrd">全部已读</button></div>`:"",last=-2;const off=S.filter(c=>tg(c)===4);
   S.filter(c=>tg(c)<4).forEach(c=>{const t=tg(c);if(t!==last){html+=`<div class="sgh">${t<0?"置顶":TIERS[t]}</div>`;last=t}html+=row(c)});
   if(off.length)html+=`<details class="offgrp"><summary class="sgh">已静音 ${off.length} 个群</summary>${off.map(row).join("")}</details>`;
   $("#clist").innerHTML=S.length?html:emptyBox("还没有消息","连上 QQ 或微信后，这里能翻所有群的原始记录");
+  $("#allrd")?.addEventListener("click",()=>{tick();lsSet("qb_read_base",Math.max(unreadBase(),...CHATS.map(c=>c.last_id||0)));renderChats()});  // 只清小点，@我 标记不动
   $$(".crow").forEach(b=>{b.onclick=()=>{if(b._sw){b._sw=0;return}tick();openChat(b.dataset.chat,null,b.dataset.src)};swipeRow(b);longPress(b,()=>modeSheet(b.dataset.src,b.dataset.chat))});
 }
 /* 原文群列表：左滑一行 → 怎么盯 */
