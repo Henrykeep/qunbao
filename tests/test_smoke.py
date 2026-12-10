@@ -5163,3 +5163,10 @@ def test_chats_preview_skips_noise():
 def test_chat_preview_shortens_urls():
     html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert "🔗$1" in html
+
+
+def test_clean_cq_more_kinds():
+    from digest.inbound import clean_cq
+    assert clean_cq("[CQ:share,url=http://a.b,title=x]", "1") == "[链接]"
+    assert clean_cq("[CQ:location,lat=1,lon=2]", "1") == "[位置]"
+    assert clean_cq("[CQ:dice,result=3]", "1") == "[表情]"
