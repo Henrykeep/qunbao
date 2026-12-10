@@ -1151,9 +1151,13 @@ function render(st,live){
   if(!d){$("#main").innerHTML=homeEmpty(st);$("#main").insertAdjacentHTML("afterbegin",pushTip());bindTip();return}
   const m=homeModel(st);
   window._atCov=m.allAts.filter(a=>a.covered).map(a=>a.by||"");window._atFree=m.ats.length;
-  const h=pushTip()+homeHero(m)+todoSection(m)+atSection(m)+noticeSection(m)+groupSection(m)+tipCard(st)+linkSection(m);
+  const h=pushTip()+homeHero(m)+todoSection(m)+expTip(st)+atSection(m)+noticeSection(m)+groupSection(m)+tipCard(st)+linkSection(m);
   if(live&&$("#main").querySelector("[data-sec]"))morph($("#main"),h);else $("#main").innerHTML=h;
   bindTip();bindHome(m);
+}
+function expTip(st){
+  const e=st.expired_recent;if(!e||!e.n||!st.is_latest||viewId||e.ts<=(+lsGet("qb_exp_seen")||0))return"";
+  return `<div class="tipcard card fade" data-sec="exptip" id="exptip"><div class="lb"><b>${e.n} 条没截止的待办已自动收起</b>14 天没人提、没人动；收错了可以放回来</div><button class="btn" id="expgo">去看看</button><button class="x0" id="expx" aria-label="知道了">×</button></div>`;
 }
 function tipCard(st){
   if(!st.modes_tip||lsGet("qb_tip_off"))return"";
@@ -1168,6 +1172,8 @@ function bindTip(){
   once($("#pushgo"),b=>b.addEventListener("click",()=>{tick();wpEnable()}));
   once($("#pushx"),b=>b.addEventListener("click",()=>{lsSet("qb_push_tip_off",1);$("#pushtip")?.remove()}));
   once($("#tipgo"),b=>b.addEventListener("click",()=>{tick();go("set");openSub("groups")}));
+  once($("#expgo"),b=>b.addEventListener("click",()=>{tick();lsSet("qb_exp_seen",ST.expired_recent.ts);go("set");openSub("about")}));
+  once($("#expx"),b=>b.addEventListener("click",()=>{lsSet("qb_exp_seen",ST.expired_recent.ts);$("#exptip")?.remove()}));
   once($("#tipx"),b=>b.addEventListener("click",()=>{lsSet("qb_tip_off",1);$("#tipcard")?.remove();api("/api/settings",{modes_tip_done:true}).catch(()=>{})}));
 }
 function once(el,fn){if(el&&!el._b){el._b=1;fn(el)}}
