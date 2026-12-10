@@ -4986,3 +4986,27 @@ def test_healthz_exposes_channel_silence():
     from fastapi.testclient import TestClient
     j = TestClient(app_mod.app).get("/healthz").json()
     assert "wx_silent_h" in j and "qq_offline_min" in j
+
+
+def test_token_alert_needs_rejections_without_good_requests(monkeypatch):
+    import asyncio
+    sent = []
+
+    async def fake_push(title, body, **kw):
+        sent.append(title)
+        return True
+    monkeypatch.setattr(app_mod, "push", fake_push)
+    for d in app_mod._tok_log.values():
+        d["bad"] = []; d["ok"] = 0
+    app_mod.kv_set("token_alert", "")
+    for _ in range(5):
+        app_mod._tok_note("微信", False)
+    asyncio.run(app_mod.token_alert()); asyncio.run(app_mod.token_alert())
+    assert sent == ["群报：微信转发的口令被拒了"]
+    app_mod._tok_note("微信", True)  # 口令对上了：恢复
+    asyncio.run(app_mod.token_alert())
+    assert sent[-1] == "群报：转发口令恢复了"
+    for _ in range(5):
+        app_mod._tok_note("QQ", False)
+    app_mod._tok_note("QQ", True)  # 有对的请求夹在中间：是扫描，不报
+    assert app_mod.token_rejected() is None
