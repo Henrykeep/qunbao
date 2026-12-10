@@ -4782,3 +4782,21 @@ def test_ui_warns_on_silent_stream():
     html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert "last_msg_age_min" in html and "没收到消息" in html and "stallText" in html
     assert '"last_msg_age_min": last_msg_age_min(), "loop_lag_s": _watchdog.lag_s(), "loop_restarts": dict(LOOP_RESTARTS), "sessions"' in open(os.path.join(os.path.dirname(__file__), "..", "digest", "app.py"), encoding="utf-8").read()
+
+
+def test_stall_alert_once(monkeypatch):
+    import asyncio
+    sent = []
+
+    async def fake_push(title, body, **kw):
+        sent.append(title)
+    monkeypatch.setattr(app_mod, "push", fake_push)
+    monkeypatch.setattr(app_mod, "stall_minutes", lambda: 500)
+    app_mod.kv_set("stall_alert", "")
+    asyncio.run(app_mod.stall_alert())
+    asyncio.run(app_mod.stall_alert())
+    assert sent == ["群报：已 8 小时没收到消息"]  # 同一次断流只提醒一回
+    monkeypatch.setattr(app_mod, "stall_minutes", lambda: None)
+    asyncio.run(app_mod.stall_alert())
+    assert app_mod.kv_get("stall_alert") == ""
+    assert app_mod.stall_limit_min(3) == 720 and app_mod.stall_limit_min(12) == 360
