@@ -1252,6 +1252,9 @@ def test_chats_expose_at_ids():
     asyncio.run(app_mod.save("QQ", "角标群", "老师", "@我 交表", None, True))
     ch = [x for x in c.get("/api/chats", headers=AUTH).json() if x["chat"] == "角标群"][0]
     assert ch["at_ids"] and ch["ats"] == 1
+    asyncio.run(app_mod.save("QQ", "角标群", "同学", "收到", None, False))
+    ch = [x for x in c.get("/api/chats", headers=AUTH).json() if x["chat"] == "角标群"][0]
+    assert ch["at_last"] == "老师：@我 交表" and ch["last"] == "同学：收到"
     assert ch["tail_ids"] and ch["last_id"] in ch["tail_ids"]
 
 
