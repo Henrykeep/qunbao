@@ -1769,13 +1769,17 @@ async function loadGroups(){
     drawGroups();
   }catch(e){failBox($("#g-list"),"群列表加载失败",e,loadGroups)}  // 以前只弹一下 toast，设置里的群列表留空白
 }
-function drawGroups(){
-  const q=($("#g-q").value||"").trim().toLowerCase();
+/* 档位筛选 chips；单个群改档后只刷新它的数字，不重排列表（免得行在手指下跳走） */
+function drawModeChips(){
   const cnt={};SCHATS.forEach(c=>cnt[c.mode]=(cnt[c.mode]||0)+1);
   if(GMODE&&!cnt[GMODE])GMODE="";
   const gm=$("#g-modes");gm.hidden=Object.keys(cnt).length<2;
   gm.innerHTML=[["","全部",SCHATS.length],...Object.entries(MODE).filter(([m])=>cnt[m]).map(([m,[n]])=>[m,n,cnt[m]])].map(([m,n,k])=>`<button class="btn sm${m===GMODE?" on":""}" data-m="${m}" aria-pressed="${m===GMODE}">${n} ${k}</button>`).join("");
   gm.querySelectorAll("button").forEach(b=>b.onclick=()=>{tick();GMODE=b.dataset.m;drawGroups()});
+}
+function drawGroups(){
+  const q=($("#g-q").value||"").trim().toLowerCase();
+  drawModeChips();
   const L=SCHATS.filter(c=>(!q||c.chat.toLowerCase().includes(q))&&(!GMODE||c.mode===GMODE)).sort((a,b)=>MODE_RANK(a.mode)-MODE_RANK(b.mode)||b.today-a.today||b.n-a.n);  // 先按盯的程度（重点→正常→只看@我→不看），同档再按今天消息多少
   /* 批量只作用于眼前看得见的群：筛选/搜索换了，被藏起来的已选项自动取消，免得一键改到看不见的群 */
   const vis=new Set(L.map(c=>c.source+"|"+c.chat));[...GSEL].forEach(k=>vis.has(k)||GSEL.delete(k));
@@ -1797,7 +1801,7 @@ function drawGroups(){
   $$("#g-list .grow").forEach(r=>{const k=r.dataset.k;
     r.querySelector("input").onchange=e=>{tick();e.target.checked?GSEL.add(k):GSEL.delete(k);drawBatch()};
     r.querySelector("select").onchange=async e=>{tick();const sel=e.target,m=sel.value,old=sel.className;sel.className=m;
-      try{await api("/api/chat_mode",{chats:[pair(k)],mode:m});const c=SCHATS.find(x=>x.source+"|"+x.chat===k);if(c)c.mode=m;CHATS=[];setSummary();toast(`改为${MODE[m][0]}`)}catch(err){sel.value=old;sel.className=old;toast("没改成："+why(err))}};
+      try{await api("/api/chat_mode",{chats:[pair(k)],mode:m});const c=SCHATS.find(x=>x.source+"|"+x.chat===k);if(c)c.mode=m;CHATS=[];setSummary();drawModeChips();toast(`改为${MODE[m][0]}`)}catch(err){sel.value=old;sel.className=old;toast("没改成："+why(err))}};
   });
   drawBatch();
   function drawBatch(){const b=$("#g-batch");b.hidden=!GSEL.size&&PK.length<2;
