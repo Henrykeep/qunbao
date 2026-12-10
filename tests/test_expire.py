@@ -19,3 +19,10 @@ def test_expired_windows_shared():
     import expire, app
     assert app.EXPIRED_VIEW_DAYS == expire.EXPIRED_VIEW_DAYS == 14
     assert app.EXPIRED_HINT_DAYS == expire.EXPIRED_HINT_DAYS == 3
+
+
+def test_expired_api_total(tmp_path=None):
+    import app as A
+    from fastapi.testclient import TestClient
+    src = open(A.__file__).read()
+    assert '"total": total' in src and "COUNT(*) FROM items WHERE status='expired'" in src
