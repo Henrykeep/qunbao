@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.84"
+VERSION = "0.43.85"
 
 
 
@@ -2909,6 +2909,15 @@ def chats(hours: int = 168, source: str = ""):
             tail.setdefault((r["source"], r["chat"]), []).append(r["id"])
         top_at = [v[0] for v in at_ids.values()]  # 每群最新一条 @我：群里还有没看的 @我 时，列表预览显示它而不是最后一句闲聊
         atm = {r["id"]: r for r in c.execute("SELECT id, sender, text FROM msgs WHERE id IN (%s)" % ",".join(map(str, top_at)))} if top_at else {}
+        # 群列表预览：最后一句是「收到/哈哈/[图片]」这类噪音时，改显示它之前最近一条有内容的话（最多回看 8 条）
+        for r in rows:
+            m = last.get(r["last_id"])
+            if m and is_noise(m["text"]):
+                for q in c.execute("SELECT id, sender, text FROM msgs WHERE source=? AND chat=? AND id<=? AND ts>=? ORDER BY id DESC LIMIT 8",
+                                   (r["source"], r["chat"], r["last_id"], since)):
+                    if not is_noise(q["text"]):
+                        last[r["last_id"]] = q
+                        break
         out = []
         for r in rows:
             m = last.get(r["last_id"])
