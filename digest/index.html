@@ -425,6 +425,7 @@ details.howto[open] summary svg{transform:rotate(180deg)}
 .grow .gi{flex:1;min-width:0;cursor:pointer}
 .grow .gi b{display:block;font-weight:500;font-size:var(--t-md);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .grow .gi small{font-size:var(--t-xs);color:var(--faint)}
+.grow .gi small.quiet{color:var(--danger)}
 .grow select{flex:none;width:88px;min-height:var(--hit);padding:0 var(--s2);border:var(--bw) solid var(--line);border-radius:var(--r-sm);background:var(--bg);color:var(--ink);text-align:center;-webkit-appearance:none;appearance:none}
 .grow select.focus{color:var(--amber)} .grow select.off{color:var(--faint)}
 .gmodes{display:flex;gap:var(--s1h);overflow-x:auto;margin:var(--s2) 0;scrollbar-width:none}
@@ -1783,9 +1784,10 @@ function drawGroups(){
   const L=SCHATS.filter(c=>(!q||c.chat.toLowerCase().includes(q))&&(!GMODE||c.mode===GMODE)).sort((a,b)=>MODE_RANK(a.mode)-MODE_RANK(b.mode)||b.today-a.today||b.n-a.n);  // 先按盯的程度（重点→正常→只看@我→不看），同档再按今天消息多少
   /* 批量只作用于眼前看得见的群：筛选/搜索换了，被藏起来的已选项自动取消，免得一键改到看不见的群 */
   const vis=new Set(L.map(c=>c.source+"|"+c.chat));[...GSEL].forEach(k=>vis.has(k)||GSEL.delete(k));
+  const gone=c=>c.mode==="focus"&&c.last_ts&&Date.now()/1000-c.last_ts>3*86400;  // 重点盯的群 3 天没一条消息，多半是转发掉线而不是群安静
   const grow=c=>{const k=c.source+"|"+c.chat;return `<div class="grow" data-k="${esc(k)}">
       <label class="pick"><input type="checkbox" ${GSEL.has(k)?"checked":""} aria-label="选中"></label>
-      <div class="gi" role="button" tabindex="0" aria-label="看「${esc(c.chat)}」的原文"><b>${esc(c.chat)}</b><small>${c.today?`今天 ${c.today} 条`:`今天没消息 · 最近一条 ${ago(c.last_ts)}`} · 30 天 ${c.n} 条${c.ats?` · @我 ${c.ats}`:""}</small></div>
+      <div class="gi" role="button" tabindex="0" aria-label="看「${esc(c.chat)}」的原文"><b>${esc(c.chat)}</b><small${gone(c)?' class="quiet"':""}>${c.today?`今天 ${c.today} 条`:`今天没消息 · 最近一条 ${ago(c.last_ts)}`}${gone(c)?" · 好几天没动静，确认没掉线":""} · 30 天 ${c.n} 条${c.ats?` · @我 ${c.ats}`:""}</small></div>
       <select class="${c.mode}" aria-label="怎么盯">${Object.entries(MODE).map(([m,[n]])=>`<option value="${m}" ${c.mode===m?"selected":""}>${n}</option>`).join("")}</select></div>`};
   /* 没筛选没搜索时，「不看」的群折进各分组底部一行，列表只剩要盯的；筛选/搜索时照常平铺 */
   const fold=!q&&!GMODE;
