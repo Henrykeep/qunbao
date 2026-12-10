@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.40"
+VERSION = "0.43.41"
 
 
 
@@ -1466,7 +1466,7 @@ async def _update_chat(source, chat, rows, s, stats) -> bool:
     return changed or summary != old_summary
 
 
-from expire import immediate_dead, overdue_dead, IMMEDIATE_HOURS, STALE_TODO_DAYS, EXPIRED_VIEW_DAYS, EXPIRED_HINT_DAYS, NOTICE_DAYS  # noqa: E402,F401 (0.43.31 拆出)
+from expire import immediate_dead, overdue_dead, IMMEDIATE_HOURS, STALE_TODO_DAYS, EXPIRED_VIEW_DAYS, EXPIRED_HINT_DAYS, NOTICE_DAYS, EXPIRED_TODO_WHERE  # noqa: E402,F401 (0.43.31 拆出)
 
 
 def expire_items(now=None):
@@ -2639,7 +2639,7 @@ def state(id: int | None = None, hours: int | None = None):
         last_qq = c.execute("SELECT MAX(ts) t FROM msgs WHERE source='QQ'").fetchone()["t"]
         last_wx = c.execute("SELECT MAX(ts) t FROM msgs WHERE source='微信'").fetchone()["t"]
         latest = latest_id
-        ex = c.execute("SELECT COUNT(*) n, MAX(updated_ts) t FROM items WHERE status='expired' AND kind='todo' AND due='' AND updated_ts>=?",
+        ex = c.execute("SELECT COUNT(*) n, MAX(updated_ts) t FROM items WHERE " + EXPIRED_TODO_WHERE,
                        (now - EXPIRED_HINT_DAYS * 86400,)).fetchone()
     srcs = {r["chat"]: r["source"] for r in per}  # 群→来源直接取自上面按群计数的结果，不再单查一遍
     wx_ts = max(seen_wx, last_wx or 0) or None
@@ -2777,9 +2777,9 @@ def expired_todos():
     """最近 EXPIRED_VIEW_DAYS 天被自动收起的「没写截止」待办（带截止且已过的是真过期，不列）。恢复走 /api/todo done:false。"""
     with db() as c:
         since = _now() - EXPIRED_VIEW_DAYS * 86400
-        rows = c.execute("SELECT id, title, chat, updated_ts FROM items WHERE status='expired' AND kind='todo' AND due='' AND updated_ts>=? "
+        rows = c.execute("SELECT id, title, chat, updated_ts FROM items WHERE " + EXPIRED_TODO_WHERE + " "
                          "ORDER BY updated_ts DESC LIMIT 30", (since,)).fetchall()
-        total = c.execute("SELECT COUNT(*) FROM items WHERE status='expired' AND kind='todo' AND due='' AND updated_ts>=?", (since,)).fetchone()[0]
+        total = c.execute("SELECT COUNT(*) FROM items WHERE " + EXPIRED_TODO_WHERE, (since,)).fetchone()[0]
     # total 是真实总数：列表最多给 30 条，「全部恢复」恢复的是 total 条，前端据此写「共 N 条」而不是猜「30+」
     return {"total": total, "items": [{"key": f"item:{r['id']}", "title": r["title"], "chat": r["chat"], "ts": r["updated_ts"]} for r in rows]}
 
@@ -2788,7 +2788,7 @@ def expired_todos():
 def restore_expired():
     """「全部恢复」一次请求、一个事务放回首页（以前前端逐条请求，断网半路停下只恢复一部分，还受列表 30 条上限限制）。"""
     with db() as c:
-        n = c.execute("UPDATE items SET status='open', updated_ts=? WHERE status='expired' AND kind='todo' AND due='' AND updated_ts>=?",
+        n = c.execute("UPDATE items SET status='open', updated_ts=? WHERE " + EXPIRED_TODO_WHERE,
                       (_now(), _now() - EXPIRED_VIEW_DAYS * 86400)).rowcount
     return {"ok": True, "n": n}
 
