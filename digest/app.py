@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.37"
+VERSION = "0.43.38"
 
 
 
@@ -1282,7 +1282,7 @@ def apply_changes(source, chat, d: dict, at_ids=frozenset(), now=None) -> bool:
                     c.execute("UPDATE items SET status='open' WHERE id=?", (dup["id"],))
                     dup["status"] = "open"; changed = True
                 nd = parse_due(cand["due"], _dt(now)) if cand["due"] else None
-                if (dup["status"] == "expired" and nd and nd > _dt(now)
+                if (dup["status"] in ("expired", "dropped") and nd and nd > _dt(now)
                         and _norm_due(cand["due"]) != _norm_due(dup["due"])):
                     # 过期/被关闭的事项，群里又给了一个还没到的新时间（改期）：重新打开，沿用原 id，并重新提醒
                     c.execute("UPDATE items SET status='open', due=?, reminded=0, updated_ts=? WHERE id=?", (cand["due"][:60], now, dup["id"]))
@@ -1545,7 +1545,7 @@ async def run_update(full=False):
     await asyncio.gather(*(one(k, rs) for k, rs in todo.items()))
     if full:
         with db() as c:
-            c.execute("UPDATE items SET status='expired', updated_ts=? WHERE status='rebuild'", (_now(),))
+            c.execute("UPDATE items SET status='dropped', updated_ts=? WHERE status='rebuild'", (_now(),))
     # 全局水位：有群失败就停在它前面，下次重试（成功的群靠各自 last_msg_id 跳过已处理的消息）
     kv_set("scan_id", (min(failed) - 1) if failed else max(r["id"] for r in rows))
     stats["errors"] = len(failed)
