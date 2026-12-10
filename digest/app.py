@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.21"
+VERSION = "0.43.22"
 
 
 
@@ -2263,7 +2263,7 @@ async def sys_alert(flag, key, bad, ok):
     # 推送真发出去（或被免打扰攒住）才记标记：Bark 临时不通时下一轮还会再试，不会悄悄吞掉提醒
     if bad is None:
         if kv_get(flag) and (await push(ok[0], ok[1], key=key, force=True, level="passive", web=False) or in_quiet(settings())):
-            kv_set(flag, "")
+            kv_set(flag, ""); kv_set(flag + "_n", "")
         return
     night = _nowdt().hour < 7 or _nowdt().hour >= 23
     last = kv_int(flag)
@@ -2272,11 +2272,14 @@ async def sys_alert(flag, key, bad, ok):
         if last < 10**9:
             kv_set(flag, str(int(_now())))
             return
-        if night or _now() - last < ALERT_REPEAT_S:
+        # 深夜那条是静音推的，早上多半没人看：白天（过 1 小时后）补一次，之后才按 24 小时一次
+        slept = bool(kv_get(flag + "_n"))
+        if night or _now() - last < (3600 if slept else ALERT_REPEAT_S):
             return
         bad = ("[仍未解决] " + bad[0], bad[1])
     if await push(bad[0], bad[1], key=key, force=True, level="passive" if night else "active", web=False) or in_quiet(settings()):
         kv_set(flag, str(int(_now())))
+        kv_set(flag + "_n", "1" if night else "")
 
 
 async def stall_alert():
