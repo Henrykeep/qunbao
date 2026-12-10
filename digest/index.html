@@ -1343,7 +1343,9 @@ async function refreshQuiet(){
 /* 每 8 秒拉一次极轻的 /api/rev：版本号变了才拉整页数据并局部更新；状态文案随时刷新 */
 let revBusy=false,MREV=0;
 /* 底栏「原文」小点：任何没静音的群有新消息或 @我 没看，就亮；与群列表小点同一口径，进群看过就灭 */
-const updMsgDot=()=>{if(CHATS.length)$("#msgdot").classList.toggle("on",CHATS.some(c=>c.mode!=="off"&&(hasNew(c)||unreadAts(c))))};
+let badgeN=0,msgOn=false;
+const setTitle=()=>{document.title=(badgeN>0?'('+badgeN+') ':'')+(msgOn?'• ':'')+'群报'};  // 括号数=待办，圆点=原文有新消息，与底栏标签一致
+const updMsgDot=()=>{if(!CHATS.length)return;msgOn=CHATS.some(c=>c.mode!=="off"&&(hasNew(c)||unreadAts(c)));$("#msgdot").classList.toggle("on",msgOn);setTitle()};
 async function quietChats(){try{CHATS=await api("/api/chats");updMsgDot()}catch(e){}}
 async function pollRev(){
   if(document.hidden||revBusy||!navigator.onLine)return;revBusy=true;await null;
@@ -1964,7 +1966,7 @@ function isStd(){return !!(navigator.standalone||matchMedia("(display-mode: stan
 const WP={key:null,sub:null,n:0,busy:false,ready:false};
 const u8=b=>{const s=atob((b+"=".repeat((4-b.length%4)%4)).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(s,c=>c.charCodeAt(0))};
 const swReady=()=>Promise.race([navigator.serviceWorker.ready,new Promise((_,j)=>setTimeout(()=>j(new Error("后台服务没准备好，稍后再试")),8000))]);
-function setBadge(n){document.title=(n>0?'('+n+') ':'')+'群报';if(navigator.setAppBadge)(n>0?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})}
+function setBadge(n){badgeN=n;setTitle();if(navigator.setAppBadge)(n>0?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})}
 function wpState(){
   if(!window.isSecureContext)return"insecure";
   if(isIOS&&!isStd())return"iosweb";
