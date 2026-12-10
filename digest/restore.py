@@ -33,6 +33,12 @@ if __name__ == "__main__":
     if len(sys.argv) < 2:
         for s in snapshots():
             print(s, round(os.path.getsize(s) / 1048576, 1), "MB")
-        print("恢复：先停服务，再 python restore.py <上面的快照路径>")
+        print("恢复：先停服务，再 python restore.py latest（最新一份）或 <上面的快照路径>")
     else:
-        print("已恢复，原库另存为", restore(sys.argv[1]))
+        arg = sys.argv[1]
+        if arg == "latest":
+            ss = snapshots()
+            if not ss:
+                sys.exit("没有找到快照")
+            arg = ss[0]
+        print("已从", arg, "恢复，原库另存为", restore(arg))
