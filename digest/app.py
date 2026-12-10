@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.12"
+VERSION = "0.43.13"
 
 
 
@@ -2127,6 +2127,7 @@ async def scheduler():
                 await flush_held()
                 await check_reminders()
                 await stall_alert()
+                await llm_alert()
             except Exception as ex:
                 _log.warning("截止提醒失败: %s", ex)
             if not _within(qq_cleaned, 6 * 3600):  # 每 6 小时清一次 QQ 媒体缓存（启动后先清一次）
@@ -2245,6 +2246,21 @@ async def stall_alert():
     h = age // 60
     await push("群报：已 %d 小时没收到消息" % h, "QQ/微信显示在线，但一直没有新消息。检查转发手机的后台权限，或 NapCat 是否还登录着。",
                key="sys-stall", force=True, level="passive" if _nowdt().hour < 7 or _nowdt().hour >= 23 else "active", web=False)
+
+
+async def llm_alert():
+    """大模型报错（余额/密钥/地址）时 Bark 提醒一次：没人开首页就看不到黄条，消息却一直没人整理。恢复后静音推一条。"""
+    err = llm_err_shown()
+    if not err:
+        if kv_get("llm_alert"):
+            kv_set("llm_alert", "")
+            await push("群报：大模型恢复了", "又能正常整理消息了，积压的会自动补上。", key="sys-llm", force=True, level="passive", web=False)
+        return
+    if kv_get("llm_alert"):
+        return
+    kv_set("llm_alert", "1")
+    night = _nowdt().hour < 7 or _nowdt().hour >= 23
+    await push("群报：大模型调用失败，消息暂停整理", err, key="sys-llm", force=True, level="passive" if night else "active", web=False)
 
 
 def disk_free_mb():
