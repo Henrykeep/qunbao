@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.9"
+VERSION = "0.43.10"
 
 
 
@@ -2126,6 +2126,7 @@ async def scheduler():
             try:
                 await flush_held()
                 await check_reminders()
+                await stall_alert()
             except Exception as ex:
                 _log.warning("截止提醒失败: %s", ex)
             if not _within(qq_cleaned, 6 * 3600):  # 每 6 小时清一次 QQ 媒体缓存（启动后先清一次）
@@ -2212,6 +2213,36 @@ def last_msg_age_min():
     except Exception:
         return None
     return round(_age(r["t"]) / 60) if r and r["t"] else None
+
+
+def stall_limit_min(hour):
+    """悄悄断流多久算异常：凌晨本来就安静，早 9 点前要静默 12 小时，其余 6 小时（首页黄条和 Bark 提醒共用这一条口径）。"""
+    return 720 if hour < 9 else 360
+
+
+def stall_minutes():
+    """通道显示在线、却已异常久没收到消息时返回静默分钟数，否则 None。"""
+    age = last_msg_age_min()
+    if age is None or age < stall_limit_min(_nowdt().hour):
+        return None
+    if not (_within(kv_int("heartbeat"), 180) or _within(kv_int("seen_wx"), 6 * 3600)):
+        return None  # 通道本来就离线，设置页已经显示离线，不算「悄悄」
+    return age
+
+
+async def stall_alert():
+    """悄悄断流时 Bark 提醒一次（手机转发被杀/NapCat 掉线）：每次断流只提醒一回，恢复后再断才会再提醒。"""
+    age = stall_minutes()
+    if age is None:
+        if kv_get("stall_alert"):
+            kv_set("stall_alert", "")
+        return
+    if kv_get("stall_alert"):
+        return
+    kv_set("stall_alert", "1")
+    h = age // 60
+    await push("群报：已 %d 小时没收到消息" % h, "QQ/微信显示在线，但一直没有新消息。检查转发手机的后台权限，或 NapCat 是否还登录着。",
+               key="sys-stall", force=True, level="active", web=False)
 
 
 def disk_free_mb():
