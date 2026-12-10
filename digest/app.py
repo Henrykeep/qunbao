@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.70"
+VERSION = "0.43.71"
 
 
 
@@ -2911,7 +2911,7 @@ def chats(hours: int = 168, source: str = ""):
                         "open": nopen.get((r["source"], r["chat"]), 0),
                         "pin": (s.get("chat_pins") or {}).get(ckey(r["source"], r["chat"]), 0),
                         "mode": chat_mode(r["source"], r["chat"], s), "today": r["today"],
-                        "muted": chat_mode(r["source"], r["chat"], s) == "off"})
+                        "muted": chat_mode(r["source"], r["chat"], s) == "off", "last_id": r["last_id"]})
     return out
 
 
