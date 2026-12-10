@@ -5129,3 +5129,8 @@ def test_msgs_tab_dot_wired():
 def test_frontend_atme_jump_button():
     h = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert 'id="toatme"' in h and "function updAtme" in h and "updAtme();const b=$(\"#tolatestmsg\")" in h
+
+
+def test_readline_shows_new_count():
+    html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert "上次看到这里 · 下面" in html
