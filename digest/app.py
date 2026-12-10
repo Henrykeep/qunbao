@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.23"
+VERSION = "0.43.24"
 
 
 
@@ -2670,7 +2670,7 @@ def state(id: int | None = None, hours: int | None = None):
                    "qq": {"online": qq_on, "seen": hb_ts or last_qq, "last": last_qq},
                    "wx": {"online": wx_on, "seen": wx_ts, "last": last_wx, "ready": bool(INGEST_TOKEN)},
                    "llm": bool(LLM_KEY), "llm_err": llm_err_shown(), "push_fail": push_fail_count(),
-                   "llm_err_ts": LLM_STATE["ts"], "version": VERSION, "backup_age_h": backup_age_h(), "disk_free_mb": disk_free_mb(), "last_msg_age_min": last_msg_age_min(), "loop_lag_s": _watchdog.lag_s(), "loop_restarts": dict(LOOP_RESTARTS), "sessions": session_count(), "session_days": SESSION_DAYS},
+                   "llm_err_ts": LLM_STATE["ts"], "version": VERSION, "backup_age_h": backup_age_h(), "disk_free_mb": disk_free_mb(), "last_msg_age_min": last_msg_age_min(), "wx_silent_h": wx_silent_hours(), "qq_offline_min": qq_offline_minutes(), "loop_lag_s": _watchdog.lag_s(), "loop_restarts": dict(LOOP_RESTARTS), "sessions": session_count(), "session_days": SESSION_DAYS},
     }
 
 
@@ -3390,7 +3390,7 @@ def healthz():
     if free is not None and free < HEALTH_MIN_DISK_MB:  # 磁盘快写满：数据库写入会失败，让 docker 标 unhealthy
         _log.error("healthz 磁盘仅剩 %s MB", free)
         return JSONResponse({"ok": False, "version": VERSION, "disk_free_mb": free}, status_code=503)
-    return {"ok": True, "version": VERSION, "backup_age_h": backup_age_h(), "disk_free_mb": free, "last_msg_age_min": last_msg_age_min(), "loop_lag_s": _watchdog.lag_s(), "loop_restarts": dict(LOOP_RESTARTS)}
+    return {"ok": True, "version": VERSION, "backup_age_h": backup_age_h(), "disk_free_mb": free, "last_msg_age_min": last_msg_age_min(), "wx_silent_h": wx_silent_hours(), "qq_offline_min": qq_offline_minutes(), "loop_lag_s": _watchdog.lag_s(), "loop_restarts": dict(LOOP_RESTARTS)}
 
 
 migrate_items()
