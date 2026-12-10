@@ -5090,3 +5090,14 @@ def test_parse_due_chinese_hour():
     assert (d.day, d.hour, d.minute) == (11, 15, 30)
     d = parse_due("今晚12点前", now)
     assert (d.day, d.hour, d.minute) == (10, 23, 59)  # 晚上12点是午夜，不是中午
+
+
+def test_parse_due_fixed_holidays():
+    import sys, os
+    from datetime import datetime
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "digest"))
+    from todo_match import parse_due
+    n = datetime(2026, 12, 10, 20, 0)
+    assert parse_due("元旦前", n) == datetime(2027, 1, 1, 23, 59)
+    assert parse_due("年底前", n) == datetime(2026, 12, 31, 23, 59)
+    assert parse_due("国庆", n) == datetime(2027, 10, 1, 23, 59)
