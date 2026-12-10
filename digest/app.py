@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.32"
+VERSION = "0.43.33"
 
 
 
@@ -1466,11 +1466,11 @@ async def _update_chat(source, chat, rows, s, stats) -> bool:
     return changed or summary != old_summary
 
 
-from expire import immediate_dead, overdue_dead, IMMEDIATE_HOURS, STALE_TODO_DAYS, EXPIRED_VIEW_DAYS, EXPIRED_HINT_DAYS  # noqa: E402,F401 (0.43.31 拆出)
+from expire import immediate_dead, overdue_dead, IMMEDIATE_HOURS, STALE_TODO_DAYS, EXPIRED_VIEW_DAYS, EXPIRED_HINT_DAYS, NOTICE_DAYS  # noqa: E402,F401 (0.43.31 拆出)
 
 
 def expire_items(now=None):
-    """代码规则：截止已过 1 天的待办、3 天没更新的通知、6 小时前的「立刻/马上」类即时事项自动关闭（不花模型调用）。"""
+    """代码规则：截止已过 1 天的待办、NOTICE_DAYS 天没更新的通知、IMMEDIATE_HOURS 小时前的「立刻/马上」类即时事项自动关闭（不花模型调用）。"""
     now = now or _clock()
     nd = _dt(now)
     dead = set()  # 先收集再一次 executemany 过期；同一条被两条规则命中只算一次
@@ -1489,7 +1489,7 @@ def expire_items(now=None):
         c.executemany("UPDATE items SET status='expired', updated_ts=? WHERE id=?", [(int(now), i) for i in dead])
         n = len(dead)
         n += c.execute("UPDATE items SET status='expired', updated_ts=? WHERE status='open' AND kind='notice' AND pinned=0 AND updated_ts<?",
-                       (int(now), int(now) - 3 * 86400)).rowcount
+                       (int(now), int(now) - NOTICE_DAYS * 86400)).rowcount
     return n
 
 
