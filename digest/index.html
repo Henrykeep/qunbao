@@ -982,6 +982,7 @@ function renderStatus(st){
   if(!s.llm)n+=`<div class="warn fade">${ICON.warn}<div><b>还没配置大模型</b><span>在服务器 .env 里填上 LLM_API_KEY，重启 qunbao 容器。</span></div></div>`;
   else if(s.llm_err)n+=`<div class="warn fade">${ICON.warn}<div><b>大模型一直调用失败</b><span>${esc(s.llm_err)}</span></div></div>`;
   else if(!s.last_msg)n+=`<div class="warn fade">${ICON.warn}<div><b>还没收到任何消息</b><span>QQ：登录 NapCat 并把上报地址指向群报；微信：去「设置 → 接入微信」。</span></div></div>`;
+  if(s.push_fail&&!n)n+=`<div class="warn fade">${ICON.warn}<div><b>提醒连续 ${s.push_fail} 次没送到手机</b><span>Bark 地址可能失效或服务暂时不通：去设置里点 Bark 旁的「测试」。</span></div></div>`;
   const sq=stallText(s);
   if(sq&&!n)n+=`<div class="warn fade">${ICON.warn}<div><b>${sq}</b><span>QQ/微信显示在线，但很久没有新消息：检查转发手机的后台权限，或 NapCat 是否还登录着。</span></div></div>`;
   if(!st.is_latest&&st.digest)n+=`<div class="banner fade"><span>正在看 ${ago(st.digest_ts)} 的群报</span><button class="btn sm" id="tolatest">回到最新</button></div>`;
