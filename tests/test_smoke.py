@@ -4950,3 +4950,33 @@ def test_sys_alert_night_alert_repeats_in_morning(monkeypatch):
         hr[0] = h; t[0] = 2_000_000_000 + dt
         asyncio.run(app_mod.sys_alert("n_alert", "k", ("坏了", "x"), ("好了", "y")))
     assert sent == [("坏了", "passive"), ("[仍未解决] 坏了", "active")]
+
+
+def test_wx_alert_once(monkeypatch):
+    import asyncio
+    sent = []
+
+    async def fake_push(title, body, **kw):
+        sent.append(title)
+        return True
+    monkeypatch.setattr(app_mod, "push", fake_push)
+    monkeypatch.setattr(app_mod, "wx_silent_hours", lambda: 30)
+    app_mod.kv_set("wx_alert", "")
+    asyncio.run(app_mod.wx_alert())
+    asyncio.run(app_mod.wx_alert())
+    assert sent == ["群报：微信已 30 小时没收到消息"]
+    monkeypatch.setattr(app_mod, "wx_silent_hours", lambda: None)
+    asyncio.run(app_mod.wx_alert())
+    assert sent[-1] == "群报：微信消息恢复了" and len(sent) == 2
+
+
+def test_wx_silent_hours_needs_live_qq():
+    c = app_mod.db()
+    c.execute("DELETE FROM msgs WHERE source IN ('QQ','微信')")
+    now = int(app_mod._now())
+    for src, ts in (("微信", now - 30 * 3600), ("QQ", now - 600)):
+        c.execute("INSERT INTO msgs(ts, source, chat, sender, text) VALUES (?,?,?,?,?)", (ts, src, "g", "u", "hi"))
+    c.commit(); c.close()
+    assert app_mod.wx_silent_hours() == 30
+    c = app_mod.db(); c.execute("DELETE FROM msgs WHERE source='QQ'"); c.commit(); c.close()
+    assert app_mod.wx_silent_hours() is None
