@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.83"
+VERSION = "0.43.84"
 
 
 
@@ -2907,10 +2907,14 @@ def chats(hours: int = 168, source: str = ""):
         for r in c.execute("""SELECT id, source, chat FROM (SELECT id, source, chat, ROW_NUMBER() OVER
                            (PARTITION BY source, chat ORDER BY id DESC) rn FROM msgs WHERE ts>=?) WHERE rn<=99""", (since,)):
             tail.setdefault((r["source"], r["chat"]), []).append(r["id"])
+        top_at = [v[0] for v in at_ids.values()]  # 每群最新一条 @我：群里还有没看的 @我 时，列表预览显示它而不是最后一句闲聊
+        atm = {r["id"]: r for r in c.execute("SELECT id, sender, text FROM msgs WHERE id IN (%s)" % ",".join(map(str, top_at)))} if top_at else {}
         out = []
         for r in rows:
             m = last.get(r["last_id"])
-            out.append({"chat": r["chat"], "source": r["source"], "n": r["n"], "last_ts": r["last_ts"],
+            a = (at_ids.get((r["source"], r["chat"])) or [0])[0]
+            am = atm.get(a)
+            out.append({"at_last": f"{am['sender']}：{am['text']}" if am else "", "chat": r["chat"], "source": r["source"], "n": r["n"], "last_ts": r["last_ts"],
                         "ats": r["ats"] or 0, "at_ids": at_ids.get((r["source"], r["chat"]), []), "tail_ids": tail.get((r["source"], r["chat"]), []), "last": f"{m['sender']}：{m['text']}" if m else "",
                         "open": nopen.get((r["source"], r["chat"]), 0),
                         "pin": (s.get("chat_pins") or {}).get(ckey(r["source"], r["chat"]), 0),
