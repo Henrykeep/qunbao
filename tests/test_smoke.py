@@ -2022,6 +2022,23 @@ def test_immediate_items_expire_after_hours():
     _fresh()
 
 
+def test_undated_todo_stale_expires():
+    """没写截止的待办 14 天没动自动收起；置顶、挂着稍后提醒、较新的不动。"""
+    _fresh()
+    now = int(time.time()); old = now - 15 * 86400
+    with app_mod.db() as x:
+        for t, pin in (("旧无截止", 0), ("旧置顶", 1), ("旧稍后", 0)):
+            x.execute("INSERT INTO items(kind,title,due,status,first_ts,updated_ts,source,chat,quote,pinned) VALUES('todo',?,'','open',?,?,'QQ','g','q',?)", (t, old, old, pin))
+        x.execute("INSERT INTO items(kind,title,due,status,first_ts,updated_ts,source,chat,quote) VALUES('todo','新无截止','','open',?,?,'QQ','g','q')", (old, now - 86400))
+        iid = x.execute("SELECT id FROM items WHERE title='旧稍后'").fetchone()["id"]
+        x.execute("INSERT INTO snooze(k,title,until,chat,due) VALUES(?,?,?,?,?)", ("item:%d" % iid, "旧稍后", now + 3600, "g", ""))
+    app_mod.expire_items(now)
+    with app_mod.db() as x:
+        st = {r["title"]: r["status"] for r in x.execute("SELECT title,status FROM items")}
+    assert st == {"旧无截止": "expired", "旧置顶": "open", "旧稍后": "open", "新无截止": "open"}
+    _fresh()
+
+
 def test_valid_headline_rules():
     opens = [{"title": "今晚按时打卡学习", "due": "今晚"}]
     assert app_mod.valid_headline("learning群通知紧急开会，需立刻前往大活3405", opens, ["前往大活3405开会"]).startswith("今晚按时打卡学习")
