@@ -711,6 +711,9 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
     </div>
     <div class="gl" id="act-gl">近 7 天活跃时段</div>
     <div class="group card" id="actbox"></div>
+    <div class="gl" id="exp-gl" hidden>自动收起的待办</div>
+    <div class="group card" id="expbox" hidden></div>
+    <div class="gd" id="exp-gd" hidden>没写截止、14 天没人提也没人动的待办会自动收起；点「恢复」放回首页。</div>
     <div class="gl">高级</div>
     <div class="group card">
       <div class="row"><span class="rl">完整重新整理<small>平时只整理新消息；这里会从最近 24 小时的消息重新整理一遍（已完成、置顶的保留），较慢也较费钱</small></span><button class="btn ghost" id="s-full">重新整理</button></div>
@@ -1856,7 +1859,7 @@ fill("#s-hour2",[[-1,"关闭"],...hs],s.digest_hour2??-1);fill("#s-qs",[[-1,"关
     const S=st.status||{};
     const dot=(id,o)=>{const e=$(id);e.className="stat-dot "+(o?.online?"ok":o?.seen?"bad":"");e.querySelector("span").textContent=o?.online?"在线":o?.seen?`离线 · ${ago(o.seen)}`:"未连接"};
     dot("#st-qq",S.qq);dot("#st-wx",S.wx);$("#st-ver span").textContent=S.version?`v${S.version}`:"—";
-    loadIngest();
+    loadIngest();loadExpired();
     $("#st-last span").textContent=S.last_msg?ago(S.last_msg):"还没有";
     $("#st-calls span").textContent=callsText(st);
     const lh=st.llm_hour||{};$("#st-hour span").textContent=`${lh.total||0} 次`;
@@ -1865,6 +1868,14 @@ fill("#s-hour2",[[-1,"关闭"],...hs],s.digest_hour2??-1);fill("#s-qs",[[-1,"关
     const l=$("#st-llm");l.className="stat-dot "+(S.llm?(S.llm_err?"bad":"ok"):"bad");l.querySelector("span").textContent=S.llm?(S.llm_err?"最近一次调用失败":"已配置"):"未配置";
     setSummary();return true
   }catch(e){failBox($("#set-fail"),"设置加载失败",e,loadSettings);return false}  // 以前只弹一下 toast，页面留一片空白且改了也存不上
+}
+async function loadExpired(){
+  try{const L=await api("/api/expired");const on=L.length>0;["#exp-gl","#expbox","#exp-gd"].forEach(i=>{$(i).hidden=!on});
+    $("#expbox").innerHTML=L.map((x,i)=>`<div class="row"><span class="rl">${esc(x.title)}<small>${esc(x.chat)} · ${ago(x.ts)}收起</small></span><button class="btn ghost" data-i="${i}">恢复</button></div>`).join("");
+    $$("#expbox button").forEach(b=>b.onclick=()=>busy(b,"恢复中…",async()=>{
+      try{await api("/api/todo",{key:L[+b.dataset.i].key,done:false});b.closest(".row").remove();toast("已放回首页");if(!$("#expbox .row")){["#exp-gl","#expbox","#exp-gd"].forEach(i=>{$(i).hidden=true})}}
+      catch(e){toast("没恢复上："+why(e))}}))}
+  catch(e){}
 }
 $("#s-profile").oninput=e=>{SET.profile=e.target.value;saveSet()};
 $("#s-defmode").onchange=e=>{tick();SET.default_mode=e.target.value;saveSet()};
