@@ -5057,3 +5057,22 @@ def test_expire_rules_pure():
     assert expire.overdue_dead("12月08日 23:59", nd)
     assert not expire.overdue_dead("12月10日 23:59", nd)
     assert not expire.overdue_dead("", nd)
+
+
+def test_full_rebuild_leftovers_not_listed_as_auto_collapsed():
+    """完整重整后模型没再报的旧事项记为 dropped，不混进「自动收起的待办」列表和首页提示。"""
+    _fresh()
+    old = app_mod.llm
+    app_mod.llm = FakeLLM({"重建群": {"new": [{"kind": "todo", "title": "交实验报告"}]}})
+    try:
+        _ingest("重建群", "周五交实验报告")
+        c.post("/api/digest", headers=AUTH, json={"hours": 24})
+        with app_mod.db() as x:
+            x.execute("INSERT INTO items(source,chat,kind,title,status,first_ts,updated_ts) VALUES('QQ','重建群','todo','旧事','open',?,?)",
+                      (int(time.time()) - 5, int(time.time()) - 5))
+        c.post("/api/digest", headers=AUTH, json={"hours": 24, "full": True})
+        with app_mod.db() as x:
+            assert x.execute("SELECT status FROM items WHERE title='旧事'").fetchone()[0] == "dropped"
+        assert app_mod.expired_todos() == []
+    finally:
+        app_mod.llm = old
