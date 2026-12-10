@@ -4721,3 +4721,9 @@ def test_restore_snapshot(tmp_path):
     restore.restore(str(bk / "qunbao-20260101.db"), db)
     assert sqlite3.connect(db).execute("select v from t").fetchone()[0] == "old"
     assert os.path.exists(db + ".before-restore")
+
+
+def test_healthz_unhealthy_when_disk_nearly_full(monkeypatch):
+    monkeypatch.setattr(app_mod, "disk_free_mb", lambda: 5)
+    r = c.get("/healthz")
+    assert r.status_code == 503 and r.json()["disk_free_mb"] == 5
