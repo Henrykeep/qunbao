@@ -46,6 +46,14 @@ def parse_due(text: str, now: datetime) -> datetime | None:
         if m:
             n = int(m.group(1)) if m.group(1).isdigit() else _cn_hour(m.group(1))
             day = (now + timedelta(days=int(n))).replace(hour=0, minute=0, second=0, microsecond=0)
+    if day is None:  # 「一周内」「两周后」：从今天往后数 7 天的倍数（以前被「周内」误判成本周日）
+        m = re.search(r"(\d{1,2}|[一二两三四五六七八九十]{1,2})\s*(?:个)?\s*(?:周|星期|礼拜)\s*(?:之?内|以内|后|之后)", t)
+        if m:
+            n = int(m.group(1)) if m.group(1).isdigit() else _cn_hour(m.group(1))
+            day = (now + timedelta(days=7 * int(n))).replace(hour=0, minute=0, second=0, microsecond=0)
+    if day is None and re.search(r"(?:本|这个?)?月内|下(?:个)?月初", t):  # 「本月内」=本月最后一天；「下月初」=下月1号
+        nxt = (now.replace(day=28) + timedelta(days=4)).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        day = nxt if "月初" in t else nxt - timedelta(days=1)
     if day is None:  # 「12.20前」「12.20」点号日期（只认月 1-12、日 1-31，且后面不是数字，免得吃掉小数）
         m = re.fullmatch(r"\s*(1[0-2]|[1-9])\.(3[01]|[12]\d|[1-9])\s*(?:日|号)?\s*(?:前|之前|截止)?\s*", t)
         if m:
@@ -104,7 +112,7 @@ def parse_due(text: str, now: datetime) -> datetime | None:
         return None
     hh, mm = 23, 59
     if not re.search(r"\d{1,2}\s*[:：点时]", t):  # 只说了上午/早上/中午，没给钟点
-        if re.search(r"上午|早上|早晨|明早|今早", t):
+        if re.search(r"上午|早上|早晨|明早|今早|一早", t):
             hh, mm = 12, 0
         elif "中午" in t:
             hh, mm = 13, 0
