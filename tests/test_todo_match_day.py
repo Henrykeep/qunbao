@@ -20,3 +20,10 @@ def test_weekend():
 def test_not_a_date():
     for t in ("3号楼", "5号线", "2号门", "7号食堂"):
         assert parse_due(t, N) is None
+
+
+def test_week_and_month_end():
+    assert parse_due("本周内", N) == datetime(2026, 12, 13, 23, 59)
+    assert parse_due("下周", N) == datetime(2026, 12, 20, 23, 59)
+    assert parse_due("月底", N) == datetime(2026, 12, 31, 23, 59)
+    assert parse_due("下月底", N) == datetime(2027, 1, 31, 23, 59)
