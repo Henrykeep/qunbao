@@ -2434,6 +2434,15 @@ def test_backup_db_keeps_three(tmp_path, monkeypatch):
     assert len(os.listdir(d)) == 3
 
 
+def test_backup_skipped_when_disk_tight(tmp_path, monkeypatch):
+    import app as A, pytest
+    monkeypatch.setattr(A, "DB", str(tmp_path / "q.db"))
+    (tmp_path / "q.db").write_bytes(b"x" * 5 * 1048576)
+    monkeypatch.setattr(A, "disk_free_mb", lambda: 25)
+    with pytest.raises(RuntimeError):
+        A.backup_db()
+
+
 def test_healthz_reports_backup_age(tmp_path, monkeypatch):
     import app as A
     monkeypatch.setattr(A, "DB", str(tmp_path / "x.db"))
