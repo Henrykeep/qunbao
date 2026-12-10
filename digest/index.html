@@ -942,7 +942,7 @@ function go(v){
 }
 function markTab(v){$$(".tabs button").forEach(b=>{const on=b.dataset.v===v;b.classList.toggle("on",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")})}
 function showView(v){
-  if(v!=="msgs"){$("#dock").classList.remove("chat");$("#tolatestmsg").hidden=true;$("#toatme").hidden=true;$("#toatme").hidden=true}else if(!$("#msgs-chat").hidden)$("#dock").classList.add("chat");
+  if(v!=="msgs"){$("#dock").classList.remove("chat");$("#tolatestmsg").hidden=true;$("#toatme").hidden=true}else if(!$("#msgs-chat").hidden)$("#dock").classList.add("chat");
   curView=v;$$(".view").forEach(e=>e.classList.toggle("on",e.id==="v-"+v));
   markTab(v);
   $("#dock").classList.toggle("home",v==="home");window.scrollTo(0,0);
@@ -1702,7 +1702,7 @@ let CHATTAIL={day:"",sender:"",ts:0,id:0};
 function msgHtml(ms,st){
   let h="",lastDay=st.day,lastSender=st.sender,lastTs=st.ts;
   for(const m of ms){
-    if(READ0&&m.id>READ0&&!st.rl&&!(window._rlDone)){h+=`<div class="readline">上次看到这里</div>`;st.rl=1;window._rlDone=1;lastSender=""}
+    if(READ0&&m.id>READ0&&!st.rl&&!(window._rlDone)){const nn=ms.filter(x=>x.id>READ0).length;h+=`<div class="readline">上次看到这里 · 下面 ${nn>=200?"200+":nn} 条新的</div>`;st.rl=1;window._rlDone=1;lastSender=""}
     const dl=dayLabel(m.ts);if(dl!==lastDay){h+=`<div class="day">${dl}</div>`;lastDay=dl;lastSender=""}
     const cont=m.sender===lastSender&&m.ts-lastTs<300;lastSender=m.sender;lastTs=m.ts;
     h+=`<div class="m ${cont?"cont":""} ${m.at_me?"atme":""}" data-s="${esc(m.sender)}" data-t="${esc(m.text)}" data-id="${m.id}">${avEl(m.sender,"av sm")}
