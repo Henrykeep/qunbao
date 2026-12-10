@@ -1807,7 +1807,8 @@ function setSummary(){
   const h2=+(s.digest_hour2??-1),qs=+(s.quiet_start??-1);
   put("remind",`${pad(s.digest_hour)}:00${h2>=0?" · "+pad(h2)+":00":""} · ${qs<0||qs===+s.quiet_end?"免打扰关":`免打扰 ${pad(qs)}–${pad(s.quiet_end)}`}`);
   const S=(SST&&SST.status)||{},on=o=>o?.online?"在线":o?.seen?"离线":"未接";
-  put("conn",`QQ ${on(S.qq)} · 微信 ${on(S.wx)}`);
+  const q=S.last_msg_age_min;  // 两个都显示「在线」却很久没消息 = 悄悄断流，提示一句
+  put("conn",`QQ ${on(S.qq)} · 微信 ${on(S.wx)}`+(q>=360?` · 已 ${q>=2880?Math.floor(q/1440)+" 天":Math.floor(q/60)+" 小时"}没收到消息`:""));
   put("data",dataLine(s,S));put("acct",S.sessions>1?`${S.sessions} 台设备登录`:"");const sd=$("#s-days");if(sd&&S.session_days)sd.textContent=`本机保持 ${S.session_days} 天，常用会自动续期`;put("about",aboutLine(S));
 }
 function tagbox(el){
