@@ -1,3 +1,6 @@
+## 0.43.31 — 2026-12-10
+- 自动收起三规则的阈值可在 .env 调（STALE_TODO_DAYS / IMMEDIATE_HOURS / OVERDUE_GRACE_HOURS，越界回退默认）；补 tests/test_expire.py。
+
 ## 0.43.30 — 2026-12-10
 - 结构：自动收起的三条规则（即时事项 6 小时、截止过 1 天、没截止 14 天）拆到 digest/expire.py 纯函数，app.py 的 expire_items 只剩查库+写库；行为不变，加了单测。
 
