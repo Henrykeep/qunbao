@@ -4856,7 +4856,7 @@ def test_sys_alert_retries_when_push_fails(monkeypatch):
     assert app_mod.kv_get("t_alert") == ""  # 没推出去，不记标记
     result["ok"] = True
     asyncio.run(app_mod.sys_alert("t_alert", "k", bad, ("好", "y")))
-    assert app_mod.kv_get("t_alert") == "1" and len(calls) == 2
+    assert app_mod.kv_get("t_alert") != "" and len(calls) == 2
 
 
 def test_backup_alert_once_and_recover(monkeypatch):
@@ -4910,3 +4910,23 @@ def test_pend_alert_once_and_recover(monkeypatch):
         monkeypatch.setattr(app_mod, "pending_info", lambda s=None, r=rows, o=old: (r, {"msgs": len(r), "oldest": o}))
         asyncio.run(app_mod.pend_alert())
     assert len(sent) == 2 and "没整理" in sent[0] and sent[1] == "群报：积压整理完了"
+
+
+def test_sys_alert_repeats_daily_when_unresolved(monkeypatch):
+    import asyncio
+    sent = []
+
+    async def fake_push(title, body, **kw):
+        sent.append(title)
+        return True
+    monkeypatch.setattr(app_mod, "push", fake_push)
+    monkeypatch.setattr(app_mod, "settings", lambda: {})
+    monkeypatch.setattr(app_mod, "_nowdt", lambda: __import__("datetime").datetime(2026, 12, 10, 14, 0))
+    app_mod.kv_set("x_alert", "")
+    bad = ("坏了", "x")
+    t = [2_000_000_000]
+    monkeypatch.setattr(app_mod, "_now", lambda: t[0])
+    for dt in (0, 3600, 86400 + 10, 86400 + 20):
+        t[0] = 2_000_000_000 + dt
+        asyncio.run(app_mod.sys_alert("x_alert", "k", bad, ("好了", "y")))
+    assert sent == ["坏了", "[仍未解决] 坏了"]
