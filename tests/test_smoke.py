@@ -5088,3 +5088,5 @@ def test_parse_due_chinese_hour():
     assert (d.day, d.hour) == (11, 20)
     d = parse_due("周五下午三点半", now)
     assert (d.day, d.hour, d.minute) == (11, 15, 30)
+    d = parse_due("今晚12点前", now)
+    assert (d.day, d.hour, d.minute) == (10, 23, 59)  # 晚上12点是午夜，不是中午
