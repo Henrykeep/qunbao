@@ -26,3 +26,15 @@ def test_expired_api_total(tmp_path=None):
     from fastapi.testclient import TestClient
     src = open(A.__file__).read()
     assert '"total": total' in src and 'COUNT(*) FROM items WHERE " + EXPIRED_TODO_WHERE' in src
+
+
+def test_restored_immediate_not_recollapsed():
+    import app as A
+    with A.db() as c:
+        c.execute("DELETE FROM items")
+        now = A._now()
+        c.execute("INSERT INTO items(kind,title,detail,due,quote,status,pinned,first_ts,updated_ts,chat) VALUES('todo','马上来开会','','','','open',0,?,?,'g')",
+                  (now - 10 * 3600, now - 10 * 3600))
+    assert A.expire_items(now) == 1
+    A.restore_expired()
+    assert A.expire_items(A._now()) == 0
