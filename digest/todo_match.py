@@ -12,6 +12,7 @@ def parse_due(text: str, now: datetime) -> datetime | None:
     t = (text or "").strip()
     if not t:
         return None
+    t = re.sub(r"([一二两三四五六七八九十]{1,3})点", lambda m: f"{_cn_hour(m.group(1))}点", t)  # 「晚上八点」「下午三点半」中文钟点
     day = None
     m = re.search(r"(?:(\d{4})[年/-])?(\d{1,2})[月/-](\d{1,2})[日号]?", t)
     if m:
