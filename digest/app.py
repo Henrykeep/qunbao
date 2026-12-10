@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.4"
+VERSION = "0.43.5"
 
 
 
@@ -2160,6 +2160,10 @@ def backup_db(keep=None):
     import sqlite3 as _sq
     d = os.path.join(os.path.dirname(DB) or ".", "backups")
     os.makedirs(d, exist_ok=True)
+    for f in os.listdir(d):  # 上次备份中途被强杀（OOM/断电）会留下 .tmp，不清掉就一直占着磁盘
+        if f.endswith(".db.tmp"):
+            with contextlib.suppress(OSError):
+                os.remove(os.path.join(d, f))
     free, size = disk_free_mb(), os.path.getsize(DB) // 1048576 if os.path.exists(DB) else 0
     if free is not None and free < size * 2 + HEALTH_MIN_DISK_MB:  # 快照要写一份和库一样大的文件；磁盘紧张时硬写会把库本身挤到写不进
         raise RuntimeError("磁盘剩余 %s MB，不够再存一份 %s MB 的快照，跳过" % (free, size))
