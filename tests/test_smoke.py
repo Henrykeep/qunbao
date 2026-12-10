@@ -4930,3 +4930,23 @@ def test_sys_alert_repeats_daily_when_unresolved(monkeypatch):
         t[0] = 2_000_000_000 + dt
         asyncio.run(app_mod.sys_alert("x_alert", "k", bad, ("好了", "y")))
     assert sent == ["坏了", "[仍未解决] 坏了"]
+
+
+def test_sys_alert_night_alert_repeats_in_morning(monkeypatch):
+    import asyncio, datetime
+    sent = []
+
+    async def fake_push(title, body, **kw):
+        sent.append((title, kw.get("level")))
+        return True
+    monkeypatch.setattr(app_mod, "push", fake_push)
+    monkeypatch.setattr(app_mod, "settings", lambda: {})
+    hr = [2]
+    monkeypatch.setattr(app_mod, "_nowdt", lambda: datetime.datetime(2026, 12, 10, hr[0], 0))
+    app_mod.kv_set("n_alert", ""); app_mod.kv_set("n_alert_n", "")
+    t = [2_000_000_000]
+    monkeypatch.setattr(app_mod, "_now", lambda: t[0])
+    for h, dt in ((2, 0), (3, 3600), (9, 7 * 3600), (10, 8 * 3600)):
+        hr[0] = h; t[0] = 2_000_000_000 + dt
+        asyncio.run(app_mod.sys_alert("n_alert", "k", ("坏了", "x"), ("好了", "y")))
+    assert sent == [("坏了", "passive"), ("[仍未解决] 坏了", "active")]
