@@ -5076,3 +5076,15 @@ def test_full_rebuild_leftovers_not_listed_as_auto_collapsed():
         assert app_mod.expired_todos()["items"] == []
     finally:
         app_mod.llm = old
+
+
+def test_parse_due_chinese_hour():
+    import sys, os
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "digest"))
+    from datetime import datetime
+    from todo_match import parse_due
+    now = datetime(2026, 12, 10, 9, 0)
+    d = parse_due("明晚八点", now)
+    assert (d.day, d.hour) == (11, 20)
+    d = parse_due("周五下午三点半", now)
+    assert (d.day, d.hour, d.minute) == (11, 15, 30)
