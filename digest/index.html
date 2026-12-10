@@ -1003,6 +1003,7 @@ const normT=x=>String(x||"").toLowerCase().replace(/[\s\W_]+/g,"").replace(/请|
 const dupText=(a,b)=>{const x=normT(a).replace(/\d+/g,""),y=normT(b).replace(/\d+/g,"");if(!x||!y)return false;if(x.includes(y)||y.includes(x))return true;
   const g=[...Array(Math.max(0,x.length-1)).keys()].map(i=>x.slice(i,i+2));return g.length>0&&g.filter(t=>y.includes(t)).length/g.length>=0.6};  // 详情只是把标题换个说法：不重复显示
 const MODE={focus:["重点盯","总结加权，要紧消息即时推送"],normal:["正常","正常整理，@你、关键词会推送"],atonly:["只看@我","不整理，只有 @你 / @全体 才提醒"],off:["不看","不整理不推送，原文照样能翻、能问助手"]};
+const MODE_RANK=m=>{const i=Object.keys(MODE).indexOf(m);return i<0?1:i};
 /* 群的重要性分档（首页「各群在聊」与原文群列表共用）：0 有待办/未读@我  1 重点盯  2 正常  3 只看@我  4 不看。处理完自动回落到自己的档位。 */
 const TIERS=["待处理","重点盯","正常","只看@我"];
 const chatTier=(mode,open,ats)=>mode==="off"?4:(open>0||ats>0)?0:{focus:1,atonly:3}[mode]??2;
@@ -1773,7 +1774,7 @@ function drawGroups(){
   const gm=$("#g-modes");gm.hidden=Object.keys(cnt).length<2;
   gm.innerHTML=[["","全部",SCHATS.length],...Object.entries(MODE).filter(([m])=>cnt[m]).map(([m,[n]])=>[m,n,cnt[m]])].map(([m,n,k])=>`<button class="btn sm${m===GMODE?" on":""}" data-m="${m}" aria-pressed="${m===GMODE}">${n} ${k}</button>`).join("");
   gm.querySelectorAll("button").forEach(b=>b.onclick=()=>{tick();GMODE=b.dataset.m;drawGroups()});
-  const L=SCHATS.filter(c=>(!q||c.chat.toLowerCase().includes(q))&&(!GMODE||c.mode===GMODE)).sort((a,b)=>(a.mode==='off')-(b.mode==='off')||b.today-a.today||b.n-a.n);  // 「不看」的群沉到各分组底部，别挤在吵闹群前面
+  const L=SCHATS.filter(c=>(!q||c.chat.toLowerCase().includes(q))&&(!GMODE||c.mode===GMODE)).sort((a,b)=>MODE_RANK(a.mode)-MODE_RANK(b.mode)||b.today-a.today||b.n-a.n);  // 先按盯的程度（重点→正常→只看@我→不看），同档再按今天消息多少
   /* 批量只作用于眼前看得见的群：筛选/搜索换了，被藏起来的已选项自动取消，免得一键改到看不见的群 */
   const vis=new Set(L.map(c=>c.source+"|"+c.chat));[...GSEL].forEach(k=>vis.has(k)||GSEL.delete(k));
   const sec=(src,label)=>{const xs=L.filter(c=>c.source===src);if(!xs.length)return"";
