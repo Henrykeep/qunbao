@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.26"
+VERSION = "0.43.27"
 
 
 
@@ -2769,6 +2769,15 @@ def digests(limit: int = 30):
         out.append({"id": r["id"], "ts": r["ts"], "hours": r["hours"], "headline": b.get("headline", ""),
                     "todos": len([t for t in b.get("todos", []) if not t.get("done")]), "count": b.get("count", 0), "auto": bool(b.get("auto"))})
     return out
+
+
+@app.get("/api/expired", dependencies=[Depends(auth)])
+def expired_todos():
+    """最近 14 天被自动收起的「没写截止」待办（带截止且已过的是真过期，不列）。恢复走 /api/todo done:false。"""
+    with db() as c:
+        rows = c.execute("SELECT id, title, chat, updated_ts FROM items WHERE status='expired' AND kind='todo' AND due='' AND updated_ts>=? "
+                         "ORDER BY updated_ts DESC LIMIT 30", (_now() - 14 * 86400,)).fetchall()
+    return [{"key": f"item:{r['id']}", "title": r["title"], "chat": r["chat"], "ts": r["updated_ts"]} for r in rows]
 
 
 @app.post("/api/todo", dependencies=[Depends(auth)])
