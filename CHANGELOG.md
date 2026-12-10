@@ -1,3 +1,6 @@
+## 0.43.1 — 2026-12-10
+- 恢复路径讲清楚：restore.py 支持 `latest` 一键取最新快照；README 写明停服务→恢复→启动三步；设置页「数据库快照」的提示不再说「放回 data/」（会留下旧的 -wal 文件导致对不上），改指向 restore.py。
+
 ## 0.43.0 — 2026-12-10
 - 数据库快照可恢复：每天自动备份早就有，但出事时没有恢复办法。新增 digest/restore.py：`docker compose exec qunbao python restore.py` 列出快照，停服务后 `python restore.py <快照>` 恢复；快照先过完整性检查，坏的不会覆盖现有数据，原库另存为 .before-restore。
 
