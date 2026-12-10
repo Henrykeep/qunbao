@@ -5027,3 +5027,16 @@ def test_token_alert_needs_rejections_without_good_requests(monkeypatch):
         app_mod._tok_note("QQ", False)
     app_mod._tok_note("QQ", True)  # 有对的请求夹在中间：是扫描，不报
     assert app_mod.token_rejected() is None
+
+
+def test_expired_todos_listed_and_restorable():
+    import app as A, sqlite3
+    A.init_db() if hasattr(A, "init_db") else None
+    now = A._now()
+    with A.db() as c:
+        c.execute("DELETE FROM items")
+        cols = "kind,status,title,detail,due,chat,sender,quote,urgency,pinned,at_me,source,first_ts,msg_ids,updated_ts"
+        c.execute(f"INSERT INTO items({cols}) VALUES('todo','expired','无截止','', '','群A','','',0,0,0,'QQ',?, '',?)", (now - 99999, now - 3600))
+        c.execute(f"INSERT INTO items({cols}) VALUES('todo','expired','有截止','', '明天','群A','','',0,0,0,'QQ',?, '',?)", (now - 99999, now - 3600))
+    L = A.expired_todos()
+    assert [x["title"] for x in L] == ["无截止"]
