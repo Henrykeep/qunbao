@@ -5110,3 +5110,10 @@ def test_parse_due_meal_and_work_words():
     assert parse_due("下班前", n) == datetime(2026, 12, 10, 18, 0)
     assert parse_due("明天下班前", n) == datetime(2026, 12, 11, 18, 0)
     assert parse_due("午饭前", n) == datetime(2026, 12, 10, 12, 0)
+
+
+def test_chats_expose_last_id():
+    # 群列表给前端 last_id，用来判断「自上次看过后有没有新消息」小点
+    r = c.get("/api/chats", headers=AUTH)
+    assert r.status_code == 200
+    assert all("last_id" in c for c in r.json())
