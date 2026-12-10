@@ -1254,7 +1254,7 @@ def test_chats_expose_at_ids():
     assert ch["at_ids"] and ch["ats"] == 1
     asyncio.run(app_mod.save("QQ", "角标群", "同学", "收到", None, False))
     ch = [x for x in c.get("/api/chats", headers=AUTH).json() if x["chat"] == "角标群"][0]
-    assert ch["at_last"] == "老师：@我 交表" and ch["last"] == "同学：收到"
+    assert ch["at_last"] == "老师：@我 交表" and ch["last"] == "老师：@我 交表"  # 噪音「收到」不当预览
     assert ch["tail_ids"] and ch["last_id"] in ch["tail_ids"]
 
 
@@ -5149,3 +5149,12 @@ def test_chat_list_only_new_filter():
 def test_chat_list_only_at_filter():
     html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert 'id="onlyat"' in html and 'ONLYNEW==="at"' in html
+
+
+def test_chats_preview_skips_noise():
+    now = int(time.time())
+    with app_mod.db() as d:
+        for i, (snd, tx) in enumerate([("甲", "明天下午三点交实验报告"), ("乙", "收到"), ("丙", "哈哈哈")]):
+            d.execute("INSERT INTO msgs(ts,source,chat,sender,text) VALUES(?,?,?,?,?)", (now - 10 + i, "QQ", "预览噪音群", snd, tx))
+    g = [x for x in c.get("/api/chats", headers=AUTH).json() if x["chat"] == "预览噪音群"][0]
+    assert "实验报告" in g["last"]
