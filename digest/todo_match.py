@@ -30,7 +30,7 @@ def parse_due(text: str, now: datetime) -> datetime | None:
         if not m.group(1) and day.date() < now.date() - timedelta(days=30):
             day = day.replace(year=y + 1)
     else:
-        for w, n in (("大后天", 3), ("后天", 2), ("明天", 1), ("明早", 1), ("明晚", 1), ("今天", 0), ("今晚", 0), ("今早", 0)):
+        for w, n in (("大后天", 3), ("后天", 2), ("明天", 1), ("明早", 1), ("明晚", 1), ("今天", 0), ("今日", 0), ("当天", 0), ("当日", 0), ("今晚", 0), ("今早", 0)):
             if w in t:
                 day = (now + timedelta(days=n)).replace(hour=0, minute=0, second=0, microsecond=0)
                 break
