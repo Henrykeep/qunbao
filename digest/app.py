@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.13"
+VERSION = "0.43.14"
 
 
 
@@ -2128,6 +2128,7 @@ async def scheduler():
                 await check_reminders()
                 await stall_alert()
                 await llm_alert()
+                await disk_alert()
             except Exception as ex:
                 _log.warning("截止提醒失败: %s", ex)
             if not _within(qq_cleaned, 6 * 3600):  # 每 6 小时清一次 QQ 媒体缓存（启动后先清一次）
@@ -2261,6 +2262,27 @@ async def llm_alert():
     kv_set("llm_alert", "1")
     night = _nowdt().hour < 7 or _nowdt().hour >= 23
     await push("群报：大模型调用失败，消息暂停整理", err, key="sys-llm", force=True, level="passive" if night else "active", web=False)
+
+
+DISK_WARN_MB = 100
+
+
+async def disk_alert():
+    """磁盘只剩不到 100 MB 时 Bark 提醒一次（写满后数据库写入失败、消息丢失，比 healthz 503 早一步）；腾出空间后静音推一条恢复。"""
+    free = disk_free_mb()
+    if free is None:
+        return
+    if free >= DISK_WARN_MB * 2:  # 回到两倍阈值以上才算恢复，避免在线上抖动
+        if kv_get("disk_alert"):
+            kv_set("disk_alert", "")
+            await push("群报：磁盘空间恢复了", "剩余空间够用了，消息可以正常入库。", key="sys-disk", force=True, level="passive", web=False)
+        return
+    if free >= DISK_WARN_MB or kv_get("disk_alert"):
+        return
+    kv_set("disk_alert", "1")
+    night = _nowdt().hour < 7 or _nowdt().hour >= 23
+    await push("群报：服务器磁盘快满了（剩 %d MB）" % free, "写满后新消息会存不进去。清理 docker 镜像/日志，或扩容磁盘；设置页「数据库快照」可删旧快照。",
+               key="sys-disk", force=True, level="passive" if night else "active", web=False)
 
 
 def disk_free_mb():
