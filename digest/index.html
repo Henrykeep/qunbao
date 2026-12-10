@@ -291,7 +291,8 @@ footer{margin-top:var(--s7);text-align:center;font-size:var(--t-2xs);color:var(-
 .clist{margin-top:var(--s2)}
 .crow{transform:translateX(calc(1px*var(--dx)));display:flex;gap:var(--s3);align-items:center;width:100%;padding:var(--s3) 0;border:0;border-bottom:var(--bw) solid var(--line);background:none;text-align:left;touch-action:pan-y;transition:transform var(--dur-fast) var(--ease);cursor:pointer}
 .crow:active{opacity:.6}
-.newdot{flex:none;align-self:center;width:var(--s2);height:var(--s2);border-radius:var(--r-pill);background:var(--accent)}
+.newdot{flex:none;align-self:center;min-width:var(--s2);height:var(--s2);border-radius:var(--r-pill);background:var(--accent)}
+.newdot:not(:empty){height:auto;padding:var(--s0) var(--s1h);font-size:var(--t-2xs);font-weight:700;line-height:1.2;color:var(--on);text-align:center}
 .crow.muted{opacity:.45}
 .crow .gav{position:relative;flex:none;width:var(--tap);height:var(--tap);border-radius:var(--r-sm);display:grid;place-items:center;color:var(--on);font-weight:700;font-size:var(--t-lg);font-family:var(--serif)}
 .sb{position:absolute;right:calc(-1*var(--s1));bottom:calc(-1*var(--s1));width:var(--ico-md);height:var(--ico-md);border-radius:var(--r-round);border:var(--bw-l) solid var(--bg);font-size:calc(var(--t-2xs)*.85);font-family:var(--sans);display:grid;place-items:center;font-weight:700;color:var(--on)}
@@ -1501,7 +1502,7 @@ function renderChats(){
   const tg=c=>c.pin?-1:tr(c);
   const row=c=>`<button class="crow ${c.mode==="off"?"muted":""}" data-chat="${esc(c.chat)}" data-src="${esc(c.source)}">
     ${avEl(c.chat,"gav",srcBadge(c.source))}
-    <div class="ci"><div class="cn"><b>${esc(c.chat)}</b>${c.pin?`<span class="pinic" title="已置顶">${ICON.pin}</span>`:""}${c.mode&&c.mode!=="normal"?`<span class="mtag ${c.mode}">${MODE[c.mode][0]}</span>`:""}<span class="sp"></span><span class="tm">${ago(c.last_ts)}</span>${hasNew(c)?`<span class="newdot" role="img" aria-label="有新消息"></span>`:""}</div>
+    <div class="ci"><div class="cn"><b>${esc(c.chat)}</b>${c.pin?`<span class="pinic" title="已置顶">${ICON.pin}</span>`:""}${c.mode&&c.mode!=="normal"?`<span class="mtag ${c.mode}">${MODE[c.mode][0]}</span>`:""}<span class="sp"></span><span class="tm">${ago(c.last_ts)}</span>${hasNew(c)?newDot(c):""}</div>
     <div class="cl">${c.mode==="off"?ICON.bell.replace("<svg",'<svg class="mute-ic"'):""}<span>${esc(prev(c.last))}</span>${unreadAts(c)?`<span class="badge">@${unreadAts(c)}</span>`:""}</div></div></button>`;
   const nn=L.filter(hasNew).length;
   let html=nn>=2?`<div class="sfilter"><span>${nn} 个群有新消息</span><button class="btn line sm" id="allrd">全部已读</button></div>`:"",last=-2;const off=S.filter(c=>tg(c)===4);
@@ -1583,6 +1584,9 @@ let chatName=null,chatSrc="",oldest=0,chatSeq=0,READ0=0;
 /* 群列表「有新消息」小点：比上次在这个群看到的位置新就亮；第一次打开时把当前最新位置当基线，免得所有群一起亮 */
 const unreadBase=()=>{let b=lsGet("qb_read_base");if(b==null){b=Math.max(0,...CHATS.map(c=>c.last_id||0));lsSet("qb_read_base",b)}return +b};
 const hasNew=c=>c.mode!=="off"&&(c.last_id||0)>Math.max(readGet("qb_read:"+c.source+"|"+c.chat),unreadBase());
+// 群列表新消息：能数出来就显示「N」（最多数最近 99 条，超出「99+」），数不出来退回小点
+const newCnt=c=>{const b=Math.max(readGet("qb_read:"+c.source+"|"+c.chat),unreadBase()),t=c.tail_ids||[];return t.length?t.filter(i=>i>b).length:0};
+const newDot=c=>{const n=newCnt(c);return `<span class="newdot" role="img" aria-label="${n?n+" 条新消息":"有新消息"}">${n>=99?"99+":n||""}</span>`};
 const unreadAts=c=>{const r=readGet("qb_read:"+c.source+"|"+c.chat);return (c.at_ids||[]).filter(i=>i>r).length};
 const RK=()=>"qb_read:"+(chatSrc||"")+"|"+chatName;
 const readGet=k=>+(lsGet(k)||0), readSet=(k,v)=>{if(v>readGet(k)){lsSet(k,v);updMsgDot()}};
