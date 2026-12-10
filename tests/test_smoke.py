@@ -2443,6 +2443,27 @@ def test_backup_skipped_when_disk_tight(tmp_path, monkeypatch):
         A.backup_db()
 
 
+def test_backup_failure_leaves_no_partial_file(tmp_path, monkeypatch):
+    import app as A, os, pytest
+    monkeypatch.setattr(A, "DB", str(tmp_path / "q.db"), raising=False)
+    import store; monkeypatch.setattr(store, "DB", str(tmp_path / "q.db"))
+    A.init_db() if hasattr(A, "init_db") else None
+    good = A.backup_db()
+    before = open(good, "rb").read()
+    import sqlite3
+    def boom(self, *a, **k): raise sqlite3.OperationalError("disk full")
+    class C:  # 备份写到一半失败
+        def __init__(s, c): s.c = c
+        def backup(s, out): open(out.execute("PRAGMA database_list").fetchall()[0][2], "wb").write(b"half"); raise sqlite3.OperationalError("disk full")
+        def close(s): s.c.close()
+    monkeypatch.setattr(A, "db", lambda: C(sqlite3.connect(":memory:")))
+    with pytest.raises(Exception):
+        A.backup_db()
+    d = os.path.dirname(good)
+    assert open(good, "rb").read() == before
+    assert not [f for f in os.listdir(d) if f.endswith(".tmp")]
+
+
 def test_healthz_reports_backup_age(tmp_path, monkeypatch):
     import app as A
     monkeypatch.setattr(A, "DB", str(tmp_path / "x.db"))
