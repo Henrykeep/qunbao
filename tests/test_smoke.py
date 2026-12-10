@@ -4781,7 +4781,7 @@ def test_healthz_reports_last_msg_age():
 def test_ui_warns_on_silent_stream():
     html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert "last_msg_age_min" in html and "没收到消息" in html and "stallText" in html
-    assert '"last_msg_age_min": last_msg_age_min(), "loop_lag_s": _watchdog.lag_s(), "loop_restarts": dict(LOOP_RESTARTS), "sessions"' in open(os.path.join(os.path.dirname(__file__), "..", "digest", "app.py"), encoding="utf-8").read()
+    assert '"last_msg_age_min": last_msg_age_min(), "wx_silent_h": wx_silent_hours(), "qq_offline_min": qq_offline_minutes(), "loop_lag_s": _watchdog.lag_s(), "loop_restarts": dict(LOOP_RESTARTS), "sessions"' in open(os.path.join(os.path.dirname(__file__), "..", "digest", "app.py"), encoding="utf-8").read()
 
 
 def test_stall_alert_once(monkeypatch):
@@ -4980,3 +4980,9 @@ def test_wx_silent_hours_needs_live_qq():
     assert app_mod.wx_silent_hours() == 30
     c = app_mod.db(); c.execute("DELETE FROM msgs WHERE source='QQ'"); c.commit(); c.close()
     assert app_mod.wx_silent_hours() is None
+
+
+def test_healthz_exposes_channel_silence():
+    from fastapi.testclient import TestClient
+    j = TestClient(app_mod.app).get("/healthz").json()
+    assert "wx_silent_h" in j and "qq_offline_min" in j
