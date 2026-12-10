@@ -5040,3 +5040,16 @@ def test_expired_todos_listed_and_restorable():
         c.execute(f"INSERT INTO items({cols}) VALUES('todo','expired','有截止','', '明天','群A','','',0,0,0,'QQ',?, '',?)", (now - 99999, now - 3600))
     L = A.expired_todos()
     assert [x["title"] for x in L] == ["无截止"]
+
+
+def test_expire_rules_pure():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import expire
+    nd = datetime(2026, 12, 10, 12, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
+    r = {"title": "马上去开会", "detail": "", "due": "", "quote": ""}
+    assert expire.immediate_dead(r, nd)
+    assert not expire.immediate_dead({**r, "title": "交作业"}, nd)
+    assert expire.overdue_dead("12月08日 23:59", nd)
+    assert not expire.overdue_dead("12月10日 23:59", nd)
+    assert not expire.overdue_dead("", nd)
