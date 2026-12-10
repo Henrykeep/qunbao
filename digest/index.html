@@ -1503,7 +1503,8 @@ function renderChats(){
     $("#clist").innerHTML=`<div class="emptywx card fade"><div class="big">微信还没接上</div><p>用一台旧安卓机登录微信小号，把通知转发给群报，微信群就会和 QQ 群出现在一起。</p><button class="btn" id="towx">去设置接入</button></div>`;
     $("#towx").onclick=()=>{tick();go("set");openSub("conn");$("#wx-how").open=true;setTimeout(()=>$("#wxsec").scrollIntoView({behavior:SMOOTH()}),250)};return}
   if(!L.length&&SRCF==="QQ"){$("#clist").innerHTML=emptyBox("QQ 还没有消息","登录 NapCat 并设置上报地址后，QQ 群会出现在这里");return}
-  const prev=t=>String(t||"").replace(/```\w*/g,"").replace(/https?:\/\/(?:www\.)?([^\/\s?#]+)[^\s]*/gi,"🔗$1").replace(/(\[[^\[\]]{1,4}\])(?:\s*\1)+/g,(m,a)=>a+"×"+(m.split(a).length-1)).replace(/\s+/g," ").trim();  // 长网址只剩域名；连发的 [图片][图片][图片] 折成 [图片]×3
+  const PVICON={图片:"🖼",语音:"🎤",视频:"🎬",文件:"📎",聊天记录:"🗂"};
+  const prev=t=>String(t||"").replace(/```\w*/g,"").replace(/https?:\/\/(?:www\.)?([^\/\s?#]+)[^\s]*/gi,"🔗$1").replace(/(\[[^\[\]]{1,4}\])(?:\s*\1)+/g,(m,a)=>a+"×"+(m.split(a).length-1)).replace(/\[(图片|语音|视频|文件|聊天记录)\]/g,(m,k)=>PVICON[k]+k).replace(/\s+/g," ").trim();  // 长网址只剩域名；连发的 [图片][图片][图片] 折成 [图片]×3；占位换成图标一眼分清
   const tr=c=>chatTier(c.mode,c.open||0,unreadAts(c));
   const S=[...L].sort(byTier(tr,c=>c.last_ts,c=>c.pin||0));
   const tg=c=>c.pin?-1:tr(c);
