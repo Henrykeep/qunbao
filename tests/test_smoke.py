@@ -4767,3 +4767,12 @@ def test_backup_removes_stale_tmp(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError):
         A.backup_db()
     assert not (d / "qunbao-20200101.db.tmp").exists()
+
+
+def test_healthz_reports_last_msg_age():
+    j = c.get("/healthz").json()
+    assert "last_msg_age_min" in j
+    with app_mod.db() as d:
+        d.execute("DELETE FROM msgs")
+        d.execute("INSERT INTO msgs(ts,source,chat,sender,text) VALUES(?,?,?,?,?)", (app_mod._clock() - 600, "qq", "g", "a", "hi"))
+    assert 9 <= app_mod.last_msg_age_min() <= 11
