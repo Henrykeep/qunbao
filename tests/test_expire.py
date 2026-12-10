@@ -1,0 +1,15 @@
+import os, sys, datetime as dt
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "digest"))
+import expire
+
+
+def test_defaults():
+    assert expire.STALE_TODO_DAYS == 14 and expire.IMMEDIATE_HOURS == 6 and expire.OVERDUE_GRACE == 86400
+
+
+def test_immediate_dead():
+    nd = dt.datetime(2026, 10, 11, 12, 0)
+    r = {"title": "马上来开会", "detail": "", "due": "", "quote": ""}
+    assert expire.immediate_dead(r, nd)
+    r2 = {"title": "交作业", "detail": "", "due": "", "quote": ""}
+    assert not expire.immediate_dead(r2, nd)
