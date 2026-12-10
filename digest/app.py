@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.28"
+VERSION = "0.43.29"
 
 
 
@@ -2641,6 +2641,8 @@ def state(id: int | None = None, hours: int | None = None):
         last_qq = c.execute("SELECT MAX(ts) t FROM msgs WHERE source='QQ'").fetchone()["t"]
         last_wx = c.execute("SELECT MAX(ts) t FROM msgs WHERE source='微信'").fetchone()["t"]
         latest = latest_id
+        ex = c.execute("SELECT COUNT(*) n, MAX(updated_ts) t FROM items WHERE status='expired' AND kind='todo' AND due='' AND updated_ts>=?",
+                       (now - 3 * 86400,)).fetchone()
     srcs = {r["chat"]: r["source"] for r in per}  # 群→来源直接取自上面按群计数的结果，不再单查一遍
     wx_ts = max(seen_wx, last_wx or 0) or None
     qq_on = bool(hb_ts and now - hb_ts < 180) or bool(last_qq and now - last_qq < 1800)
@@ -2699,6 +2701,7 @@ def state(id: int | None = None, hours: int | None = None):
         "per_src": {ckey(r["source"], r["chat"]): r["n"] for r in per},
         "modes_tip": (not s.get("modes_tip_done")) and nchats >= 8,
         "nchats": nchats,
+        "expired_recent": {"n": ex["n"], "ts": ex["t"] or 0},  # 近 3 天自动收起的没截止待办：首页给一条可关的提示，设置里可恢复
         "chat_src": srcs,
         "at_me": at_me_view(ats, body),
         "today": today,
