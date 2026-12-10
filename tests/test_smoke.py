@@ -4821,3 +4821,17 @@ def test_llm_alert_once(monkeypatch):
     asyncio.run(app_mod.llm_alert())
     asyncio.run(app_mod.llm_alert())
     assert sent[-1] == "群报：大模型恢复了" and len(sent) == 2
+
+
+def test_disk_alert_once_and_recover(monkeypatch):
+    import asyncio
+    sent = []
+
+    async def fake_push(title, body, **kw):
+        sent.append(title)
+    monkeypatch.setattr(app_mod, "push", fake_push)
+    app_mod.kv_set("disk_alert", "")
+    for free in (50, 40, 150, 300):
+        monkeypatch.setattr(app_mod, "disk_free_mb", lambda f=free: f)
+        asyncio.run(app_mod.disk_alert())
+    assert len(sent) == 2 and "磁盘快满" in sent[0] and sent[1] == "群报：磁盘空间恢复了"
