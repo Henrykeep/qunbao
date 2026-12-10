@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.22"
+VERSION = "0.43.23"
 
 
 
@@ -2148,7 +2148,7 @@ async def scheduler():
                 await check_reminders()
             except Exception as ex:
                 _log.warning("截止提醒失败: %s", ex)
-            for alert in (stall_alert, offline_alert, llm_alert, pend_alert, disk_alert, backup_alert):  # 各自独立：一个报错不挡住后面的
+            for alert in (stall_alert, offline_alert, wx_alert, llm_alert, pend_alert, disk_alert, backup_alert):  # 各自独立：一个报错不挡住后面的
                 try:
                     await alert()
                 except Exception as ex:
@@ -2308,6 +2308,32 @@ async def offline_alert():
     await sys_alert("offline_alert", "sys-offline",
                     None if m is None else ("群报：QQ 通道掉线了（%s）" % (("%d 分钟" % m) if m < 120 else ("%d 小时" % (m // 60))), "NapCat 的心跳停了，QQ 群消息现在收不到。检查 NapCat 容器是否在跑、QQ 是否被踢下线。"),
                     ("群报：QQ 通道恢复了", "NapCat 心跳回来了。掉线期间的 QQ 群消息可能漏收。"))
+
+
+WX_SILENT_H = 24
+
+
+def wx_silent_hours():
+    """微信转发悄悄停了：以前收过微信消息、微信已超过 24 小时没新消息，而 QQ 最近 2 小时还在收（说明整套服务是活的、只有微信这路没了）。
+    返回微信静默小时数，否则 None；只用 QQ 在线作对照，纯微信用户不会误报。"""
+    c = db()
+    try:
+        w = c.execute("SELECT MAX(ts) t FROM msgs WHERE source='微信'").fetchone()["t"]
+        q = c.execute("SELECT MAX(ts) t FROM msgs WHERE source='QQ'").fetchone()["t"]
+    finally:
+        c.close()
+    if not w or not q or _now() - q > 2 * 3600:
+        return None
+    h = int((_now() - w) // 3600)
+    return h if h >= WX_SILENT_H else None
+
+
+async def wx_alert():
+    """微信那路手机转发被杀/通知权限丢了时提醒：整体断流提醒只在所有通道都没消息时才响，QQ 一直有消息就盖住了微信的沉默。"""
+    h = wx_silent_hours()
+    await sys_alert("wx_alert", "sys-wx",
+                    None if h is None else ("群报：微信已 %d 小时没收到消息" % h, "QQ 还在正常收，只有微信这路停了。检查备用安卓机的转发 App：后台权限、通知读取权限、是否被系统杀掉。"),
+                    ("群报：微信消息恢复了", "又收到微信消息了。停转发期间的微信群消息漏收了，重要的群建议在微信里翻一下。"))
 
 
 async def llm_alert():
