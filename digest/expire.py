@@ -9,6 +9,8 @@ from todo_match import parse_due
 IMMEDIATE_RE = re.compile(r"立刻|马上|立即|即刻|速来|速到|赶紧|赶快|现在就|现在到|紧急(?:开会|集合|会议)")
 STALE_TODO_DAYS = env_int("STALE_TODO_DAYS", 14, 1, 365)          # 没写截止的待办：14 天没人提、没人动，自动收起（置顶 / 挂着稍后提醒的不动）
 IMMEDIATE_HOURS = env_int("IMMEDIATE_HOURS", 6, 1, 72)           # 「立刻 / 马上去开会」这种当下的事，没写具体截止：6 小时后自动算过期
+EXPIRED_VIEW_DAYS = 14   # 设置里「自动收起的待办」回看多久
+EXPIRED_HINT_DAYS = 3    # 首页提示只管近几天收起的
 OVERDUE_GRACE = env_int("OVERDUE_GRACE_HOURS", 24, 1, 720) * 3600         # 带截止的待办，过了截止多久才收起
 
 
