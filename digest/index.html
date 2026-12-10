@@ -363,6 +363,7 @@ button.cite::after{content:"";position:absolute;inset:calc(-1*var(--s2h)) calc(-
 .brief .sk{height:var(--ico-sm);margin-top:var(--s2h)}.brief .sk.l1{margin-top:var(--s2)}.brief .sk.l2{width:80%}.brief .sk.l3{width:60%}.brief .subtxt{color:var(--sub);font-size:var(--t-sm)}
 .tolatest{position:fixed;right:var(--s4);bottom:calc(var(--dockh) + var(--s3));z-index:var(--z-sticky);box-shadow:var(--shadow-pop)}
 .tolatest.at{bottom:calc(var(--dockh) + var(--s4) + var(--tap))}
+.tolatest.rd{bottom:calc(var(--dockh) + var(--s5) + var(--tap) * 2)}
 
 /* ================= 设置 ================= */
 .group{margin-top:var(--s2h);overflow:hidden}
@@ -565,6 +566,7 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
     <div class="sfchip" id="sfchip" hidden></div>
     <div class="cfind" id="cfind" hidden><input id="cfq" type="search" placeholder="在本群记录中查找" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="cfbar" id="cfbar" hidden><small id="cfn" role="status" aria-live="polite"></small><button class="btn ghost sm" id="cfprev" aria-label="上一处">↑ 上一处</button><button class="btn ghost sm" id="cfnext" aria-label="下一处">↓ 下一处</button></div></div>
     <div class="msgs" id="cmsgs"></div>
+    <button class="btn tolatest rd" id="toread" hidden>↑ 上次看到这里</button>
     <button class="btn tolatest at" id="toatme" hidden>@我</button>
     <button class="btn tolatest" id="tolatestmsg" hidden>↓ 最新</button>
   </div>
@@ -942,7 +944,7 @@ function go(v){
 }
 function markTab(v){$$(".tabs button").forEach(b=>{const on=b.dataset.v===v;b.classList.toggle("on",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")})}
 function showView(v){
-  if(v!=="msgs"){$("#dock").classList.remove("chat");$("#tolatestmsg").hidden=true;$("#toatme").hidden=true}else if(!$("#msgs-chat").hidden)$("#dock").classList.add("chat");
+  if(v!=="msgs"){$("#dock").classList.remove("chat");$("#tolatestmsg").hidden=true;$("#toatme").hidden=true;$("#toread").hidden=true}else if(!$("#msgs-chat").hidden)$("#dock").classList.add("chat");
   curView=v;$$(".view").forEach(e=>e.classList.toggle("on",e.id==="v-"+v));
   markTab(v);
   $("#dock").classList.toggle("home",v==="home");window.scrollTo(0,0);
@@ -1667,10 +1669,13 @@ function setCmode(m){const b=$("#cmode");b.dataset.m=m||"";b.textContent=m?(MODE
 $("#cmode").onclick=()=>{tick();modeSheet(chatSrc,chatName)};
 const atBottom=()=>window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-80;
 let NEWBELOW=0;
-function updToLatest(){updAtme();const b=$("#tolatestmsg");if(atBottom())NEWBELOW=0;b.textContent=NEWBELOW?`↓ ${NEWBELOW} 条新消息`:"↓ 最新";b.hidden=curView!=="msgs"||$("#msgs-chat").hidden||atBottom()||(!NEWBELOW&&document.documentElement.scrollHeight<window.innerHeight*1.6)}
+function updToLatest(){updAtme();updRead();const b=$("#tolatestmsg");if(atBottom())NEWBELOW=0;b.textContent=NEWBELOW?`↓ ${NEWBELOW} 条新消息`:"↓ 最新";b.hidden=curView!=="msgs"||$("#msgs-chat").hidden||atBottom()||(!NEWBELOW&&document.documentElement.scrollHeight<window.innerHeight*1.6)}
 /* 还没滚到的 @我：群里几百条消息里最怕漏掉被点名的那条；有就在「最新」上面再出一个按钮，一点跳到下一条 */
 const atBelow=()=>$$("#cmsgs .m.atme").filter(e=>e.getBoundingClientRect().top>window.innerHeight-60);
 function updAtme(){const b=$("#toatme"),a=curView==="msgs"&&!$("#msgs-chat").hidden?atBelow():[];b.hidden=!a.length;if(a.length)b.textContent=`@我 ${a.length} 条 ↓`}
+const readLine=()=>$("#cmsgs .readline");
+function updRead(){const b=$("#toread"),l=curView==="msgs"&&!$("#msgs-chat").hidden?readLine():null;b.hidden=!l||l.getBoundingClientRect().bottom>=0}  // 分隔线已滚出屏幕上方才亮：进群先到最新，想补看再一点回去
+$("#toread").onclick=()=>{const l=readLine();if(l){tick();l.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}};
 $("#toatme").onclick=()=>{const a=atBelow();if(a.length){tick();pinMsg(a[0],true)}};
 $("#tolatestmsg").onclick=()=>{tick();window.scrollTo({top:document.documentElement.scrollHeight,behavior:SMOOTH()})};
 window.addEventListener("scroll",debounce(updToLatest,120),{passive:true});
