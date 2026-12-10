@@ -60,9 +60,14 @@ def parse_due(text: str, now: datetime) -> datetime | None:
                 day = base + timedelta(days=wd)
                 if day.date() < now.date():
                     day += timedelta(days=7)
-        elif "月底" in t:
+        elif re.search(r"月底|月末", t):  # 「月底」「下月底」「下个月末」
             nxt = (now.replace(day=28) + timedelta(days=4)).replace(day=1)
+            if re.search(r"下(?:个)?月[底末]", t):
+                nxt = (nxt.replace(day=28) + timedelta(days=4)).replace(day=1)
             day = (nxt - timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+        elif re.search(r"(?:周|星期)(?:内|末前|日前)|周内|下(?:个)?(?:周|星期)(?![一二三四五六日天])", t):  # 「本周内」「周内」「下周」：取那周日
+            base = (now - timedelta(days=now.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
+            day = base + timedelta(days=6 + (7 if re.search(r"下(?:个)?(?:周|星期)", t) else 0))
         elif re.fullmatch(r"\s*(今天|今晚)?\s*(凌晨|早上|上午|中午|下午|晚上|晚)?\s*\d{1,2}\s*([:：]\d{2}|点半?)\s*(前|之前)?\s*", t):
             day = now.replace(hour=0, minute=0, second=0, microsecond=0)  # 只给了钟点：就是今天
     if day is None:
