@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.1"
+VERSION = "0.43.2"
 
 
 
@@ -2189,6 +2189,9 @@ def backup_age_h():
     return round(_age(t) / 3600, 1)
 
 
+HEALTH_MIN_DISK_MB = 20
+
+
 def disk_free_mb():
     """数据目录所在磁盘剩余空间（MB）；读不到返回 None。小服务器磁盘写满会让数据库写入失败。"""
     try:
@@ -3193,7 +3196,11 @@ def healthz():
     except Exception as e:
         _log.error("healthz 数据库不可用: %s", e)
         return JSONResponse({"ok": False, "version": VERSION}, status_code=503)
-    return {"ok": True, "version": VERSION, "backup_age_h": backup_age_h(), "disk_free_mb": disk_free_mb(), "loop_lag_s": _watchdog.lag_s(), "loop_restarts": dict(LOOP_RESTARTS)}
+    free = disk_free_mb()
+    if free is not None and free < HEALTH_MIN_DISK_MB:  # 磁盘快写满：数据库写入会失败，让 docker 标 unhealthy
+        _log.error("healthz 磁盘仅剩 %s MB", free)
+        return JSONResponse({"ok": False, "version": VERSION, "disk_free_mb": free}, status_code=503)
+    return {"ok": True, "version": VERSION, "backup_age_h": backup_age_h(), "disk_free_mb": free, "loop_lag_s": _watchdog.lag_s(), "loop_restarts": dict(LOOP_RESTARTS)}
 
 
 migrate_items()
