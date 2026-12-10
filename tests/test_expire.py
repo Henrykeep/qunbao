@@ -38,3 +38,13 @@ def test_restored_immediate_not_recollapsed():
     assert A.expire_items(now) == 1
     A.restore_expired()
     assert A.expire_items(A._now()) == 0
+
+
+def test_parse_due_relative_hours():
+    from datetime import datetime
+    from todo_match import parse_due
+    now = datetime(2026, 12, 10, 21, 0)
+    assert parse_due("2小时内", now) == datetime(2026, 12, 10, 23, 0)
+    assert parse_due("半小时内", now) == datetime(2026, 12, 10, 21, 30)
+    assert parse_due("三个小时后", now) == datetime(2026, 12, 11, 0, 0)
+    assert parse_due("30分钟内", now) == datetime(2026, 12, 10, 21, 30)
