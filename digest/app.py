@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.10"
+VERSION = "0.43.11"
 
 
 
@@ -2236,6 +2236,8 @@ async def stall_alert():
     if age is None:
         if kv_get("stall_alert"):
             kv_set("stall_alert", "")
+            await push("群报：消息恢复了", "又收到新消息了，转发已恢复正常。断流期间的消息可能漏收，重要的群建议翻一下原文。",
+                       key="sys-stall", force=True, level="passive", web=False)
         return
     if kv_get("stall_alert"):
         return
