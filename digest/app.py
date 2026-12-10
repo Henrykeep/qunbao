@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.24"
+VERSION = "0.43.25"
 
 
 
@@ -278,14 +278,41 @@ def _fail(ip: str) -> None:  # 记一次口令错；只留最近 8 条（够判�
     _fails[ip] = (_fails.get(ip, []) + [_clock()])[-8:]
 
 
-def _token_gate(req: Request, tok: str, want: str) -> None:
+_tok_log: dict[str, dict] = {"QQ": {"bad": [], "ok": 0}, "微信": {"bad": [], "ok": 0}}
+TOK_BAD_N = 5
+
+
+def _tok_note(ch: str, ok: bool) -> None:
+    """记转发口令校验结果（只在内存里，每路最多留 TOK_BAD_N 条错误时间）。"""
+    d = _tok_log[ch]
+    if ok:
+        d["ok"] = _clock()
+    else:
+        d["bad"] = (d["bad"] + [_clock()])[-TOK_BAD_N:]
+
+
+def token_rejected():
+    """某一路转发连续被口令拒绝：30 分钟内错 5 次以上、且这 30 分钟里没有一次口令对的请求，返回通道名，否则 None。
+    有对的请求夹在中间说明只是外面有人在扫，不算转发配置错了。"""
+    now = _clock()
+    for ch, d in _tok_log.items():
+        bad = [t for t in d["bad"] if now - t < 1800]
+        if len(bad) >= TOK_BAD_N and now - d["ok"] >= 1800:
+            return ch
+    return None
+
+
+def _token_gate(req: Request, tok: str, want: str, ch: str) -> None:
     """/onebot 与 /ingest 共用的口令校验：和登录同一本错误账，8 次错就锁 10 分钟（公网 IP 无 HTTPS 时防扫口令）。"""
     ip = _client_ip(req)
     if _locked(ip):
+        _tok_note(ch, False)
         raise HTTPException(429, _lock_msg(ip))
     if not want or not _ceq(tok, want):
         _fail(ip)
+        _tok_note(ch, False)
         raise HTTPException(401, "口令不对")
+    _tok_note(ch, True)
 
 
 def _basic_ok(req: Request) -> bool:
@@ -790,7 +817,7 @@ async def onebot(req: Request):
     if ONEBOT_TOKEN:
         auth = req.headers.get("Authorization", "")
         tok = auth[7:] if auth.lower().startswith("bearer ") else (req.query_params.get("token") or "")
-        _token_gate(req, tok, ONEBOT_TOKEN)
+        _token_gate(req, tok, ONEBOT_TOKEN, "QQ")
     e = await json_obj(req)
     if e.get("post_type") == "meta_event":
         kv_set("heartbeat", _now())
@@ -819,7 +846,7 @@ def mark_seen(key):
 async def ingest(req: Request):
     """通用入口：微信通知转发等。口令放 Header X-Token，或网址 ?token=。JSON 或表单都行。"""
     tok = req.headers.get("X-Token") or req.query_params.get("token") or ""
-    _token_gate(req, tok, INGEST_TOKEN)
+    _token_gate(req, tok, INGEST_TOKEN, "微信")
     ct = req.headers.get("content-type", "")
     body = await read_body(req)
     raw = body.decode("utf-8", "ignore")
@@ -2148,7 +2175,7 @@ async def scheduler():
                 await check_reminders()
             except Exception as ex:
                 _log.warning("截止提醒失败: %s", ex)
-            for alert in (stall_alert, offline_alert, wx_alert, llm_alert, pend_alert, disk_alert, backup_alert):  # 各自独立：一个报错不挡住后面的
+            for alert in (stall_alert, offline_alert, wx_alert, token_alert, llm_alert, pend_alert, disk_alert, backup_alert):  # 各自独立：一个报错不挡住后面的
                 try:
                     await alert()
                 except Exception as ex:
@@ -2334,6 +2361,14 @@ async def wx_alert():
     await sys_alert("wx_alert", "sys-wx",
                     None if h is None else ("群报：微信已 %d 小时没收到消息" % h, "QQ 还在正常收，只有微信这路停了。检查备用安卓机的转发 App：后台权限、通知读取权限、是否被系统杀掉。"),
                     ("群报：微信消息恢复了", "又收到微信消息了。停转发期间的微信群消息漏收了，重要的群建议在微信里翻一下。"))
+
+
+async def token_alert():
+    """转发口令对不上（改了 token 却没改手机/NapCat、或抄错）时提醒：这种请求会被 401 挡掉，整条通道悄悄没消息，断流提醒要等好几个小时才响。"""
+    ch = token_rejected()
+    await sys_alert("token_alert", "sys-token",
+                    None if ch is None else ("群报：%s转发的口令被拒了" % ch, "%s那路最近连续被拒收（口令不对），消息没有入库。核对%s里填的口令和服务器 .env 是否一致。" % (ch, "NapCat 上报设置" if ch == "QQ" else "转发 App")),
+                    ("群报：转发口令恢复了", "口令对上了，转发恢复。口令错期间的消息没有收进来。"))
 
 
 async def llm_alert():
