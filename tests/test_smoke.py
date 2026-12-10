@@ -4803,3 +4803,21 @@ def test_stall_alert_once(monkeypatch):
     asyncio.run(app_mod.stall_alert())
     assert len(sent) == 2  # 恢复也只提醒一回
     assert app_mod.stall_limit_min(3) == 720 and app_mod.stall_limit_min(12) == 360
+
+
+def test_llm_alert_once(monkeypatch):
+    import asyncio
+    sent = []
+
+    async def fake_push(title, body, **kw):
+        sent.append(title)
+    monkeypatch.setattr(app_mod, "push", fake_push)
+    monkeypatch.setattr(app_mod, "llm_err_shown", lambda: "余额不足")
+    app_mod.kv_set("llm_alert", "")
+    asyncio.run(app_mod.llm_alert())
+    asyncio.run(app_mod.llm_alert())
+    assert len(sent) == 1
+    monkeypatch.setattr(app_mod, "llm_err_shown", lambda: "")
+    asyncio.run(app_mod.llm_alert())
+    asyncio.run(app_mod.llm_alert())
+    assert sent[-1] == "群报：大模型恢复了" and len(sent) == 2
