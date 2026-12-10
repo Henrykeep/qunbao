@@ -1785,7 +1785,7 @@ function drawGroups(){
   const vis=new Set(L.map(c=>c.source+"|"+c.chat));[...GSEL].forEach(k=>vis.has(k)||GSEL.delete(k));
   const grow=c=>{const k=c.source+"|"+c.chat;return `<div class="grow" data-k="${esc(k)}">
       <label class="pick"><input type="checkbox" ${GSEL.has(k)?"checked":""} aria-label="选中"></label>
-      <div class="gi" role="button" tabindex="0" aria-label="看「${esc(c.chat)}」的原文"><b>${esc(c.chat)}</b><small>今天 ${c.today} 条 · 30 天 ${c.n} 条${c.ats?` · @我 ${c.ats}`:""}</small></div>
+      <div class="gi" role="button" tabindex="0" aria-label="看「${esc(c.chat)}」的原文"><b>${esc(c.chat)}</b><small>${c.today?`今天 ${c.today} 条`:`今天没消息 · 最近一条 ${ago(c.last_ts)}`} · 30 天 ${c.n} 条${c.ats?` · @我 ${c.ats}`:""}</small></div>
       <select class="${c.mode}" aria-label="怎么盯">${Object.entries(MODE).map(([m,[n]])=>`<option value="${m}" ${c.mode===m?"selected":""}>${n}</option>`).join("")}</select></div>`};
   /* 没筛选没搜索时，「不看」的群折进各分组底部一行，列表只剩要盯的；筛选/搜索时照常平铺 */
   const fold=!q&&!GMODE;
