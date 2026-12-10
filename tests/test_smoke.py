@@ -4799,4 +4799,7 @@ def test_stall_alert_once(monkeypatch):
     monkeypatch.setattr(app_mod, "stall_minutes", lambda: None)
     asyncio.run(app_mod.stall_alert())
     assert app_mod.kv_get("stall_alert") == ""
+    assert sent[-1] == "群报：消息恢复了" and len(sent) == 2
+    asyncio.run(app_mod.stall_alert())
+    assert len(sent) == 2  # 恢复也只提醒一回
     assert app_mod.stall_limit_min(3) == 720 and app_mod.stall_limit_min(12) == 360
