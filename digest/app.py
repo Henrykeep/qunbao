@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.43.25"
+VERSION = "0.43.26"
 
 
 
@@ -1467,6 +1467,7 @@ async def _update_chat(source, chat, rows, s, stats) -> bool:
 
 
 IMMEDIATE_RE = re.compile(r"立刻|马上|立即|即刻|速来|速到|赶紧|赶快|现在就|现在到|紧急(?:开会|集合|会议)")
+STALE_TODO_DAYS = 14          # 没写截止的待办：14 天没人提、没人动，自动收起（置顶 / 挂着稍后提醒的不动）
 IMMEDIATE_HOURS = 6           # 「立刻 / 马上去开会」这种当下的事，没写具体截止：6 小时后自动算过期
 
 
@@ -1487,6 +1488,10 @@ def expire_items(now=None):
             d = parse_due(r["due"], nd)
             if d and (nd - d).total_seconds() > 86400:
                 dead.add(r["id"])
+        for r in c.execute("SELECT id FROM items WHERE status='open' AND kind='todo' AND due='' AND pinned=0 AND updated_ts<? "
+                           "AND 'item:'||id NOT IN (SELECT k FROM snooze WHERE until>?)",
+                           (int(now) - STALE_TODO_DAYS * 86400, int(now))).fetchall():
+            dead.add(r["id"])  # 没截止的待办没有「过期」可言，不收的话会在首页越堆越多
         c.executemany("UPDATE items SET status='expired', updated_ts=? WHERE id=?", [(int(now), i) for i in dead])
         n = len(dead)
         n += c.execute("UPDATE items SET status='expired', updated_ts=? WHERE status='open' AND kind='notice' AND pinned=0 AND updated_ts<?",
