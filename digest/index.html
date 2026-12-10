@@ -1342,14 +1342,18 @@ async function refreshQuiet(){
 }
 /* 每 8 秒拉一次极轻的 /api/rev：版本号变了才拉整页数据并局部更新；状态文案随时刷新 */
 let revBusy=false,MREV=0;
+/* 底栏「原文」小点：任何没静音的群有新消息或 @我 没看，就亮；与群列表小点同一口径，进群看过就灭 */
+const updMsgDot=()=>{if(CHATS.length)$("#msgdot").classList.toggle("on",CHATS.some(c=>c.mode!=="off"&&(hasNew(c)||unreadAts(c))))};
+async function quietChats(){try{CHATS=await api("/api/chats");updMsgDot()}catch(e){}}
 async function pollRev(){
   if(document.hidden||revBusy||!navigator.onLine)return;revBusy=true;await null;
   try{const r=await api("/api/rev");
     if(ST){Object.assign(ST,{auto:r.auto,pending:r.pending,updated_ts:r.updated_ts});if(curView==="home"){renderPend(ST);updLabel()}}
     if(curView==="home"&&ST&&r.rev!==ST.rev)await refreshQuiet();
-    if(MREV&&r.mrev!==MREV){
-      if(curView==="msgs"&&!$("#msgs-chat").hidden)pollChat();
-      else if(curView==="msgs"&&!$("#sq").value.trim())loadChats();
+    if(r.mrev!==MREV){
+      if(curView!=="msgs")quietChats();  // 不在原文页也悄悄拉一次群列表，好让底栏「原文」亮点
+      else if(MREV&&!$("#msgs-chat").hidden)pollChat();
+      else if(MREV&&!$("#sq").value.trim())loadChats();
     }
     MREV=r.mrev;
   }catch(e){}finally{revBusy=false}
@@ -1478,7 +1482,7 @@ async function loadAct(){
   el.innerHTML=`<div class="act"><div class="bars">${a.hours.map((n,h)=>`<i title="${h}点 ${n}条" style="--h:${Math.round(n/mx*100)}%"></i>`).join("")}</div><div class="ax"><span>0时</span><span>12时</span><span>23时</span></div><div class="tp">最吵：${a.top.map(t=>`${esc(t.chat)} ${t.n}`).join(" · ")}</div></div>`}catch(e){failBox(el,"活跃时段加载失败",e,loadAct)}
 }
 function renderChats(){
-  renderSrcs();
+  renderSrcs();updMsgDot();
   const L=CHATS.filter(c=>!SRCF||c.source===SRCF);
   const total=L.reduce((a,c)=>a+c.n,0);$("#chatsum").textContent=`${L.length} 个群 · ${total} 条`;
   if(!L.length&&SRCF==="微信"){
@@ -1575,7 +1579,7 @@ const unreadBase=()=>{let b=lsGet("qb_read_base");if(b==null){b=Math.max(0,...CH
 const hasNew=c=>c.mode!=="off"&&(c.last_id||0)>Math.max(readGet("qb_read:"+c.source+"|"+c.chat),unreadBase());
 const unreadAts=c=>{const r=readGet("qb_read:"+c.source+"|"+c.chat);return (c.at_ids||[]).filter(i=>i>r).length};
 const RK=()=>"qb_read:"+(chatSrc||"")+"|"+chatName;
-const readGet=k=>+(lsGet(k)||0), readSet=(k,v)=>{if(v>readGet(k))lsSet(k,v)};
+const readGet=k=>+(lsGet(k)||0), readSet=(k,v)=>{if(v>readGet(k)){lsSet(k,v);updMsgDot()}};
 function showChatView(){
   if(curView!=="msgs"){curView="msgs";$$(".view").forEach(e=>e.classList.toggle("on",e.id==="v-msgs"));
     markTab("msgs")}
