@@ -426,6 +426,10 @@ details.howto[open] summary svg{transform:rotate(180deg)}
 .grow .gi small{font-size:var(--t-xs);color:var(--faint)}
 .grow select{flex:none;width:88px;min-height:var(--hit);padding:0 var(--s2);border:var(--bw) solid var(--line);border-radius:var(--r-sm);background:var(--bg);color:var(--ink);text-align:center;-webkit-appearance:none;appearance:none}
 .grow select.focus{color:var(--amber)} .grow select.off{color:var(--faint)}
+.gmodes{display:flex;gap:var(--s1h);overflow-x:auto;margin:var(--s2) 0;scrollbar-width:none}
+.gmodes::-webkit-scrollbar{display:none}
+.gmodes .btn{background:var(--chip);color:var(--sub)}
+.gmodes .btn.on{background:var(--ink);color:var(--bg)}
 .batch{position:sticky;bottom:calc(var(--dockh) + var(--s2));z-index:3;display:flex;flex-wrap:wrap;gap:var(--s1h);align-items:center;margin-top:var(--s3);padding:var(--s2h) var(--s3);border-radius:var(--r-lg);background:var(--ink);color:var(--bg);font-size:var(--t-sm)}
 .batch span{margin-right:auto}
 .batch .btn{background:color-mix(in srgb,var(--bg) 16%,transparent);color:var(--bg)}
@@ -618,6 +622,7 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
     <div class="gl">新出现的群</div>
     <div class="group card"><div class="row"><span class="rl">默认怎么盯<small>只影响以后新进来的群</small></span><select id="s-defmode"><option value="normal">正常</option><option value="atonly">只看@我</option><option value="off">不看</option></select></div></div>
     <div class="gsearch"><input id="g-q" type="search" placeholder="搜索群名" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="gmodes" id="g-modes" hidden></div>
     <div id="g-list"></div>
     <div class="batch" id="g-batch" hidden></div>
   </div>
@@ -1749,7 +1754,7 @@ const saveSet=debounce(async()=>{
 /* 切到后台/关页时把还没发出去的设置改动立刻存掉（iOS 主屏应用常被直接挂起） */
 addEventListener("pagehide",()=>saveSet.flush());
 /* 群设置：搜索、按 QQ/微信分组、按消息量排序、多选批量设档、吵闹群建议 */
-let GSEL=new Set();
+let GSEL=new Set(),GMODE="";
 async function loadGroups(){
   try{const [chats,sugg]=await Promise.all([api("/api/chats?hours=720"),api("/api/chat_suggest")]);SCHATS=chats;CHATS=[];setSummary();
     const sb=$("#g-sugg");
@@ -1763,7 +1768,12 @@ async function loadGroups(){
 }
 function drawGroups(){
   const q=($("#g-q").value||"").trim().toLowerCase();
-  const L=SCHATS.filter(c=>!q||c.chat.toLowerCase().includes(q)).sort((a,b)=>b.today-a.today||b.n-a.n);
+  const cnt={};SCHATS.forEach(c=>cnt[c.mode]=(cnt[c.mode]||0)+1);
+  if(GMODE&&!cnt[GMODE])GMODE="";
+  const gm=$("#g-modes");gm.hidden=Object.keys(cnt).length<2;
+  gm.innerHTML=[["","全部",SCHATS.length],...Object.entries(MODE).filter(([m])=>cnt[m]).map(([m,[n]])=>[m,n,cnt[m]])].map(([m,n,k])=>`<button class="btn sm${m===GMODE?" on":""}" data-m="${m}" aria-pressed="${m===GMODE}">${n} ${k}</button>`).join("");
+  gm.querySelectorAll("button").forEach(b=>b.onclick=()=>{tick();GMODE=b.dataset.m;drawGroups()});
+  const L=SCHATS.filter(c=>(!q||c.chat.toLowerCase().includes(q))&&(!GMODE||c.mode===GMODE)).sort((a,b)=>b.today-a.today||b.n-a.n);
   const sec=(src,label)=>{const xs=L.filter(c=>c.source===src);if(!xs.length)return"";
     return `<div class="gl">${label} · ${xs.length}</div><div class="group card">`+xs.map(c=>{const k=c.source+"|"+c.chat;return `<div class="grow" data-k="${esc(k)}">
       <label class="pick"><input type="checkbox" ${GSEL.has(k)?"checked":""} aria-label="选中"></label>
