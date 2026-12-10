@@ -422,7 +422,7 @@ details.howto[open] summary svg{transform:rotate(180deg)}
 .grow:last-child{border-bottom:0}
 .grow label.pick{flex:none;width:var(--hit);height:var(--hit);display:grid;place-items:center}
 .grow label.pick input{width:var(--ico-lg);height:var(--ico-lg);accent-color:var(--accent)}
-.grow .gi{flex:1;min-width:0}
+.grow .gi{flex:1;min-width:0;cursor:pointer}
 .grow .gi b{display:block;font-weight:500;font-size:var(--t-md);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .grow .gi small{font-size:var(--t-xs);color:var(--faint)}
 .grow select{flex:none;width:88px;min-height:var(--hit);padding:0 var(--s2);border:var(--bw) solid var(--line);border-radius:var(--r-sm);background:var(--bg);color:var(--ink);text-align:center;-webkit-appearance:none;appearance:none}
@@ -1785,7 +1785,7 @@ function drawGroups(){
   const vis=new Set(L.map(c=>c.source+"|"+c.chat));[...GSEL].forEach(k=>vis.has(k)||GSEL.delete(k));
   const grow=c=>{const k=c.source+"|"+c.chat;return `<div class="grow" data-k="${esc(k)}">
       <label class="pick"><input type="checkbox" ${GSEL.has(k)?"checked":""} aria-label="选中"></label>
-      <div class="gi"><b>${esc(c.chat)}</b><small>今天 ${c.today} 条 · 30 天 ${c.n} 条${c.ats?` · @我 ${c.ats}`:""}</small></div>
+      <div class="gi" role="button" tabindex="0" aria-label="看「${esc(c.chat)}」的原文"><b>${esc(c.chat)}</b><small>今天 ${c.today} 条 · 30 天 ${c.n} 条${c.ats?` · @我 ${c.ats}`:""}</small></div>
       <select class="${c.mode}" aria-label="怎么盯">${Object.entries(MODE).map(([m,[n]])=>`<option value="${m}" ${c.mode===m?"selected":""}>${n}</option>`).join("")}</select></div>`};
   /* 没筛选没搜索时，「不看」的群折进各分组底部一行，列表只剩要盯的；筛选/搜索时照常平铺 */
   const fold=!q&&!GMODE;
@@ -1800,6 +1800,8 @@ function drawGroups(){
   $$("#g-list details.offgrp").forEach(d=>d.addEventListener("toggle",()=>d.open?GOFF.add(d.dataset.src):GOFF.delete(d.dataset.src)));  // 展开过的「不看」分组，批量改档重画后保持展开
   const pair=k=>{const i=k.indexOf("|");return{source:k.slice(0,i),chat:k.slice(i+1)}};
   $$("#g-list .grow").forEach(r=>{const k=r.dataset.k;
+    const gi=r.querySelector(".gi"),open=()=>{tick();const c=SCHATS.find(x=>x.source+"|"+x.chat===k);if(c)openChat(c.chat,false,c.source)};  // 点群名直接看这个群的原文，不用先退出设置再去原文页找
+    gi.onclick=open;gi.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}};
     r.querySelector("input").onchange=e=>{tick();e.target.checked?GSEL.add(k):GSEL.delete(k);drawBatch()};
     r.querySelector("select").onchange=async e=>{tick();const sel=e.target,m=sel.value,old=sel.className;sel.className=m;
       try{await api("/api/chat_mode",{chats:[pair(k)],mode:m});const c=SCHATS.find(x=>x.source+"|"+x.chat===k);if(c)c.mode=m;CHATS=[];setSummary();drawModeChips();toast(`改为${MODE[m][0]}`)}catch(err){sel.value=old;sel.className=old;toast("没改成："+why(err))}};
