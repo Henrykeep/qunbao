@@ -14,6 +14,11 @@ def parse_due(text: str, now: datetime) -> datetime | None:
         return None
     t = re.sub(r"([一二两三四五六七八九十]{1,3})点", lambda m: f"{_cn_hour(m.group(1))}点", t)  # 「晚上八点」「下午三点半」中文钟点
     t = re.sub(r"(?<!\d)24\s*[:：点时](?:00|0)?", "23:59", t)  # 「明天24点前」= 当天午夜
+    m = re.search(r"(半|\d{1,2}|[一二两三四五六七八九十]{1,2})\s*个?\s*(小时|钟头|分钟)\s*(?:之?内|以内|后|之后)", t)  # 「2小时内」「半小时内」「30分钟后」：从现在往后数
+    if m:
+        unit = 60 if m.group(2) != "分钟" else 1
+        n = 0.5 if m.group(1) == "半" else int(m.group(1)) if m.group(1).isdigit() else _cn_hour(m.group(1))
+        return (now + timedelta(minutes=n * unit)).replace(second=0, microsecond=0)
     day = None
     m = re.search(r"(?:(\d{4})[年/-])?(\d{1,2})[月/-](\d{1,2})[日号]?", t)
     if m:
