@@ -5136,3 +5136,8 @@ def test_frontend_atme_jump_button():
 def test_readline_shows_new_count():
     html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert "上次看到这里 · 下面" in html
+
+
+def test_chat_list_only_new_filter():
+    html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert 'id="onlynew"' in html and "ONLYNEW" in html
