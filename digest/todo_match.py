@@ -51,6 +51,11 @@ def parse_due(text: str, now: datetime) -> datetime | None:
         if m:
             n = int(m.group(1)) if m.group(1).isdigit() else _cn_hour(m.group(1))
             day = (now + timedelta(days=7 * int(n))).replace(hour=0, minute=0, second=0, microsecond=0)
+    if day is None and re.search(r"月中", t):  # 「月中」=本月15号，已过则下月15号；「下月中」=下月15号
+        d15 = now.replace(day=15, hour=0, minute=0, second=0, microsecond=0)
+        if re.search(r"下(?:个)?月中", t) or d15.date() < now.date():
+            d15 = (now.replace(day=28) + timedelta(days=4)).replace(day=15, hour=0, minute=0, second=0, microsecond=0)
+        day = d15
     if day is None and re.search(r"(?:本|这个?)?月内|下(?:个)?月初", t):  # 「本月内」=本月最后一天；「下月初」=下月1号
         nxt = (now.replace(day=28) + timedelta(days=4)).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
         day = nxt if "月初" in t else nxt - timedelta(days=1)
