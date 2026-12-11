@@ -2642,6 +2642,7 @@ def test_bark_clip_marks_truncation():
 
 
 def test_flush_held_keeps_urgency(monkeypatch):
+    monkeypatch.setattr(app_mod, "has_push", lambda s=None: True)
     import asyncio
     sent = []
 
@@ -5506,6 +5507,7 @@ def test_held_add_keeps_urgent_and_newest():
 
 
 def test_flush_held_urgent_first(monkeypatch):
+    monkeypatch.setattr(app_mod, "has_push", lambda s=None: True)
     import app as A
     import asyncio
     sent = {}
@@ -5520,6 +5522,7 @@ def test_flush_held_urgent_first(monkeypatch):
 
 
 def test_flush_held_restores_on_push_fail(monkeypatch):
+    monkeypatch.setattr(app_mod, "has_push", lambda s=None: True)
     import app as A
     import asyncio
     res = {"ok": False}
@@ -5544,6 +5547,7 @@ def test_held_put_caps_on_restore():
 
 
 def test_flush_held_restores_on_push_exception(monkeypatch):
+    monkeypatch.setattr(app_mod, "has_push", lambda s=None: True)
     import app as A
     import asyncio
     async def boom(title, body, **kw):
@@ -5554,3 +5558,12 @@ def test_flush_held_restores_on_push_exception(monkeypatch):
     A.kv_set("held", A._jd([["群A", "考试改教室", "timeSensitive"]]))
     assert asyncio.run(A.flush_held()) == 0 and len(A._held_get()) == 1
     A._held_fail_at = 0.0
+
+
+def test_flush_held_dropped_when_no_channel(monkeypatch):
+    import asyncio
+    monkeypatch.setattr(app_mod, "in_quiet", lambda s: False)
+    monkeypatch.setattr(app_mod, "has_push", lambda s=None: False)
+    app_mod.kv_set("held", json.dumps([["a", "b", "active"]]))
+    assert asyncio.run(app_mod.flush_held()) == 0
+    assert app_mod._held_get() == []
