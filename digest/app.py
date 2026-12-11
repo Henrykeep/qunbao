@@ -2,7 +2,7 @@
 import asyncio, logging, collections, contextlib, hashlib, json, math, os, re, secrets, shutil
 from datetime import datetime, timedelta
 from urllib.parse import parse_qs, quote
-from inbound import norm_ts, cq_images, clean_cq, parse_wx, remember_qq  # noqa: F401 (0.34.37 拆出)
+from inbound import norm_ts, cq_images, clean_cq, parse_wx, remember_qq, _QQ_NAMES  # noqa: F401 (0.34.37 拆出)
 
 import httpx
 import watchdog as _watchdog
@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.8"
+VERSION = "0.44.9"
 
 
 
@@ -821,6 +821,15 @@ async def onebot(req: Request):
     e = await json_obj(req)
     if e.get("post_type") == "meta_event":
         kv_set("heartbeat", _now())
+        return {}
+    if e.get("post_type") == "notice" and e.get("notice_type") == "group_upload":
+        # 群文件上传（课件/通知附件）：NapCat 有时只发 notice 不发消息，原文里补一条「[文件]文件名」
+        f = e.get("file") if isinstance(e.get("file"), dict) else {}
+        name = str(f.get("name") or "").strip()
+        gid = int_or(e.get("group_id"))
+        if name and gid and str(e.get("user_id")) != str(e.get("self_id")):
+            who = _QQ_NAMES.get(str(e.get("user_id"))) or str(e.get("user_id") or "")
+            await save("QQ", await group_name(gid), who, f"[文件]{name[:60]}", e.get("time"), dedup=True)
         return {}
     if e.get("post_type") != "message":
         return {}
