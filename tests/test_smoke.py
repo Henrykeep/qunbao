@@ -5604,7 +5604,7 @@ def test_held_flush_identical_title(monkeypatch):
     import app as A, asyncio
     sent = []
     async def fake(title, body, **k):
-        sent.append(title); return True
+        sent.append((title, body)); return True
     monkeypatch.setattr(A, "push", fake)
     monkeypatch.setattr(A, "has_push", lambda s=None: True)
     monkeypatch.setattr(A, "in_quiet", lambda s: False)
@@ -5613,7 +5613,7 @@ def test_held_flush_identical_title(monkeypatch):
     for _ in range(3):
         A._held_add("群A", "交作业", "active")
     asyncio.run(A.flush_held())
-    assert sent == ["免打扰期间 · 群A ×3"]
+    assert sent[0][0] == "免打扰期间 · 群A ×3" and sent[0][1].endswith(" 交作业") and sent[0][1][2] == ":"
 
 
 def test_held_body_shows_arrival_time():
