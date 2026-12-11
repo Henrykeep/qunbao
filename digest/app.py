@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.55"
+VERSION = "0.44.56"
 
 
 
@@ -429,6 +429,21 @@ def _held_get() -> list:
 from quiet import in_quiet, remind_start  # noqa: E402 (0.34.53 拆出)
 
 
+def _held_body(items: list, limit: int = 300) -> str:
+    """免打扰攒下的推送合成一条正文：相同的只留一条并标 ×N，超长按整条截断并写明还有几条，不在句子中间切断。"""
+    cnt: dict = {}
+    for it in items:
+        cnt[it] = cnt.get(it, 0) + 1
+    lines = [f"· {t}：{b}" + (f" ×{cnt[(t, b)]}" if cnt[(t, b)] > 1 else "") for t, b in cnt]
+    out = []
+    for i, ln in enumerate(lines):
+        tail = f"\n…另有 {len(lines) - i} 条，点开看" if i < len(lines) else ""
+        if sum(len(x) + 1 for x in out) + len(ln) > limit and out:
+            return "\n".join(out) + tail
+        out.append(ln)
+    return "\n".join(out)[:limit + 40]
+
+
 async def flush_held():
     """免打扰结束后，把攒着的推送合并成一条发出。"""
     items = _held_get()
@@ -437,7 +452,7 @@ async def flush_held():
     kv_set("held", "[]")
     urgent = any(len(x) > 2 and x[2] == "timeSensitive" for x in items)  # 免打扰期间有紧急的，合并后仍按紧急推（旧数据无此字段按普通）
     items = [tuple(x[:2]) for x in items]
-    body = "\n".join(f"· {t}：{b}" for t, b in items)[:300]
+    body = _held_body(items)
     await push(f"免打扰期间 {len(items)} 条消息", body, force=True, test=True,
                 level="timeSensitive" if urgent else "active")
     return len(items)
