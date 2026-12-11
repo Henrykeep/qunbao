@@ -5344,6 +5344,19 @@ def test_onebot_group_recall_blanks_message():
     assert sorted(x["text"] for x in ms) == ["另一条", "撤回了一条消息"]
 
 
+def test_onebot_recall_clears_at_me_flag():
+    app_mod._group_names[8088] = "撤回@群"
+    t = int(time.time())
+    m = {"post_type": "message", "message_type": "group", "group_id": 8088, "self_id": 9, "user_id": 2,
+         "message_id": 8801, "raw_message": "[CQ:at,qq=9] 速来", "sender": {"nickname": "A"}, "time": t}
+    c.post("/onebot", json=m)
+    assert c.get("/api/messages?chat=撤回@群", headers=AUTH).json()[0]["at_me"]
+    c.post("/onebot", json={"post_type": "notice", "notice_type": "group_recall", "group_id": 8088, "self_id": 9,
+                            "user_id": 2, "message_id": 8801, "time": t})
+    ms = c.get("/api/messages?chat=撤回@群", headers=AUTH).json()
+    assert ms[0]["text"] == "撤回了一条消息" and not ms[0]["at_me"]
+
+
 def test_onebot_whole_group_ban_notice():
     app_mod._group_names[8181] = "导员通知群"
     e = {"post_type": "notice", "notice_type": "group_ban", "sub_type": "ban", "group_id": 8181,
