@@ -5256,3 +5256,11 @@ def test_fold_emoji_spam():
     assert _fold_repeats("[捂脸][捂脸]") == "[捂脸][捂脸]"
     assert _fold_repeats("😂" * 8) == "😂😂😂"
     assert _fold_repeats("😂😂") == "😂😂"
+
+
+def test_at_name_from_seen_sender():
+    from digest.inbound import clean_cq, remember_qq
+    assert clean_cq("[CQ:at,qq=4242] 交材料", "1") == "@某人 交材料"
+    remember_qq(4242, "张三")
+    assert clean_cq("[CQ:at,qq=4242] 交材料", "1") == "@张三 交材料"
+    assert clean_cq("[CQ:at,qq=4242,name=李四]", "1") == "@李四"
