@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.19"
+VERSION = "0.44.20"
 
 
 
@@ -819,6 +819,13 @@ async def qq_notice(e: dict):
     if not gid:
         if kind == "friend_recall" and e.get("message_id"):
             kind = "group_recall"  # 私聊撤回同样处理（只改 msgs 那条，不需要群）
+        elif kind == "offline_file" and isinstance(e.get("file"), dict) and uid not in ("0", "None", "", me):
+            # 老师/班委私聊发来的文件：NapCat 只发 notice 不发消息，记成私聊里@我的「[文件]文件名」
+            name = str(e["file"].get("name") or "").strip()
+            if name:
+                await save("QQ", f"私聊·{_QQ_NAMES.get(uid) or uid}", _QQ_NAMES.get(uid) or uid,
+                           f"[文件]{name[:60]}", e.get("time"), True, dedup=True)
+            return
         else:
             return
     if kind == "group_upload":
