@@ -46,6 +46,22 @@ def cq_images(raw: str) -> str:
     return " ".join(out[:4])
 
 
+def _card_title(kind: str, args: str) -> str:
+    """分享/卡片里带的标题（share 的 title、json 的 prompt），占位后面跟上它，列表和整理才知道是什么链接。"""
+    import html, json
+    if kind == "share":
+        m = re.search(r"title=([^,\]]+)", args)
+        t = html.unescape(m.group(1)) if m else ""
+    else:
+        m = re.search(r"data=([^\]]+)", args)
+        try:
+            t = str(json.loads(html.unescape(m.group(1))).get("prompt") or "") if m else ""
+        except ValueError:
+            t = ""
+    t = re.sub(r"^\[[^\]]{1,8}\]", "", t.strip()).strip()  # 去掉 prompt 自带的「[QQ小程序]」前缀
+    return t[:40]
+
+
 def clean_cq(raw: str, self_id: str) -> str:
     def rep(m):
         kind, args = m.group(1), m.group(2)
@@ -57,6 +73,8 @@ def clean_cq(raw: str, self_id: str) -> str:
                 return "@我"
             n = re.search(r"name=([^,\]]+)", args)
             return f"@{n.group(1)}" if n else "@某人"
+        if kind in ("share", "json"):
+            return CQ_NAME[kind] + _card_title(kind, args)
         return CQ_NAME.get(kind, "")
     return CQ.sub(rep, raw).replace("&#91;", "[").replace("&#93;", "]").replace("&#44;", ",").replace("&amp;", "&").strip()
 
