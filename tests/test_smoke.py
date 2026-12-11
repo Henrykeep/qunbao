@@ -5485,3 +5485,11 @@ def test_onebot_friend_add_notice():
     c.post("/onebot", json=e)
     ms = c.get("/api/messages?chat=私聊·5553", headers=AUTH).json()
     assert [m["text"] for m in ms] == ["[系统]你们已成为好友"] and ms[0]["at_me"]
+
+
+def test_held_body_dedupe_and_whole_items():
+    import app as A
+    b = A._held_body([("群A", "收到")] * 3 + [("群B", "x" * 120), ("群C", "y" * 120), ("群D", "z" * 120)])
+    assert "×3" in b and "另有" in b and b.count("\n") >= 1
+    assert not b.split("\n")[-2].endswith("…")
+    assert A._held_body([("a", "b")]) == "· a：b"
