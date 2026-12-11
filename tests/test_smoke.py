@@ -5512,13 +5512,13 @@ def test_flush_held_urgent_first(monkeypatch):
     import asyncio
     sent = {}
     async def fake(title, body, **kw):
-        sent["body"] = body
+        sent["body"] = body; sent["title"] = title
         return True
     monkeypatch.setattr(A, "push", fake)
     monkeypatch.setattr(A, "in_quiet", lambda s: False)
     A.kv_set("held", A._jd([["群A", "闲聊" + "x" * 150, "active"], ["群B", "紧急" + "y" * 150, "active"], ["群C", "考试改教室", "timeSensitive"]]))
     asyncio.run(A.flush_held())
-    assert sent["body"].startswith("· 群C：考试改教室")
+    assert sent["body"].startswith("· 群C：考试改教室") and sent["title"] == "免打扰期间 3 条消息（1 条紧急）"
 
 
 def test_flush_held_restores_on_push_fail(monkeypatch):
