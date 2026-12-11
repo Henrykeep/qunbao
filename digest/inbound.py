@@ -58,10 +58,14 @@ def _card_title(kind: str, args: str) -> str:
         t = html.unescape(m.group(1)) if m else ""
     else:
         m = re.search(r"data=([^\]]+)", args)
+        raw = html.unescape(m.group(1)) if m else ""
         try:
-            t = str(json.loads(html.unescape(m.group(1))).get("prompt") or "") if m else ""
+            t = str(json.loads(raw).get("prompt") or "") if raw.lstrip().startswith("{") else ""
         except ValueError:
             t = ""
+        if not t and "<" in raw:  # xml 卡片：取 brief 或 <title>
+            x = re.search(r'brief="([^"]+)"', raw) or re.search(r"<title>([^<]+)</title>", raw)
+            t = x.group(1) if x else ""
     t = re.sub(r"^\[[^\]]{1,8}\]", "", t.strip()).strip()  # 去掉 prompt 自带的「[QQ小程序]」前缀
     return t[:40]
 
@@ -77,7 +81,7 @@ def clean_cq(raw: str, self_id: str) -> str:
                 return "@我"
             n = re.search(r"name=([^,\]]+)", args)
             return f"@{n.group(1)}" if n else "@某人"
-        if kind in ("share", "music", "location", "json", "file"):
+        if kind in ("share", "music", "location", "json", "xml", "file"):
             return CQ_NAME[kind] + _card_title(kind, args)
         return CQ_NAME.get(kind, "")
     return CQ.sub(rep, raw).replace("&#91;", "[").replace("&#93;", "]").replace("&#44;", ",").replace("&amp;", "&").strip()
