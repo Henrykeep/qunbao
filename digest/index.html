@@ -804,7 +804,8 @@ const mdate=d=>`${d.getMonth()+1}月${d.getDate()}日`;
 const wk=d=>`星期${W[d.getDay()]}`;
 function setDate(){const n=new Date();$("#today").textContent=mdate(n);$("#week").textContent=wk(n)}
 setDate();
-const greet=()=>{const hr=new Date().getHours();return hr<5?"夜深了":hr<11?"早上好":hr<13?"中午好":hr<18?"下午好":"晚上好"};
+const nowHr=()=>new Date().getHours();
+const greet=()=>{const hr=nowHr();return hr<5?"夜深了":hr<11?"早上好":hr<13?"中午好":hr<18?"下午好":"晚上好"};
 const toast=(t,undo)=>{const e=$("#toast");e.textContent=undo?t+" · 点此撤销":t;e._u=undo||null;undo?(e.setAttribute("role","button"),e.tabIndex=0):(e.setAttribute("role","status"),e.removeAttribute("tabindex"));e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>{e.classList.remove("on");e._u=null},Math.min(12000,Math.max(undo?6000:0,2300+t.length*120)))};
 let _rejAt=0;addEventListener("unhandledrejection",ev=>{ev.preventDefault();if(Date.now()-_rejAt>3000){_rejAt=Date.now();toast("操作没完成，请稍后再试")}});  // 兜底：任何漏掉 catch 的异步错误都给提示，不再静默
 /* 键盘快捷键：一张表管理；输入框内只响应 / 和 Esc */
@@ -988,7 +989,7 @@ function skeleton(){  // 和真实首页同样的骨架：一行小字、两行�
 }
 // 悄悄断流（手机转发被杀/NapCat 掉线）：有通道显示在线却很久没消息。凌晨本来就安静，早 9 点前要静默 12 小时才算；首页和设置页共用
 function stallText(S){
-  const q=S.last_msg_age_min;if(!S.online||q==null||q<(new Date().getHours()<9?720:360))return"";
+  const q=S.last_msg_age_min;if(!S.online||q==null||q<(nowHr()<9?720:360))return"";
   return`已 ${q>=2880?Math.floor(q/1440)+" 天":Math.floor(q/60)+" 小时"}没收到消息`;
 }
 function renderStatus(st){
