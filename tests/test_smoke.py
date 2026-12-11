@@ -5449,3 +5449,13 @@ def test_cq_multimsg_card_shows_preview():
     d = json.dumps({"app": "com.tencent.multimsg", "prompt": "[聊天记录]", "meta": {"detail": {"news": [{"text": "张三: 明天考试"}, {"text": "李四: 带学生证"}, {"text": "x"}]}}}, ensure_ascii=False)
     d = d.replace(",", "&#44;").replace("[", "&#91;").replace("]", "&#93;")
     assert inbound.clean_cq("[CQ:json,data=" + d + "]", "1") == "[卡片]张三: 明天考试 / 李四: 带学生证"
+
+
+def test_onebot_poke_me_notice():
+    app_mod._group_names[82] = "戳戳群"
+    e = {"post_type": "notice", "notice_type": "notify", "sub_type": "poke", "group_id": 82,
+         "self_id": 9, "user_id": 5551, "target_id": 9, "time": int(time.time())}
+    c.post("/onebot", json=e)
+    c.post("/onebot", json=dict(e, target_id=7))  # 戳别人不记
+    ms = c.get("/api/messages?chat=戳戳群", headers=AUTH).json()
+    assert [m["text"] for m in ms] == ["[系统]5551戳了你一下"] and ms[0]["at_me"]
