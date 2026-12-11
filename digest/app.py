@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.46"
+VERSION = "0.44.47"
 
 
 
@@ -3060,6 +3060,17 @@ async def chat_pin_api(req: Request):
     return {"ok": True, "pin": _flag(d.get("pin"))}
 
 
+def _per_chat(c, cols, where, args, n, only_id=False, keep=None):
+    """每个群各取满足 where 的最近 n 条（一次窗口查询）：{(source, chat): [行或 id, 新→旧]}。"""
+    out = {}
+    for q in c.execute(f"""SELECT {cols}, source, chat FROM (SELECT {cols}, source, chat, ROW_NUMBER() OVER
+                       (PARTITION BY source, chat ORDER BY id DESC) rn FROM msgs WHERE {where}) WHERE rn<=? ORDER BY id DESC""",
+                       (*args, n)):
+        if keep is None or keep(q):
+            out.setdefault((q["source"], q["chat"]), []).append(q["id"] if only_id else q)
+    return out
+
+
 @app.get("/api/chats", dependencies=[Depends(auth)])
 def chats(hours: int = 168, source: str = ""):
     s = settings()
@@ -3077,26 +3088,15 @@ def chats(hours: int = 168, source: str = ""):
         # 每群最后一条、每群最近 50 个 @我：各一次查完，不再每群查两次
         last = {r["id"]: r for r in c.execute("SELECT id, sender, text FROM msgs WHERE id IN (%s)"
                                               % ",".join(str(r["last_id"]) for r in rows))} if rows else {}
-        at_ids = {}
-        for r in c.execute("""SELECT id, source, chat FROM (SELECT id, source, chat, ROW_NUMBER() OVER
-                              (PARTITION BY source, chat ORDER BY id DESC) rn FROM msgs WHERE at_me=1 AND ts>=?) WHERE rn<=50
-                              ORDER BY id DESC""", (since,)):
-            at_ids.setdefault((r["source"], r["chat"]), []).append(r["id"])
-        tail = {}  # 每群时间窗内最近 99 条消息 id：前端用来数「N 条新消息」
-        for r in c.execute("""SELECT id, source, chat FROM (SELECT id, source, chat, ROW_NUMBER() OVER
-                           (PARTITION BY source, chat ORDER BY id DESC) rn FROM msgs WHERE ts>=?) WHERE rn<=99""", (since,)):
-            tail.setdefault((r["source"], r["chat"]), []).append(r["id"])
+        at_ids = _per_chat(c, "id", "at_me=1 AND ts>=?", (since,), 50, only_id=True)
+        tail = _per_chat(c, "id", "ts>=?", (since,), 99, only_id=True)  # 每群时间窗内最近 99 条消息 id：前端用来数「N 条新消息」
         top_at = [v[0] for v in at_ids.values()]  # 每群最新一条 @我：群里还有没看的 @我 时，列表预览显示它而不是最后一句闲聊
         atm = {r["id"]: r for r in c.execute("SELECT id, sender, text FROM msgs WHERE id IN (%s)" % ",".join(map(str, top_at)))} if top_at else {}
         # 群列表预览：最后一句是「收到/哈哈/[图片]」这类噪音时，改显示它之前最近一条有内容的话（最多回看 8 条）
         noisy = {(r["source"], r["chat"]) for r in rows if last.get(r["last_id"]) and is_noise(last[r["last_id"]]["text"])}
         if noisy:  # 一次窗口查询取出这些群各自最近 8 条，不再每个噪音群单独查一次
-            recent = {}
-            for q in c.execute("""SELECT id, source, chat, sender, text FROM (SELECT id, source, chat, sender, text, ROW_NUMBER() OVER
-                               (PARTITION BY source, chat ORDER BY id DESC) rn FROM msgs WHERE ts>=? AND (?='' OR source=?)) WHERE rn<=8
-                               ORDER BY id DESC""", (since, source, source)):
-                if (q["source"], q["chat"]) in noisy:
-                    recent.setdefault((q["source"], q["chat"]), []).append(q)
+            recent = _per_chat(c, "id, sender, text", "ts>=? AND (?='' OR source=?)", (since, source, source), 8,
+                               keep=lambda q: (q["source"], q["chat"]) in noisy)
             for r in rows:
                 for q in recent.get((r["source"], r["chat"]), []):
                     if q["id"] <= r["last_id"] and not is_noise(q["text"]):
