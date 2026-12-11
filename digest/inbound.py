@@ -60,14 +60,18 @@ def _card_title(kind: str, args: str) -> str:
         m = re.search(r"data=([^\]]+)", args)
         raw = html.unescape(m.group(1)) if m else ""
         try:
-            t = str(json.loads(raw).get("prompt") or "") if raw.lstrip().startswith("{") else ""
-        except ValueError:
+            j = json.loads(raw) if raw.lstrip().startswith("{") else {}
+            t = str(j.get("prompt") or "")
+            if j.get("app") == "com.tencent.multimsg":  # 合并转发卡片：带上前两行内容摘要，不再是光秃秃的「[卡片]」
+                news = [str(n.get("text") or "").strip() for n in (((j.get("meta") or {}).get("detail") or {}).get("news") or []) if isinstance(n, dict)]
+                t = " / ".join(x for x in news[:2] if x)[:80] or t
+        except (ValueError, AttributeError, TypeError):
             t = ""
         if not t and "<" in raw:  # xml 卡片：取 brief 或 <title>
             x = re.search(r'brief="([^"]+)"', raw) or re.search(r"<title>([^<]+)</title>", raw)
             t = x.group(1) if x else ""
     t = re.sub(r"^\[[^\]]{1,8}\]", "", t.strip()).strip()  # 去掉 prompt 自带的「[QQ小程序]」前缀
-    return t[:40]
+    return t[:40 if kind != "json" or " / " not in t else 80]
 
 
 _QQ_NAMES: dict = {}  # QQ 号→最近见过的群名片/昵称；NapCat 的 @ 常不带名字，靠它还原成「@张三」而不是「@某人」
