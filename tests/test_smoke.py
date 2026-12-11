@@ -5567,3 +5567,12 @@ def test_flush_held_dropped_when_no_channel(monkeypatch):
     app_mod.kv_set("held", json.dumps([["a", "b", "active"]]))
     assert asyncio.run(app_mod.flush_held()) == 0
     assert app_mod._held_get() == []
+
+
+def test_held_get_skips_corrupt_entries():
+    import app as A
+    A.kv_set("held", '[["a","b","active"],"坏",["只有标题"],null]')
+    assert A._held_get() == [["a", "b", "active"]]
+    A.kv_set("held", '{"x":1}')
+    assert A._held_get() == []
+    A.kv_set("held", "[]")
