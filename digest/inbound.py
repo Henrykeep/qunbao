@@ -53,8 +53,8 @@ def _card_title(kind: str, args: str) -> str:
         m = re.search(r"(?:^|,)(?:name|file)=([^,\]]+)", args)
         t = html.unescape(m.group(1)) if m else ""
         return t.strip()[:60]
-    if kind in ("share", "music"):
-        m = re.search(r"title=([^,\]]+)", args)
+    if kind in ("share", "music", "location"):
+        m = re.search(r"(?:title|content)=([^,\]]+)", args)
         t = html.unescape(m.group(1)) if m else ""
     else:
         m = re.search(r"data=([^\]]+)", args)
@@ -77,7 +77,7 @@ def clean_cq(raw: str, self_id: str) -> str:
                 return "@我"
             n = re.search(r"name=([^,\]]+)", args)
             return f"@{n.group(1)}" if n else "@某人"
-        if kind in ("share", "music", "json", "file"):
+        if kind in ("share", "music", "location", "json", "file"):
             return CQ_NAME[kind] + _card_title(kind, args)
         return CQ_NAME.get(kind, "")
     return CQ.sub(rep, raw).replace("&#91;", "[").replace("&#93;", "]").replace("&#44;", ",").replace("&amp;", "&").strip()
