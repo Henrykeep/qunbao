@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.26"
+VERSION = "0.44.27"
 
 
 
@@ -834,6 +834,10 @@ async def qq_notice(e: dict):
         if name and uid != me:
             who = _QQ_NAMES.get(uid) or uid
             await save("QQ", await group_name(gid), who, f"[文件]{name[:60]}", e.get("time"), dedup=True)
+    elif kind == "notify" and e.get("sub_type") == "poke" and str(e.get("target_id")) == me and uid != me:
+        # 群里有人戳了你：多半是在叫你，记一条@我的系统提示（戳别人、自己戳不记）
+        who = _QQ_NAMES.get(uid) or uid
+        await save("QQ", await group_name(gid), "系统", f"[系统]{who}戳了你一下", e.get("time"), True, dedup=True)
     elif kind == "notify" and e.get("sub_type") == "group_name" and str(e.get("name_new") or "").strip():
         # 群改名：立刻换名并把历史搬到新名下，不等群名缓存过期（期间新消息会散落成两个群）
         new = str(e["name_new"]).strip()
