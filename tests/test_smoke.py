@@ -5211,3 +5211,9 @@ def test_mface_keeps_name():
     from digest.inbound import clean_cq
     assert clean_cq("[CQ:mface,summary=&#91;哈哈&#93;,emoji_id=1]", "1") == "[表情]哈哈"
     assert clean_cq("[CQ:mface,emoji_id=1]", "1") == "[表情]"
+
+
+def test_clean_cq_folds_repeated_images():
+    from inbound import clean_cq
+    assert clean_cq("[CQ:image,file=a][CQ:image,file=b][CQ:image,file=c]", "1") == "[图片]×3"
+    assert clean_cq("看[CQ:image,file=a]和[CQ:image,file=b]", "1") == "看[图片]和[图片]"
