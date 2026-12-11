@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.12"
+VERSION = "0.44.13"
 
 
 
@@ -813,7 +813,7 @@ def dicts(v) -> list:
 
 
 async def qq_notice(e: dict):
-    """NapCat 的群通知：只挑对用户有用的补进原文（群文件上传、自己被禁言/解禁/被踢出群），其余忽略。"""
+    """NapCat 的群通知：只挑对用户有用的补进原文（群文件上传、自己被禁言/解禁/被踢出群/管理员变动），其余忽略。"""
     gid = int_or(e.get("group_id"))
     if not gid:
         return
@@ -832,6 +832,10 @@ async def qq_notice(e: dict):
         # 自己被禁言：之后发不了言却不知道原因，记一条@我的系统提示（解禁 duration=0）
         mins = int_or(e.get("duration")) // 60
         txt = f"你被管理员禁言了{mins}分钟" if e.get("sub_type") == "ban" and mins else "你被解除禁言了"
+        await save("QQ", await group_name(gid), "系统", f"[系统]{txt}", e.get("time"), True, dedup=True)
+    elif kind == "group_admin" and uid == me:
+        # 自己被设为/取消管理员：群里常随即有人让你发通知/收材料，记一条@我的系统提示
+        txt = "你被设为本群管理员" if e.get("sub_type") == "set" else "你的本群管理员被取消了"
         await save("QQ", await group_name(gid), "系统", f"[系统]{txt}", e.get("time"), True, dedup=True)
     elif kind == "group_decrease" and e.get("sub_type") == "kick_me":
         # 自己被踢出群：群从此静默，用户却不知道，记一条@我的系统提示
