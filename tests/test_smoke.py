@@ -5264,3 +5264,16 @@ def test_at_name_from_seen_sender():
     remember_qq(4242, "张三")
     assert clean_cq("[CQ:at,qq=4242] 交材料", "1") == "@张三 交材料"
     assert clean_cq("[CQ:at,qq=4242,name=李四]", "1") == "@李四"
+
+
+def test_onebot_group_upload_notice():
+    app_mod._group_names[77] = "课程群"
+    e = {"post_type": "notice", "notice_type": "group_upload", "group_id": 77, "self_id": 9, "user_id": 2,
+         "file": {"name": "第三章课件.pdf", "size": 1}, "time": int(time.time())}
+    assert c.post("/onebot", json=e).status_code == 200
+    assert c.post("/onebot", json=e).status_code == 200  # 重复通知不重复入库
+    ms = c.get("/api/messages?chat=课程群", headers=AUTH).json()
+    assert [m["text"] for m in ms] == ["[文件]第三章课件.pdf"]
+    e2 = dict(e, user_id=9, file={"name": "自己传的.pdf"})
+    c.post("/onebot", json=e2)
+    assert len(c.get("/api/messages?chat=课程群", headers=AUTH).json()) == 1
