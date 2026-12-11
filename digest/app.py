@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.57"
+VERSION = "0.44.58"
 
 
 
@@ -461,7 +461,7 @@ async def flush_held():
         return 0
     kv_set("held", "[]")
     urgent = any(len(x) > 2 and x[2] == "timeSensitive" for x in items)  # 免打扰期间有紧急的，合并后仍按紧急推（旧数据无此字段按普通）
-    items = [tuple(x[:2]) for x in items]
+    items = [tuple(x[:2]) for x in sorted(items, key=lambda x: not (len(x) > 2 and x[2] == "timeSensitive"))]  # 紧急的排前面，正文被截断时最该看的不会被挤到「另有 N 条」里（sorted 稳定，同级保持时间序）
     body = _held_body(items)
     await push(f"免打扰期间 {len(items)} 条消息", body, force=True, test=True,
                 level="timeSensitive" if urgent else "active")
