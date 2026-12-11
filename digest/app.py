@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.21"
+VERSION = "0.44.22"
 
 
 
@@ -895,11 +895,12 @@ async def onebot(req: Request):
     if e.get("post_type") == "meta_event":
         kv_set("heartbeat", _now())
         return {}
-    if e.get("post_type") == "notice":
-        await qq_notice(e)
-        return {}
-    if e.get("post_type") == "request":
-        await qq_request(e)
+    handler = {"notice": qq_notice, "request": qq_request}.get(e.get("post_type"))
+    if handler:
+        try:
+            await handler(e)
+        except Exception:  # 通知/申请只是补充信息：出错记日志即可，别 500 让 NapCat 反复重投
+            _log.exception("QQ %s 事件处理失败", e.get("post_type"))
         return {}
     if e.get("post_type") != "message":
         return {}
