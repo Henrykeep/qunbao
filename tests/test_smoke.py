@@ -5310,6 +5310,16 @@ def test_onebot_kicked_notice():
     assert [m["text"] for m in ms] == ["[系统]你被移出了这个群"] and ms[0]["at_me"]
 
 
+def test_onebot_joined_group_notice():
+    app_mod._group_names[81] = "新生群"
+    e = {"post_type": "notice", "notice_type": "group_increase", "sub_type": "invite", "group_id": 81,
+         "self_id": 9, "user_id": 9, "time": int(time.time())}
+    c.post("/onebot", json=e)
+    c.post("/onebot", json=dict(e, user_id=5))  # 别人入群不记
+    ms = c.get("/api/messages?chat=新生群", headers=AUTH).json()
+    assert [m["text"] for m in ms] == ["[系统]你加入了这个群"]
+
+
 def test_onebot_group_recall_blanks_message():
     app_mod._group_names[80] = "实验群"
     t = int(time.time())
