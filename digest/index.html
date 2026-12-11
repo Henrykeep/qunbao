@@ -1289,7 +1289,7 @@ function renderPend(st){
     else if(p.msgs&&a.state==="off"){dot="";txt=`新消息 ${p.msgs} 条 · 自动整理已关闭，点「整理」看看`}
     else{  // 新鲜度一行：一眼看出是不是最新、几分钟前整理的
       const ts=st.updated_ts||st.digest_ts;
-      if(ts){const sec=Date.now()/1000-ts,d=new Date(ts*1000),rel=sec<60?"刚刚":sec<3600?`${sec/60|0} 分钟前`:sameDay(d,new Date())?`今天 ${hm(d)}`:ago(ts).trim();
+      if(ts){const rel=ago(ts).trim();  // 相对时间只在 ago() 一处写
         if(p.msgs){dot="wait";txt=pendText(p,rel)}else{dot="ok";txt=`已是最新 · 所有消息都已整理（${rel}）`}}
     }
   }
