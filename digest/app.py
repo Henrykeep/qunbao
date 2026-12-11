@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.20"
+VERSION = "0.44.21"
 
 
 
@@ -872,13 +872,16 @@ async def qq_notice(e: dict):
 
 
 async def qq_request(e: dict):
-    """NapCat 的加好友申请：辅导员/班委/同学加你时附言常带身份，记进私聊原文并@我（群邀请/加群申请不记）。"""
-    if e.get("request_type") != "friend" or not e.get("user_id"):
+    """NapCat 的加好友申请：辅导员/班委/同学加你时附言常带身份，记进私聊原文并@我（邀请你入群也记，别人的加群申请不记）。"""
+    kind = e.get("request_type")
+    invite = kind == "group" and e.get("sub_type") == "invite" and int_or(e.get("group_id"))
+    if not (kind == "friend" or invite) or not e.get("user_id"):
         return
     uid = str(e["user_id"])
     who = _QQ_NAMES.get(uid) or uid
     note = str(e.get("comment") or "").strip()[:60]
-    await save("QQ", f"私聊·{who}", "系统", "[系统]对方申请加你为好友" + (f"：{note}" if note else ""),
+    what = f"邀请你加入群{int_or(e.get('group_id'))}" if invite else "申请加你为好友"
+    await save("QQ", f"私聊·{who}", "系统", f"[系统]对方{what}" + (f"：{note}" if note else ""),
                e.get("time"), True, dedup=True)
 
 
