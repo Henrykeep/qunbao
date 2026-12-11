@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.43"
+VERSION = "0.44.44"
 
 
 
@@ -1614,6 +1614,28 @@ def expire_items(now=None):
     return n
 
 
+def _triage(rows, s, stats):
+    """把新消息按群分开：要整理的返回 {(来源,群): 消息}；不看/只看@我/全是噪音的零调用，只推进水位。"""
+    by = {}
+    for r in rows:
+        by.setdefault((r["source"], r["chat"]), []).append(r)
+    todo = {}
+    for k, rs in by.items():
+        skip = not in_digest(k[0], k[1], s)
+        if skip or all(classify(r, s) == "drop" for r in rs):
+            with db() as c:
+                c.execute("INSERT INTO chat_state(source,chat,last_msg_id,updated_ts) VALUES(?,?,?,?) "
+                          "ON CONFLICT(source,chat) DO UPDATE SET last_msg_id=excluded.last_msg_id", (*k, max(r["id"] for r in rs), _now()))
+            if skip:
+                stats["skipped"] += 1
+            else:
+                stats["new"] += len(rs)
+            continue
+        stats["new"] += len(rs)
+        todo[k] = rs
+    return todo
+
+
 async def run_update(full=False):
     """增量整理：只处理有新消息的群。返回 (stats, changed)。"""
     s = settings()
@@ -1629,23 +1651,7 @@ async def run_update(full=False):
     if not rows:
         stats["secs"] = _secs(t0)
         return stats, changed
-    by = {}
-    for r in rows:
-        by.setdefault((r["source"], r["chat"]), []).append(r)
-    todo = {}
-    for k, rs in by.items():
-        skip = not in_digest(k[0], k[1], s)
-        if skip or all(classify(r, s) == "drop" for r in rs):
-            with db() as c:  # 不看 / 只看@我 / 全是噪音：零调用，只推进水位
-                c.execute("INSERT INTO chat_state(source,chat,last_msg_id,updated_ts) VALUES(?,?,?,?) "
-                          "ON CONFLICT(source,chat) DO UPDATE SET last_msg_id=excluded.last_msg_id", (*k, max(r["id"] for r in rs), _now()))
-            if skip:
-                stats["skipped"] += 1
-            else:
-                stats["new"] += len(rs)
-            continue
-        stats["new"] += len(rs)
-        todo[k] = rs
+    todo = _triage(rows, s, stats)
     stats["chats"] = len(todo)
     sem = asyncio.Semaphore(LLM_PARALLEL)
     failed, err = [], None
