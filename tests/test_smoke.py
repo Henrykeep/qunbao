@@ -5403,3 +5403,11 @@ def test_onebot_offline_file_notice():
     c.post("/onebot", json=e)  # 重复不重复入库
     ms = c.get("/api/messages?chat=私聊·31", headers=AUTH).json()
     assert [m["text"] for m in ms] == ["[文件]实验报告模板.docx"] and ms[0]["at_me"]
+
+
+def test_onebot_notice_failure_does_not_500(monkeypatch):
+    async def boom(e):
+        raise RuntimeError("x")
+    monkeypatch.setattr(app_mod, "qq_notice", boom)
+    r = c.post("/onebot", json={"post_type": "notice", "notice_type": "group_upload", "group_id": 1})
+    assert r.status_code == 200
