@@ -5191,3 +5191,10 @@ def test_clean_cq_music_title():
     from digest.inbound import clean_cq
     assert clean_cq("[CQ:music,type=custom,url=http://a.b,title=班级歌单]", "1") == "[链接]班级歌单"
     assert clean_cq("[CQ:music,type=163,id=28949129]", "1") == "[链接]"
+
+
+def test_clean_cq_xml_title():
+    from inbound import clean_cq
+    assert clean_cq('[CQ:xml,data=<msg brief="&#91;分享&#93;班级群公告" a="1"/>]', "1") == "[卡片]班级群公告"
+    assert clean_cq("[CQ:xml,data=<msg><title>选课通知</title></msg>]", "1") == "[卡片]选课通知"
+    assert clean_cq("[CQ:xml,data=<msg/>]", "1") == "[卡片]"
