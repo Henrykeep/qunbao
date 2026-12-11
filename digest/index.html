@@ -826,6 +826,7 @@ addEventListener("keydown",e=>{  // 键盘当按钮用：Enter/空格点 role=bu
 $("#toast").onclick=function(){const u=this._u;this._u=null;this.classList.remove("on");if(u)u()};
 const pad=n=>String(n).padStart(2,"0");
 const hm=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const hh=h=>pad(h)+":00";
 const sameDay=(a,b)=>a.toDateString()===b.toDateString();
 const ago=ts=>{if(!ts)return"—";const s=Date.now()/1000-ts,d=new Date(ts*1000);if(s<60)return"刚刚";if(s<3600)return`${s/60|0} 分钟前`;
   if(sameDay(d,new Date()))return`今天 ${hm(d)}`;const y=new Date(Date.now()-864e5);if(sameDay(d,y))return`昨天 ${hm(d)}`;
@@ -1901,7 +1902,7 @@ function setSummary(){
   put("groups",`${SCHATS.length} 个群`+[["focus","重点"],["atonly","只看@我"],["off","不看"]].map(([k,n])=>cnt[k]?` · ${n} ${cnt[k]}`:"").join(""));
   put("kw",(s.keywords||[]).length?`${s.keywords.length} 个`:"未设置");
   const h2=+(s.digest_hour2??-1),qs=+(s.quiet_start??-1);
-  put("remind",`${pad(s.digest_hour)}:00${h2>=0?" · "+pad(h2)+":00":""} · ${qs<0||qs===+s.quiet_end?"免打扰关":`免打扰 ${pad(qs)}–${pad(s.quiet_end)}`}`);
+  put("remind",`${hh(s.digest_hour)}${h2>=0?" · "+hh(h2):""} · ${qs<0||qs===+s.quiet_end?"免打扰关":`免打扰 ${pad(qs)}–${pad(s.quiet_end)}`}`);
   const S=(SST&&SST.status)||{},on=o=>o?.online?"在线":o?.seen?"离线":"未接";
   const q=stallText(S);
   put("conn",`QQ ${on(S.qq)} · 微信 ${on(S.wx)}`+(q?` · ${q}`:""));
@@ -1930,7 +1931,7 @@ async function loadSettings(){
     $("#s-profile").value=s.profile||"";
     $$(".tagbox").forEach(tagbox);
     $("#s-remind").innerHTML=[[0,"不提醒"],[1,"提前 1 小时"],[3,"提前 3 小时"],[6,"提前 6 小时"],[12,"提前 12 小时"],[24,"提前 24 小时"]].map(([v,l])=>`<option value="${v}" ${v==s.remind_hours?"selected":""}>${l}</option>`).join("");
-const hs=[...Array(24).keys()].map(h=>[h,pad(h)+":00"]);
+const hs=[...Array(24).keys()].map(h=>[h,hh(h)]);
 const fill=(id,arr,cur)=>{$(id).innerHTML=arr.map(([v,l])=>`<option value="${v}" ${v==cur?"selected":""}>${l}</option>`).join("")};
 fill("#s-hour",hs.map(([h,l])=>[h,"每天 "+l]),s.digest_hour);fill("#s-hour2",[[-1,"关闭"],...hs],s.digest_hour2??-1);fill("#s-qs",[[-1,"关闭"],...hs],s.quiet_start??-1);fill("#s-qe",hs,s.quiet_end??7);
     $("#s-auto").checked=s.auto_on!==false;
