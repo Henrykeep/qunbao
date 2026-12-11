@@ -5183,3 +5183,9 @@ def test_clean_cq_file_name():
     from digest.inbound import clean_cq
     assert clean_cq("[CQ:file,file=选课通知.pdf,file_id=abc,file_size=12]", "1") == "[文件]选课通知.pdf"
     assert clean_cq("[CQ:file,file_id=abc]", "1") == "[文件]"
+
+
+def test_clean_cq_music_title():
+    from digest.inbound import clean_cq
+    assert clean_cq("[CQ:music,type=custom,url=http://a.b,title=班级歌单]", "1") == "[链接]班级歌单"
+    assert clean_cq("[CQ:music,type=163,id=28949129]", "1") == "[链接]"
