@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.34"
+VERSION = "0.44.35"
 
 
 
@@ -1326,6 +1326,20 @@ def item_dict(r) -> dict:
     return d
 
 
+def _patch_item(c, it: dict, new: dict, now: int) -> bool:
+    """把模型给的新字段写进已有事项（只写有值且变了的；urgency 非法丢弃；截止时间变了重新提醒一次）。"""
+    f = {k: str(new[k])[:200] for k in ITEM_FIELDS if new.get(k) not in (None, "") and str(new[k]) != str(it[k])}
+    if f.get("urgency") not in (None, "high", "mid", "low"):
+        f.pop("urgency", None)
+    if not f:
+        return False
+    if "due" in f:
+        f["reminded"] = 0
+    c.execute(f"UPDATE items SET {', '.join(k + '=?' for k in f)}, updated_ts=? WHERE id=?", (*f.values(), now, it["id"]))
+    it.update(f)
+    return True
+
+
 def apply_changes(source, chat, d: dict, at_ids=frozenset(), now=None) -> bool:
     """把模型的 update/new/close 落到 items 表。身份只认 id；模型漏传 id 时用标题模糊匹配兜底去重。"""
     now = int(now or _clock())
@@ -1336,14 +1350,7 @@ def apply_changes(source, chat, d: dict, at_ids=frozenset(), now=None) -> bool:
             it = cur.get(_int(u.get("id"))) if isinstance(u, dict) else None
             if not it or it["status"] != "open":
                 continue
-            f = {k: str(u[k])[:200] for k in ITEM_FIELDS if u.get(k) not in (None, "") and str(u[k]) != str(it[k])}
-            if f.get("urgency") not in (None, "high", "mid", "low"):
-                f.pop("urgency")
-            if f:
-                if "due" in f:
-                    f["reminded"] = 0  # 截止时间改了（会议改期）：新的时间重新提醒一次
-                c.execute(f"UPDATE items SET {', '.join(k + '=?' for k in f)}, updated_ts=? WHERE id=?", (*f.values(), now, it["id"]))
-                it.update(f); changed = True
+            changed |= _patch_item(c, it, u, now)
         for x in d.get("close") or []:
             it = cur.get(_int(x.get("id") if isinstance(x, dict) else x))
             if it and it["status"] == "open" and not it["pinned"]:
@@ -1376,14 +1383,7 @@ def apply_changes(source, chat, d: dict, at_ids=frozenset(), now=None) -> bool:
                     dup.update(status="open", due=cand["due"][:60], reminded=0); changed = True
                     continue
                 if dup["status"] == "open":
-                    f = {k: str(n[k])[:200] for k in ITEM_FIELDS if n.get(k) and str(n[k]) != str(dup[k])}
-                    if f.get("urgency") not in (None, "high", "mid", "low"):
-                        f.pop("urgency")
-                    if "due" in f:
-                        f["reminded"] = 0
-                    if f:
-                        c.execute(f"UPDATE items SET {', '.join(k + '=?' for k in f)}, updated_ts=? WHERE id=?", (*f.values(), now, dup["id"]))
-                        dup.update(f); changed = True
+                    changed |= _patch_item(c, dup, n, now)
                 continue
             mids = [i for i in (_int(m) for m in (n.get("msg_ids") or [])) if i][:20]
             urg = n.get("urgency") if n.get("urgency") in ("high", "mid", "low") else "mid"
