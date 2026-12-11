@@ -5181,6 +5181,8 @@ def test_clean_cq_card_title():
 
 def test_clean_cq_file_name():
     from digest.inbound import clean_cq
+    assert clean_cq("[CQ:location,lat=30.1,lon=120.2,title=图书馆东门,content=浙江路1号]", "1") == "[位置]图书馆东门"
+    assert clean_cq("[CQ:location,lat=30.1,lon=120.2]", "1") == "[位置]"
     assert clean_cq("[CQ:file,file=选课通知.pdf,file_id=abc,file_size=12]", "1") == "[文件]选课通知.pdf"
     assert clean_cq("[CQ:file,file_id=abc]", "1") == "[文件]"
 
