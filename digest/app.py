@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.69"
+VERSION = "0.44.70"
 
 
 
@@ -483,8 +483,8 @@ async def flush_held():
     body = _held_body(items)
     try:
         title = f"免打扰期间 {len(items)} 条消息" + ("（全部紧急）" if n_urgent == len(items) > 1 else f"（{n_urgent} 条紧急）" if n_urgent else "")
-        if len(items) == 1:  # 只攒了一条：标题直接用它自己（带「免打扰期间」前缀），别写成看不出内容的「1 条消息」
-            title, body = f"免打扰期间 · {items[0][0]}", items[0][1]
+        if len(set(items)) == 1:  # 只攒了一条（或几条完全相同）：标题直接用它自己（带「免打扰期间」前缀），别写成看不出内容的「1 条消息」
+            title, body = f"免打扰期间 · {items[0][0]}" + (f" ×{len(items)}" if len(items) > 1 else ""), items[0][1]
         ok = await push(title, body, force=True, test=True,
                         level="timeSensitive" if urgent else "active", url="/#view/msgs")  # 点开直接进原文看漏了什么，不停在首页
     except Exception:  # 发送途中抛异常也按没发出去处理，攒着的消息不能因此丢
