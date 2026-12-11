@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.9"
+VERSION = "0.44.10"
 
 
 
@@ -812,6 +812,25 @@ def dicts(v) -> list:
     return [x for x in v if isinstance(x, dict)] if isinstance(v, list) else []
 
 
+async def qq_notice(e: dict):
+    """NapCat 的群通知：只挑对用户有用的补进原文（群文件上传、自己被禁言/解禁），其余忽略。"""
+    gid = int_or(e.get("group_id"))
+    if not gid:
+        return
+    kind, uid, me = e.get("notice_type"), str(e.get("user_id")), str(e.get("self_id"))
+    if kind == "group_upload":
+        # 课件/通知附件：NapCat 有时只发 notice 不发消息，补一条「[文件]文件名」；自己传的不记
+        name = str((e.get("file") if isinstance(e.get("file"), dict) else {}).get("name") or "").strip()
+        if name and uid != me:
+            who = _QQ_NAMES.get(uid) or uid
+            await save("QQ", await group_name(gid), who, f"[文件]{name[:60]}", e.get("time"), dedup=True)
+    elif kind == "group_ban" and uid == me:
+        # 自己被禁言：之后发不了言却不知道原因，记一条@我的系统提示（解禁 duration=0）
+        mins = int_or(e.get("duration")) // 60
+        txt = f"你被管理员禁言了{mins}分钟" if e.get("sub_type") == "ban" and mins else "你被解除禁言了"
+        await save("QQ", await group_name(gid), "系统", f"[系统]{txt}", e.get("time"), True, dedup=True)
+
+
 @app.post("/onebot")
 async def onebot(req: Request):
     if ONEBOT_TOKEN:
@@ -822,14 +841,8 @@ async def onebot(req: Request):
     if e.get("post_type") == "meta_event":
         kv_set("heartbeat", _now())
         return {}
-    if e.get("post_type") == "notice" and e.get("notice_type") == "group_upload":
-        # 群文件上传（课件/通知附件）：NapCat 有时只发 notice 不发消息，原文里补一条「[文件]文件名」
-        f = e.get("file") if isinstance(e.get("file"), dict) else {}
-        name = str(f.get("name") or "").strip()
-        gid = int_or(e.get("group_id"))
-        if name and gid and str(e.get("user_id")) != str(e.get("self_id")):
-            who = _QQ_NAMES.get(str(e.get("user_id"))) or str(e.get("user_id") or "")
-            await save("QQ", await group_name(gid), who, f"[文件]{name[:60]}", e.get("time"), dedup=True)
+    if e.get("post_type") == "notice":
+        await qq_notice(e)
         return {}
     if e.get("post_type") != "message":
         return {}
