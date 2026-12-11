@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.17"
+VERSION = "0.44.18"
 
 
 
@@ -832,6 +832,13 @@ async def qq_notice(e: dict):
         new = str(e["name_new"]).strip()
         note_group_name(gid, new)
         _group_names[gid], _group_ts[gid] = new, _clock()
+    elif kind == "essence" and e.get("sub_type") == "add" and e.get("message_id"):
+        # 群里把某条消息设为精华：多半是管理员标出的重要通知，把原话摘进原文（找不到原消息就不记）
+        with db() as c:
+            r = c.execute("SELECT text FROM msgs WHERE source='QQ' AND mid=?", (str(e["message_id"]),)).fetchone()
+        t = (r[0] if r else "").strip()
+        if t and t != "撤回了一条消息":
+            await save("QQ", await group_name(gid), "系统", f"[系统]设为精华：{t[:80]}", e.get("time"), dedup=True)
     elif kind == "group_recall" and e.get("message_id"):
         # 有人撤回：发错的截止时间/群号别留在原文里；已入库的这条改成「撤回了一条消息」（按噪音处理，已生成的待办不动）
         with db() as c:
