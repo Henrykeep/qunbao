@@ -5225,3 +5225,10 @@ def test_folded_image_burst_is_noise():
     from noise import is_noise, PLACEHOLDER_RE
     assert is_noise("[图片]×3") and is_noise("[表情]×12") and PLACEHOLDER_RE.match("[图片]×3")
     assert not is_noise("[文件]×2")
+
+
+def test_clean_cq_folds_repeated_voice():
+    """0.44.4：连发语音也折成「[语音]×3」；不同占位不折。"""
+    from inbound import clean_cq
+    assert clean_cq("[CQ:record,file=a][CQ:record,file=b][CQ:record,file=c]", "1") == "[语音]×3"
+    assert clean_cq("[CQ:record,file=a][CQ:video,file=b]", "1") == "[语音][视频]"
