@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.18"
+VERSION = "0.44.19"
 
 
 
@@ -864,6 +864,17 @@ async def qq_notice(e: dict):
         await save("QQ", await group_name(gid), "系统", "[系统]你被移出了这个群", e.get("time"), True, dedup=True)
 
 
+async def qq_request(e: dict):
+    """NapCat 的加好友申请：辅导员/班委/同学加你时附言常带身份，记进私聊原文并@我（群邀请/加群申请不记）。"""
+    if e.get("request_type") != "friend" or not e.get("user_id"):
+        return
+    uid = str(e["user_id"])
+    who = _QQ_NAMES.get(uid) or uid
+    note = str(e.get("comment") or "").strip()[:60]
+    await save("QQ", f"私聊·{who}", "系统", "[系统]对方申请加你为好友" + (f"：{note}" if note else ""),
+               e.get("time"), True, dedup=True)
+
+
 @app.post("/onebot")
 async def onebot(req: Request):
     if ONEBOT_TOKEN:
@@ -876,6 +887,9 @@ async def onebot(req: Request):
         return {}
     if e.get("post_type") == "notice":
         await qq_notice(e)
+        return {}
+    if e.get("post_type") == "request":
+        await qq_request(e)
         return {}
     if e.get("post_type") != "message":
         return {}
