@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.52"
+VERSION = "0.44.53"
 
 
 
@@ -1629,9 +1629,12 @@ def expire_items(now=None):
             dead.add(r["id"])  # 没截止的待办没有「过期」可言，不收的话会在首页越堆越多
         _expire_items(c, dead, now)
         n = len(dead)
-        n_notice = c.execute("UPDATE items SET status='expired', updated_ts=? WHERE status='open' AND kind='notice' AND pinned=0 AND updated_ts<? "
-                       "AND 'item:'||id NOT IN (SELECT k FROM snooze WHERE until>?)",  # 挂着稍后提醒的通知同待办一样不收
-                       (int(now), int(now) - NOTICE_DAYS * 86400, int(now))).rowcount
+        notice = {r["id"] for r in c.execute(
+            "SELECT id FROM items WHERE status='open' AND kind='notice' AND pinned=0 AND updated_ts<? "
+            "AND 'item:'||id NOT IN (SELECT k FROM snooze WHERE until>?)",  # 挂着稍后提醒的通知同待办一样不收
+            (int(now) - NOTICE_DAYS * 86400, int(now))).fetchall()}
+        _expire_items(c, notice, now)
+        n_notice = len(notice)
         n += n_notice
     if n:
         _log.info("自动收起 %s 条（待办/即时事项 %s，通知 %s）", n, len(dead), n_notice)  # 排查「待办怎么少了」时有迹可循
