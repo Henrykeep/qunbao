@@ -5362,3 +5362,16 @@ def test_onebot_private_recall_blanks_message():
                             "user_id": 77, "message_id": 9001, "time": t})
     ms = c.get("/api/messages?chat=" + "私聊·辅导员X", headers=AUTH).json()
     assert [x["text"] for x in ms] == ["撤回了一条消息"]
+
+
+def test_onebot_essence_notice_quotes_original():
+    app_mod._group_names[83] = "精华群"
+    m = {"post_type": "message", "message_type": "group", "group_id": 83, "self_id": 9, "user_id": 5,
+         "message_id": 7731, "raw_message": "周五前交报名表", "sender": {"nickname": "班长"}, "time": int(time.time())}
+    c.post("/onebot", json=m)
+    n = {"post_type": "notice", "notice_type": "essence", "sub_type": "add", "group_id": 83,
+         "message_id": 7731, "self_id": 9, "time": int(time.time())}
+    c.post("/onebot", json=n)
+    c.post("/onebot", json=dict(n, message_id=1))  # 找不到原消息不记
+    ms = c.get("/api/messages?chat=精华群", headers=AUTH).json()
+    assert [x["text"] for x in ms] == ["周五前交报名表", "[系统]设为精华：周五前交报名表"]
