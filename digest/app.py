@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.67"
+VERSION = "0.44.68"
 
 
 
@@ -481,7 +481,7 @@ async def flush_held():
     items = [tuple(x[:2]) for x in sorted(items, key=lambda x: not (len(x) > 2 and x[2] == "timeSensitive"))]  # 紧急的排前面，正文被截断时最该看的不会被挤到「另有 N 条」里（sorted 稳定，同级保持时间序）
     body = _held_body(items)
     try:
-        title = f"免打扰期间 {len(items)} 条消息" + (f"（{n_urgent} 条紧急）" if n_urgent else "")
+        title = f"免打扰期间 {len(items)} 条消息" + ("（全部紧急）" if n_urgent == len(items) > 1 else f"（{n_urgent} 条紧急）" if n_urgent else "")
         if len(items) == 1:  # 只攒了一条：标题直接用它自己（带「免打扰期间」前缀），别写成看不出内容的「1 条消息」
             title, body = f"免打扰期间 · {items[0][0]}", items[0][1]
         ok = await push(title, body, force=True, test=True,
