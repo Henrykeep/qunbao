@@ -93,13 +93,15 @@ def clean_cq(raw: str, self_id: str) -> str:
     return _fold_repeats(out)
 
 
-_CHAR_REPEAT = re.compile(r"([哈呵嘿啊哦噢嗯草笑吧呀哇额？！~。，、…])\1{5,}")  # 同一个字/标点连发 ≥6 次
+_CHAR_REPEAT = re.compile(r"([哈呵嘿啊哦噢嗯草笑吧呀哇额？！~。，、…\U0001F300-\U0001FAFF\u2600-\u27BF])\1{5,}")  # 同一个字/标点连发 ≥6 次
 _REPEAT = re.compile(r"(\[(?:图片|表情|语音|视频)\])(?:\s*\1){1,}")
+_EMOJI_REPEAT = re.compile(r"(\[[\u4e00-\u9fa5]{1,4}\])(?:\s*\1){3,}")  # 微信/QQ 文字表情「[捂脸][捂脸][捂脸][捂脸]」连发 ≥4 次
 
 
 def _fold_repeats(t: str) -> str:
     """连发多张图/表情/语音/视频时「[图片][图片][图片]」折成「[图片]×3」，原文不被占位刷屏。"""
     t = _REPEAT.sub(lambda m: f"{m.group(1)}×{len(re.findall(re.escape(m.group(1)), m.group(0)))}", t)
+    t = _EMOJI_REPEAT.sub(lambda m: f"{m.group(1)}×{len(re.findall(re.escape(m.group(1)), m.group(0)))}", t)
     return _CHAR_REPEAT.sub(lambda m: m.group(1) * 3, t)  # 「哈哈哈哈哈哈哈哈」折成三个，不动数字/英文
 
 
