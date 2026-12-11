@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.22"
+VERSION = "0.44.23"
 
 
 
@@ -915,8 +915,16 @@ async def onebot(req: Request):
         chat = await group_name(gid) if gid else "QQ群"  # group_id 缺失/脏值：归到「QQ群」，别让 /onebot 500 导致 NapCat 反复重投
     else:
         chat, at_me = f"私聊·{sender}", True
-    await save("QQ", chat, sender, clean_cq(raw, self_id), e.get("time"), at_me, cq_images(raw),
-               mid=e.get("message_id"))
+    text = clean_cq(raw, self_id)
+    q = re.search(r"\[CQ:reply,[^\]]*?id=(-?\d+)", raw)
+    if q and text and not is_noise(text) and len(text) <= 20:
+        # 一句很短的回复（「周五可以」「第二个」）单看没头没尾：把被回复那条的开头附在前面，整理和原文才读得懂
+        with db() as c:
+            r = c.execute("SELECT text FROM msgs WHERE source='QQ' AND mid=?", (q.group(1),)).fetchone()
+        quoted = re.sub(r"\s+", " ", (r[0] if r else "") or "").strip()
+        if quoted and quoted != "撤回了一条消息":
+            text = f"↩「{quoted[:24]}」{text}"
+    await save("QQ", chat, sender, text, e.get("time"), at_me, cq_images(raw), mid=e.get("message_id"))
     return {}
 
 
