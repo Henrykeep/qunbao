@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.53"
+VERSION = "0.44.54"
 
 
 
@@ -2835,8 +2835,9 @@ def _state_rows(c, now, id, hours):
     # 切「今天/3天/7天」只是换个时间范围看已经整理好的事项：现拼，不调模型、不重新整理、不新建一期
     H = hours if (hours in (24, 72, 168) and not id and d) else (d["hours"] if d else 24)
     span = H * 3600
-    latest_id = c.execute("SELECT MAX(id) i FROM digests").fetchone()["i"]
-    pv = c.execute("SELECT body FROM digests WHERE id<? ORDER BY id DESC LIMIT 1", (d["id"],)).fetchone() if d else None
+    lt = latest_digest(c, "id")
+    latest_id = lt["id"] if lt else None
+    pv = latest_digest(c, "body", f"id<{int(d['id'])}") if d else None
     ref = now if (not d or d["id"] == latest_id) else d["ts"]
     ats = c.execute("SELECT id, ts, source, chat, sender, text FROM msgs WHERE at_me=1 AND ts>=? AND ts<=? ORDER BY ts DESC LIMIT 30",
                     (ref - span, ref + 3600 * 24)).fetchall()
