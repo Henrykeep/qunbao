@@ -5277,3 +5277,14 @@ def test_onebot_group_upload_notice():
     e2 = dict(e, user_id=9, file={"name": "自己传的.pdf"})
     c.post("/onebot", json=e2)
     assert len(c.get("/api/messages?chat=课程群", headers=AUTH).json()) == 1
+
+
+def test_onebot_group_ban_notice_self_only():
+    app_mod._group_names[78] = "班级群"
+    e = {"post_type": "notice", "notice_type": "group_ban", "sub_type": "ban", "group_id": 78, "self_id": 9,
+         "user_id": 9, "duration": 600, "time": int(time.time())}
+    assert c.post("/onebot", json=e).status_code == 200
+    c.post("/onebot", json=dict(e, user_id=5))  # 别人被禁言不记
+    ms = c.get("/api/messages?chat=班级群", headers=AUTH).json()
+    assert [m["text"] for m in ms] == ["[系统]你被管理员禁言了10分钟"]
+    assert ms[0]["at_me"]
