@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.10"
+VERSION = "0.44.11"
 
 
 
@@ -813,7 +813,7 @@ def dicts(v) -> list:
 
 
 async def qq_notice(e: dict):
-    """NapCat 的群通知：只挑对用户有用的补进原文（群文件上传、自己被禁言/解禁），其余忽略。"""
+    """NapCat 的群通知：只挑对用户有用的补进原文（群文件上传、自己被禁言/解禁/被踢出群），其余忽略。"""
     gid = int_or(e.get("group_id"))
     if not gid:
         return
@@ -829,6 +829,9 @@ async def qq_notice(e: dict):
         mins = int_or(e.get("duration")) // 60
         txt = f"你被管理员禁言了{mins}分钟" if e.get("sub_type") == "ban" and mins else "你被解除禁言了"
         await save("QQ", await group_name(gid), "系统", f"[系统]{txt}", e.get("time"), True, dedup=True)
+    elif kind == "group_decrease" and e.get("sub_type") == "kick_me":
+        # 自己被踢出群：群从此静默，用户却不知道，记一条@我的系统提示
+        await save("QQ", await group_name(gid), "系统", "[系统]你被移出了这个群", e.get("time"), True, dedup=True)
 
 
 @app.post("/onebot")
