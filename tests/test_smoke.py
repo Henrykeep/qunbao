@@ -5598,3 +5598,19 @@ def test_held_body_truncates_single_long_line():
     out = a._held_body([("群", "字" * 500), ("群2", "短")])
     assert out.splitlines()[0].endswith("…") and len(out.splitlines()[0]) <= 300
     assert "另有 1 条" in out
+
+
+def test_held_flush_identical_title(monkeypatch):
+    import app as A, asyncio
+    sent = []
+    async def fake(title, body, **k):
+        sent.append(title); return True
+    monkeypatch.setattr(A, "push", fake)
+    monkeypatch.setattr(A, "has_push", lambda s=None: True)
+    monkeypatch.setattr(A, "in_quiet", lambda s: False)
+    A._held_fail_at = 0.0
+    A.kv_set("held", "[]")
+    for _ in range(3):
+        A._held_add("群A", "交作业", "active")
+    asyncio.run(A.flush_held())
+    assert sent == ["免打扰期间 · 群A ×3"]
