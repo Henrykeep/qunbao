@@ -1117,7 +1117,7 @@ function bindHome(m){
   $$(".todo").forEach(el=>{if(!el._b){el._b=1;bindTodo(el,m)}});
 }
 /* 「稍后提醒」按钮文案：已设了提醒就写出几点，不用再点开确认；到点后回到默认 */
-function snzLbl(ts){if(!(ts>Date.now()/1e3))return"稍后提醒";const d=new Date(ts*1e3),n=new Date(),p=x=>String(x).padStart(2,"0");return`${d.getDate()===n.getDate()?"":"明天 "}${p(d.getHours())}:${p(d.getMinutes())} 提醒`}
+function snzLbl(ts){if(!(ts>Date.now()/1e3))return"稍后提醒";const d=new Date(ts*1e3);return`${d.getDate()===new Date().getDate()?"":"明天 "}${hm(d)} 提醒`}
 /* 「稍后提醒」可选项：晚于截止时间的选项没有意义，不给；一个都不剩时只留取消 */
 function snzOpts(due,on){
   const now=Date.now()/1e3,t9=new Date();t9.setHours(9,0,0,0);if(t9.getTime()/1e3<=now)t9.setDate(t9.getDate()+1);
