@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.40"
+VERSION = "0.44.41"
 
 
 
@@ -1888,6 +1888,28 @@ def _llm_code(ex) -> int:
     return _int(h.get("x-llm-code")) or 0
 
 
+async def _auto_failed(k, rows, s, stats, now, ex):
+    """单群整理失败：记失败/致命、规则兜底待办、必要时放弃这几条。"""
+    code = _llm_code(ex)
+    err = str(getattr(ex, "detail", "") or ex)[:300]
+    AUTO["fail"][k] = fail_record(AUTO["fail"].get(k, {}), now, code, err, backoff0=AUTO_BACKOFF0, backoff_max=AUTO_BACKOFF_MAX, wall=_clock())
+    n = AUTO["fail"][k]["n"]
+    if code in LLM_FATAL_CODES or code == -1:
+        AUTO["fatal"] = {"err": err, "short": llm_short(code, err), "hash": _shash(s), "ts": _clock()}
+    _log.warning("自动整理失败 %s（第 %s 次）: %s", k[1], n, err)
+    # 模型整理不了的时候，查寝/点名/开会这类「要你到场」的事先按规则变成待办，不等模型
+    with contextlib.suppress(Exception):
+        if rule_todos(k[0], k[1], rows, s):
+            await refresh_live(s, stats, now, model_head=False)
+    # 模型是好的（别的群在这个群失败以后成功过），就是这个群这几条一直不行：跳过，水位前进，待整理不再挂着
+    oldest = _oldest(rows, now)
+    model_ok = LLM_LAST_OK[0] > AUTO["fail"][k]["since"] and code not in LLM_FATAL_CODES and code != -1
+    fatal = code in LLM_FATAL_CODES or code == -1
+    age = _age(oldest)
+    if should_give_up(n, age, model_ok, fatal, giveup_n=AUTO_GIVEUP_N, giveup_secs=AUTO_GIVEUP_SECS, giveup_hard=AUTO_GIVEUP_HARD):
+        give_up_chat(k, rows, err)
+
+
 async def auto_run_chat(k, rows, s, now: float | None = None, why: str = ""):
     """只整理一个群；成功后局部刷新首页那一期（不整篇重写）。"""
     now = now or _clock()
@@ -1916,24 +1938,7 @@ async def auto_run_chat(k, rows, s, now: float | None = None, why: str = ""):
         ok = True
         return changed
     except Exception as ex:
-        code = _llm_code(ex)
-        err = str(getattr(ex, "detail", "") or ex)[:300]
-        AUTO["fail"][k] = fail_record(AUTO["fail"].get(k, {}), now, code, err, backoff0=AUTO_BACKOFF0, backoff_max=AUTO_BACKOFF_MAX, wall=_clock())
-        n = AUTO["fail"][k]["n"]
-        if code in LLM_FATAL_CODES or code == -1:
-            AUTO["fatal"] = {"err": err, "short": llm_short(code, err), "hash": _shash(s), "ts": _clock()}
-        _log.warning("自动整理失败 %s（第 %s 次）: %s", k[1], n, err)
-        # 模型整理不了的时候，查寝/点名/开会这类「要你到场」的事先按规则变成待办，不等模型
-        with contextlib.suppress(Exception):
-            if rule_todos(k[0], k[1], rows, s):
-                await refresh_live(s, stats, now, model_head=False)
-        # 模型是好的（别的群在这个群失败以后成功过），就是这个群这几条一直不行：跳过，水位前进，待整理不再挂着
-        oldest = _oldest(rows, now)
-        model_ok = LLM_LAST_OK[0] > AUTO["fail"][k]["since"] and code not in LLM_FATAL_CODES and code != -1
-        fatal = code in LLM_FATAL_CODES or code == -1
-        age = _age(oldest)
-        if should_give_up(n, age, model_ok, fatal, giveup_n=AUTO_GIVEUP_N, giveup_secs=AUTO_GIVEUP_SECS, giveup_hard=AUTO_GIVEUP_HARD):
-            give_up_chat(k, rows, err)
+        await _auto_failed(k, rows, s, stats, now, ex)
         return None
     finally:
         if AUTO["running"].get(k) == now:  # 占位已被超时释放并被新一轮接手时，别把别人的占位清掉
