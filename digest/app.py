@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.24"
+VERSION = "0.44.25"
 
 
 
@@ -847,9 +847,9 @@ async def qq_notice(e: dict):
         if t and t != "撤回了一条消息":
             await save("QQ", await group_name(gid), "系统", f"[系统]设为精华：{t[:80]}", e.get("time"), dedup=True)
     elif kind == "group_recall" and e.get("message_id"):
-        # 有人撤回：发错的截止时间/群号别留在原文里；已入库的这条改成「撤回了一条消息」（按噪音处理，已生成的待办不动）
+        # 有人撤回：发错的截止时间/群号别留在原文里；已入库的这条改成「撤回了一条消息」并清掉@我标记（否则原文/群列表留着空的红点；按噪音处理，已生成的待办不动）
         with db() as c:
-            c.execute("UPDATE msgs SET text='撤回了一条消息', img='' WHERE source='QQ' AND mid=?", (str(e["message_id"]),))
+            c.execute("UPDATE msgs SET text='撤回了一条消息', img='', at_me=0 WHERE source='QQ' AND mid=?", (str(e["message_id"]),))
     elif kind == "group_ban" and uid in ("0", "None", ""):
         # 全员禁言（user_id 为 0）：开了群里随后会安静；记一条系统提示，不@我
         txt = "本群开启了全员禁言" if e.get("sub_type") == "ban" else "本群解除了全员禁言"
