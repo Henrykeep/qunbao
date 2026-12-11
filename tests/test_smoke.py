@@ -5386,6 +5386,16 @@ def test_onebot_friend_request_recorded():
     assert [x["text"] for x in ms] == ["[系统]对方申请加你为好友：我是辅导员王老师"]
 
 
+def test_onebot_group_invite_request_recorded():
+    r = {"post_type": "request", "request_type": "group", "sub_type": "invite", "group_id": 555, "user_id": 5151,
+         "comment": "", "self_id": 9, "time": int(time.time())}
+    c.post("/onebot", json=r)
+    c.post("/onebot", json=dict(r, sub_type="add", user_id=5152))  # 别人申请加群不记
+    ms = c.get("/api/messages?chat=私聊·5151", headers=AUTH).json()
+    assert [x["text"] for x in ms] == ["[系统]对方邀请你加入群555"]
+    assert c.get("/api/messages?chat=私聊·5152", headers=AUTH).json() == []
+
+
 def test_onebot_offline_file_notice():
     e = {"post_type": "notice", "notice_type": "offline_file", "self_id": 9, "user_id": 31,
          "file": {"name": "实验报告模板.docx", "size": 1}, "time": int(time.time())}
