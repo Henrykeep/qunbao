@@ -89,7 +89,16 @@ def clean_cq(raw: str, self_id: str) -> str:
         if kind == "image" and re.search(r"sub_type=1\b|summary=(?:\[|&#91;)?动画表情", args):
             return "[表情]"  # 聊天里发的动画表情（贴纸）也走 NapCat image 段，别当成「图片」
         return CQ_NAME.get(kind, "")
-    return CQ.sub(rep, raw).replace("&#91;", "[").replace("&#93;", "]").replace("&#44;", ",").replace("&amp;", "&").strip()
+    out = CQ.sub(rep, raw).replace("&#91;", "[").replace("&#93;", "]").replace("&#44;", ",").replace("&amp;", "&").strip()
+    return _fold_repeats(out)
+
+
+_REPEAT = re.compile(r"(\[(?:图片|表情)\])(?:\s*\1){1,}")
+
+
+def _fold_repeats(t: str) -> str:
+    """连发多张图/表情时「[图片][图片][图片]」折成「[图片]×3」，原文不被占位刷屏。"""
+    return _REPEAT.sub(lambda m: f"{m.group(1)}×{len(re.findall(re.escape(m.group(1)), m.group(0)))}", t)
 
 
 
