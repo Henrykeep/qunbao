@@ -2647,6 +2647,7 @@ def test_flush_held_keeps_urgency(monkeypatch):
 
     async def fake_push(title, body, **kw):
         sent.append(kw)
+        return True
     monkeypatch.setattr(app_mod, "push", fake_push)
     monkeypatch.setattr(app_mod, "in_quiet", lambda s: False)
     app_mod.kv_set("held", json.dumps([["a", "b", "active"], ["c", "d", "timeSensitive"]]))
@@ -5511,8 +5512,23 @@ def test_flush_held_urgent_first(monkeypatch):
     sent = {}
     async def fake(title, body, **kw):
         sent["body"] = body
+        return True
     monkeypatch.setattr(A, "push", fake)
     monkeypatch.setattr(A, "in_quiet", lambda s: False)
     A.kv_set("held", A._jd([["群A", "闲聊" + "x" * 150, "active"], ["群B", "紧急" + "y" * 150, "active"], ["群C", "考试改教室", "timeSensitive"]]))
     asyncio.run(A.flush_held())
     assert sent["body"].startswith("· 群C：考试改教室")
+
+
+def test_flush_held_restores_on_push_fail(monkeypatch):
+    import app as A
+    import asyncio
+    res = {"ok": False}
+    async def fake(title, body, **kw):
+        return res["ok"]
+    monkeypatch.setattr(A, "push", fake)
+    monkeypatch.setattr(A, "in_quiet", lambda s: False)
+    A.kv_set("held", A._jd([["群A", "考试改教室", "timeSensitive"]]))
+    assert asyncio.run(A.flush_held()) == 0 and len(A._held_get()) == 1  # 没发出去：攒着的放回去
+    res["ok"] = True
+    assert asyncio.run(A.flush_held()) == 1 and A._held_get() == []
