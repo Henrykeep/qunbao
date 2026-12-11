@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.39"
+VERSION = "0.44.40"
 
 
 
@@ -1510,6 +1510,30 @@ def _save_state(source, chat, last_id, summary, ts=None):
                   (source, chat, last_id, summary, ts or _now()))
 
 
+async def _ask_part(msgs, stats):
+    """问模型一块消息，返回 (解析好的 JSON, None)；被拒收或反复吐坏 JSON 返回 (None, "blocked"/"garbled")。"""
+    try:
+        out = await llm(msgs, as_json=True)
+    except HTTPException as ex:
+        code = _llm_code(ex)
+        # 451 审核拦截一定是内容问题；400/413/422 也可能是模型名/参数配错了：只有最近 30 分钟模型成功响应过，才认定是这块内容的问题
+        if code not in REJECT_CODES or (code != 451 and not _within(LLM_LAST_OK[0], 1800)):
+            raise
+        stats["calls"] += 1
+        return None, "blocked"
+    stats["calls"] += 1
+    try:
+        return _jparse(out), None
+    except HTTPException:  # 模型偶尔吐出半截/带说明文字的 JSON：马上重问一次，不让这个群拖到下一轮
+        out = await llm(msgs + [{"role": "assistant", "content": (out or "")[:500]},
+                                {"role": "user", "content": "上面不是合法 JSON。只输出一个完整的 JSON 对象，不要任何解释。"}], as_json=True)
+        stats["calls"] += 1
+        try:
+            return _jparse(out), None
+        except HTTPException:  # 连问两次都不行：多半是这几条内容让模型犯迷糊，拆小再试
+            return None, "garbled"
+
+
 async def _update_chat(source, chat, rows, s, stats) -> bool:
     """处理一个群的新消息：噪音不送模型；分块逐块更新。返回这个群的事项或要点有没有变化。"""
     with db() as c:
@@ -1528,11 +1552,10 @@ async def _update_chat(source, chat, rows, s, stats) -> bool:
         state = _jd({"summary": summary, "open_items": opens, "done_recent": done})
         msgs = [{"role": "system", "content": chat_prompt(s, source, chat)},
                 {"role": "user", "content": f"旧状态：{state}\n新消息（{len(part)} 条）：\n" + "\n".join(x[2] for x in part)}]
-        def bisect_or_skip(why):
-            nonlocal changed
+        d, why = await _ask_part(msgs, stats)
+        if d is None:
             # 这一块被模型「拒收」（内容审核 / 请求本身有问题 / 反复吐不出合法 JSON）：重试同样内容没用。
             # 拆成两半各自重来；拆到 2 条以内还不行就跳过这几条，水位照常前进，整个群不再卡死、待整理不再永远清不掉
-            stats["calls"] += 1
             if len(part) > 2:
                 h = len(part) // 2
                 queue[:0] = [part[:h], part[h:]]
@@ -1540,28 +1563,8 @@ async def _update_chat(source, chat, rows, s, stats) -> bool:
                 stats["skipped"] += len(part)
                 stats[why] = stats.get(why, 0) + len(part)
                 changed |= rule_todos(source, chat, [x[0] for x in part], s)  # 跳过的几条里有查寝/点名，规则照样建待办
-        try:
-            out = await llm(msgs, as_json=True)
-        except HTTPException as ex:
-            code = _llm_code(ex)
-            # 451 审核拦截一定是内容问题；400/413/422 也可能是模型名/参数配错了：只有最近 30 分钟模型成功响应过，才认定是这块内容的问题再拆小跳过
-            if code not in REJECT_CODES or (code != 451 and not _within(LLM_LAST_OK[0], 1800)):
-                raise
-            bisect_or_skip("blocked")
             continue
-        stats["calls"] += 1
         stats["sent"] += len(part)
-        try:
-            d = _jparse(out)
-        except HTTPException:  # 模型偶尔吐出半截/带说明文字的 JSON：马上重问一次，不让这个群拖到下一轮
-            out = await llm(msgs + [{"role": "assistant", "content": (out or "")[:500]},
-                                    {"role": "user", "content": "上面不是合法 JSON。只输出一个完整的 JSON 对象，不要任何解释。"}], as_json=True)
-            stats["calls"] += 1
-            try:
-                d = _jparse(out)
-            except HTTPException:  # 连问两次都不行：多半是这几条内容让模型犯迷糊，拆小再试，别永远卡在同一块
-                bisect_or_skip("garbled")
-                continue
         if isinstance(d.get("summary"), str) and d["summary"].strip():
             summary = d["summary"].strip()[:80]
         changed |= apply_changes(source, chat, d, {x[0]["id"] for x in part if x[0]["at_me"]})
