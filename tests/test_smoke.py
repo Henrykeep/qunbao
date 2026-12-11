@@ -5198,3 +5198,10 @@ def test_clean_cq_xml_title():
     assert clean_cq('[CQ:xml,data=<msg brief="&#91;分享&#93;班级群公告" a="1"/>]', "1") == "[卡片]班级群公告"
     assert clean_cq("[CQ:xml,data=<msg><title>选课通知</title></msg>]", "1") == "[卡片]选课通知"
     assert clean_cq("[CQ:xml,data=<msg/>]", "1") == "[卡片]"
+
+
+def test_clean_cq_sticker_image_is_emoji():
+    from digest.inbound import clean_cq
+    assert clean_cq("[CQ:image,file=a.png,sub_type=1,url=http://x/a]", "1") == "[表情]"
+    assert clean_cq("[CQ:image,file=a.png,summary=&#91;动画表情&#93;,url=http://x/a]", "1") == "[表情]"
+    assert clean_cq("[CQ:image,file=a.png,sub_type=0,url=http://x/a]", "1") == "[图片]"
