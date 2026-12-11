@@ -1055,9 +1055,10 @@ function homeHero(m){
   <button class="stat ${soon?"hot":""}" id="st-soon" data-go="todo"><div class="n">${soon}</div><div class="l">快到期或已逾期</div></button>
   <button class="stat" id="st-at" data-go="${ats.length?"at":"todo"}"><div class="n">0</div><div class="l">条 @我 没处理</div></button></div>`;
 }
+const span=a=>a<3600?Math.max(1,Math.round(a/60))+"分钟":a<86400?Math.round(a/3600)+"小时":Math.round(a/86400)+"天";  // 秒数 → 「N分钟/小时/天」，一处决定进位
 function leftTxt(ts,now,dn){// 截止前 48 小时内补「还剩 X」；已过期不论多久都补「已过 X」（拖了几天一眼看出），尚远的不显示
   if(!ts||dn)return "";const d=ts-now,a=Math.abs(d);if(d>0&&a>=48*3600)return "";
-  const x=a<3600?Math.max(1,Math.round(a/60))+"分钟":a<86400?Math.round(a/3600)+"小时":Math.round(a/86400)+"天";
+  const x=span(a);
   return d>0?" · 还剩"+x:" · 已过"+x;
 }
 function tickLeft(){// 刷新「还剩/已过」，不用等重绘
