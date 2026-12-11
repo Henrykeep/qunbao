@@ -5205,3 +5205,9 @@ def test_clean_cq_sticker_image_is_emoji():
     assert clean_cq("[CQ:image,file=a.png,sub_type=1,url=http://x/a]", "1") == "[表情]"
     assert clean_cq("[CQ:image,file=a.png,summary=&#91;动画表情&#93;,url=http://x/a]", "1") == "[表情]"
     assert clean_cq("[CQ:image,file=a.png,sub_type=0,url=http://x/a]", "1") == "[图片]"
+
+
+def test_mface_keeps_name():
+    from digest.inbound import clean_cq
+    assert clean_cq("[CQ:mface,summary=&#91;哈哈&#93;,emoji_id=1]", "1") == "[表情]哈哈"
+    assert clean_cq("[CQ:mface,emoji_id=1]", "1") == "[表情]"
