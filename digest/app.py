@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.56"
+VERSION = "0.44.57"
 
 
 
@@ -429,6 +429,16 @@ def _held_get() -> list:
 from quiet import in_quiet, remind_start  # noqa: E402 (0.34.53 拆出)
 
 
+def _held_add(title: str, body: str, level: str, cap: int = 50):
+    """免打扰攒推送：满了就挤掉最旧的普通消息（没有普通的才挤最旧的），紧急和最新的不丢——起床后最该看到的是它们。"""
+    held = _held_get()
+    held.append([title, body, level])
+    while len(held) > cap:
+        i = next((k for k, x in enumerate(held[:-1]) if not (len(x) > 2 and x[2] == "timeSensitive")), 0)
+        held.pop(i)
+    kv_set("held", _jd(held))
+
+
 def _held_body(items: list, limit: int = 300) -> str:
     """免打扰攒下的推送合成一条正文：相同的只留一条并标 ×N，超长按整条截断并写明还有几条，不在句子中间切断。"""
     cnt: dict = {}
@@ -500,10 +510,7 @@ async def push(title: str, body: str, key: str = "", force=False, test=False, le
     if not has_push(s):
         return False
     if not test and in_quiet(s):
-        held = _held_get()
-        if len(held) < 50:
-            held.append([title, body, level])
-            kv_set("held", _jd(held))
+        _held_add(title, body, level)
         return False
     if key and not force and _within(_last_push.get(key), gap):  # 同一个群限频
         return False
