@@ -5232,3 +5232,11 @@ def test_clean_cq_folds_repeated_voice():
     from inbound import clean_cq
     assert clean_cq("[CQ:record,file=a][CQ:record,file=b][CQ:record,file=c]", "1") == "[语音]×3"
     assert clean_cq("[CQ:record,file=a][CQ:video,file=b]", "1") == "[语音][视频]"
+
+
+def test_fold_char_repeats():
+    from inbound import _fold_repeats
+    assert _fold_repeats("哈哈哈哈哈哈哈哈哈哈") == "哈哈哈"
+    assert _fold_repeats("好的！！！！！！！！") == "好的！！！"
+    assert _fold_repeats("哈哈哈") == "哈哈哈"
+    assert _fold_repeats("验证码 0000000") == "验证码 0000000"
