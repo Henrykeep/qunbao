@@ -5172,6 +5172,13 @@ def test_clean_cq_more_kinds():
     assert clean_cq("[CQ:dice,result=3]", "1") == "[表情]"
 
 
+def test_clean_cq_contact():
+    from digest.inbound import clean_cq
+    assert clean_cq("[CQ:contact,type=qq,id=12345]", "1") == "[名片]12345"
+    assert clean_cq("[CQ:contact,type=group,id=678]", "1") == "[群名片]678"
+    assert clean_cq("[CQ:contact]", "1") == "[名片]"
+
+
 def test_clean_cq_card_title():
     from digest.inbound import clean_cq
     assert clean_cq("[CQ:share,url=http://a.b,title=明晚聚餐报名]", "1") == "[链接]明晚聚餐报名"
