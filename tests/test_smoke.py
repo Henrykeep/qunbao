@@ -5503,3 +5503,16 @@ def test_held_add_keeps_urgent_and_newest():
         a._held_add("普", str(i), "active", cap=3)
     h = a._held_get()
     assert len(h) == 3 and h[0][0] == "急" and h[-1][1] == "3"
+
+
+def test_flush_held_urgent_first(monkeypatch):
+    import app as A
+    import asyncio
+    sent = {}
+    async def fake(title, body, **kw):
+        sent["body"] = body
+    monkeypatch.setattr(A, "push", fake)
+    monkeypatch.setattr(A, "in_quiet", lambda s: False)
+    A.kv_set("held", A._jd([["群A", "闲聊" + "x" * 150, "active"], ["群B", "紧急" + "y" * 150, "active"], ["群C", "考试改教室", "timeSensitive"]]))
+    asyncio.run(A.flush_held())
+    assert sent["body"].startswith("· 群C：考试改教室")
