@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.35"
+VERSION = "0.44.36"
 
 
 
@@ -1481,6 +1481,23 @@ async def update_chat(source, chat, rows, s, stats) -> bool:
         return await _update_chat(source, chat, rows, s, stats)
 
 
+def _chat_context(source, chat):
+    """给模型看的这个群现状：未完成事项 + 最近 7 天已完成的标题（避免重复新建）。"""
+    with db() as c:
+        opens = [dict(r) for r in c.execute("SELECT id,kind,title,detail,due,urgency FROM items WHERE source=? AND chat=? AND status='open' ORDER BY id", (source, chat))]
+        done = [r["title"] for r in c.execute("SELECT title FROM items WHERE source=? AND chat=? AND status='done' AND updated_ts>=? ORDER BY updated_ts DESC LIMIT 15",
+                                              (source, chat, _now() - 7 * 86400))]
+    return opens, done
+
+
+def _save_state(source, chat, last_id, summary, ts=None):
+    """推进这个群的整理水位（只增不减）并存要点；检查点和收尾共用。"""
+    with db() as c:
+        c.execute("INSERT INTO chat_state(source,chat,last_msg_id,summary,updated_ts) VALUES(?,?,?,?,?) "
+                  "ON CONFLICT(source,chat) DO UPDATE SET last_msg_id=MAX(last_msg_id, excluded.last_msg_id), summary=excluded.summary, updated_ts=excluded.updated_ts",
+                  (source, chat, last_id, summary, ts or _now()))
+
+
 async def _update_chat(source, chat, rows, s, stats) -> bool:
     """处理一个群的新消息：噪音不送模型；分块逐块更新。返回这个群的事项或要点有没有变化。"""
     with db() as c:
@@ -1495,11 +1512,7 @@ async def _update_chat(source, chat, rows, s, stats) -> bool:
     queue = chunked(pairs)
     while queue:
         part = queue.pop(0)
-        with db() as c:
-            opens = [dict(r) for r in c.execute("SELECT id,kind,title,detail,due,urgency FROM items WHERE source=? AND chat=? AND status='open' ORDER BY id",
-                                                (source, chat))]
-            done = [r["title"] for r in c.execute("SELECT title FROM items WHERE source=? AND chat=? AND status='done' AND updated_ts>=? ORDER BY updated_ts DESC LIMIT 15",
-                                                  (source, chat, _now() - 7 * 86400))]
+        opens, done = _chat_context(source, chat)
         state = _jd({"summary": summary, "open_items": opens, "done_recent": done})
         msgs = [{"role": "system", "content": chat_prompt(s, source, chat)},
                 {"role": "user", "content": f"旧状态：{state}\n新消息（{len(part)} 条）：\n" + "\n".join(x[2] for x in part)}]
@@ -1542,14 +1555,9 @@ async def _update_chat(source, chat, rows, s, stats) -> bool:
         changed |= apply_changes(source, chat, d, {x[0]["id"] for x in part if x[0]["at_me"]})
         changed |= rule_todos(source, chat, [x[0] for x in part], s)  # 模型漏建的查寝/点名/开会，规则补上
         if queue:  # 检查点：每块处理完就推进水位，后面的块失败（限流/超时）也不用从头重来
-            with db() as c:
-                c.execute("INSERT INTO chat_state(source,chat,last_msg_id,summary,updated_ts) VALUES(?,?,?,?,?) "
-                          "ON CONFLICT(source,chat) DO UPDATE SET last_msg_id=MAX(last_msg_id, excluded.last_msg_id), summary=excluded.summary, updated_ts=excluded.updated_ts",
-                          (source, chat, max(x[0]["id"] for x in part), summary, _now()))
-    with db() as c:
-        c.execute("INSERT OR REPLACE INTO chat_state(source,chat,last_msg_id,summary,updated_ts) VALUES(?,?,?,?,?)",
-                  (source, chat, max(r["id"] for r in rows), summary,
-                   _now() if (changed or summary != old_summary) else (st["updated_ts"] if st else _now())))
+            _save_state(source, chat, max(x[0]["id"] for x in part), summary)
+    _save_state(source, chat, max(r["id"] for r in rows), summary,
+                _now() if (changed or summary != old_summary) else (st["updated_ts"] if st else _now()))
     return changed or summary != old_summary
 
 
