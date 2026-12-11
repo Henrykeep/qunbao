@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.50"
+VERSION = "0.44.51"
 
 
 
@@ -1528,6 +1528,14 @@ def _save_state(source, chat, last_id, summary, ts=None):
                   (source, chat, last_id, summary, ts or _now()))
 
 
+def _advance_marks(marks):
+    """只推进整理水位（只增不减）：marks 是 {(来源,群): 最大消息id}。不看/全噪音/放弃整理的群共用。"""
+    with db() as c:
+        c.executemany("INSERT INTO chat_state(source,chat,last_msg_id,updated_ts) VALUES(?,?,?,?) "
+                      "ON CONFLICT(source,chat) DO UPDATE SET last_msg_id=MAX(last_msg_id, excluded.last_msg_id)",
+                      [(k[0], k[1], i, _now()) for k, i in marks.items()])
+
+
 async def _ask_part(msgs, stats):
     """问模型一块消息，返回 (解析好的 JSON, None)；被拒收或反复吐坏 JSON 返回 (None, "blocked"/"garbled")。"""
     try:
@@ -1634,9 +1642,7 @@ def _triage(rows, s, stats):
     for k, rs in by.items():
         skip = not in_digest(k[0], k[1], s)
         if skip or all(classify(r, s) == "drop" for r in rs):
-            with db() as c:
-                c.execute("INSERT INTO chat_state(source,chat,last_msg_id,updated_ts) VALUES(?,?,?,?) "
-                          "ON CONFLICT(source,chat) DO UPDATE SET last_msg_id=excluded.last_msg_id", (*k, max(r["id"] for r in rs), _now()))
+            _advance_marks({k: max(r["id"] for r in rs)})
             if skip:
                 stats["skipped"] += 1
             else:
@@ -1902,10 +1908,7 @@ def auto_sweep(s: dict):
         if k not in pkeys:
             adv[k] = max(adv.get(k, 0), r["id"])
     if adv:
-        with db() as c:
-            c.executemany("INSERT INTO chat_state(source,chat,last_msg_id,updated_ts) VALUES(?,?,?,?) "
-                          "ON CONFLICT(source,chat) DO UPDATE SET last_msg_id=MAX(last_msg_id, excluded.last_msg_id)",
-                          [(k[0], k[1], i, _now()) for k, i in adv.items()])
+        _advance_marks(adv)
         for r in allrows:
             if (r["source"], r["chat"]) in adv:
                 ARRIVE.pop(r["id"], None)
@@ -1993,9 +1996,7 @@ def give_up_chat(k, rows, why=""):
     if not rows:
         return
     top = max(r["id"] for r in rows)
-    with db() as c:
-        c.execute("INSERT INTO chat_state(source,chat,last_msg_id,updated_ts) VALUES(?,?,?,?) "
-                  "ON CONFLICT(source,chat) DO UPDATE SET last_msg_id=MAX(last_msg_id, excluded.last_msg_id)", (k[0], k[1], top, _now()))
+    _advance_marks({k: top})
     for r in rows:
         ARRIVE.pop(r["id"], None)
     AUTO["fail"].pop(k, None)
