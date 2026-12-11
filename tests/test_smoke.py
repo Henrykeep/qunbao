@@ -5591,3 +5591,10 @@ def test_flush_held_all_urgent_title(monkeypatch):
     A.kv_set("held", A._jd([["群A", "a", "timeSensitive"], ["群B", "b", "timeSensitive"]]))
     asyncio.run(A.flush_held())
     assert sent["title"] == "免打扰期间 2 条消息（全部紧急）"
+
+
+def test_held_body_truncates_single_long_line():
+    import app as a
+    out = a._held_body([("群", "字" * 500), ("群2", "短")])
+    assert out.splitlines()[0].endswith("…") and len(out.splitlines()[0]) <= 300
+    assert "另有 1 条" in out
