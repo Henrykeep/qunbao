@@ -5541,3 +5541,16 @@ def test_held_put_caps_on_restore():
     A._held_put([[f"t{i}", "b", "active"] for i in range(60)] + [["急", "b", "timeSensitive"]])
     held = A._held_get()
     assert len(held) == 50 and held[-1][0] == "急"
+
+
+def test_flush_held_restores_on_push_exception(monkeypatch):
+    import app as A
+    import asyncio
+    async def boom(title, body, **kw):
+        raise RuntimeError("net")
+    monkeypatch.setattr(A, "push", boom)
+    monkeypatch.setattr(A, "in_quiet", lambda s: False)
+    A._held_fail_at = 0.0
+    A.kv_set("held", A._jd([["群A", "考试改教室", "timeSensitive"]]))
+    assert asyncio.run(A.flush_held()) == 0 and len(A._held_get()) == 1
+    A._held_fail_at = 0.0
