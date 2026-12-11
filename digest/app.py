@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.15"
+VERSION = "0.44.16"
 
 
 
@@ -844,6 +844,9 @@ async def qq_notice(e: dict):
         # 自己被设为/取消管理员：群里常随即有人让你发通知/收材料，记一条@我的系统提示
         txt = "你被设为本群管理员" if e.get("sub_type") == "set" else "你的本群管理员被取消了"
         await save("QQ", await group_name(gid), "系统", f"[系统]{txt}", e.get("time"), True, dedup=True)
+    elif kind == "group_increase" and uid == me:
+        # 自己被拉进/加入新群：群在原文里出现得没头没尾，先记一条系统提示（别人入群不记）
+        await save("QQ", await group_name(gid), "系统", "[系统]你加入了这个群", e.get("time"), dedup=True)
     elif kind == "group_decrease" and e.get("sub_type") == "kick_me":
         # 自己被踢出群：群从此静默，用户却不知道，记一条@我的系统提示
         await save("QQ", await group_name(gid), "系统", "[系统]你被移出了这个群", e.get("time"), True, dedup=True)
