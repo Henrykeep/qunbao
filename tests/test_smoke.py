@@ -4243,9 +4243,9 @@ def test_snooze_push_body_has_due(monkeypatch):
     with app_mod.db() as cn:
         cn.execute("DELETE FROM snooze")
         cn.execute("INSERT OR REPLACE INTO snooze(k,title,until,chat,due) VALUES(?,?,?,?,?)",
-                   ("催稿|某群", "催稿", 1, "某群", "周五 18:00"))
+                   ("催稿|某群", "催稿", 1, "某群", "2099-12-31 18:00"))
     asyncio.run(app_mod.check_snoozed())
-    assert sent and sent[-1][1] == "某群 · 截止 周五 18:00"
+    assert sent and sent[-1][1] == "某群 · 截止 2099-12-31 18:00"
 
 
 def test_snooze_push_body_flags_overdue(monkeypatch):
