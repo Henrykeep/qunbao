@@ -5468,3 +5468,10 @@ def test_onebot_private_poke_me_notice():
     c.post("/onebot", json=dict(e, target_id=7))  # 戳别人不记
     ms = c.get("/api/messages?chat=私聊·5552", headers=AUTH).json()
     assert [m["text"] for m in ms] == ["[系统]5552戳了你一下"] and ms[0]["at_me"]
+
+
+def test_onebot_friend_add_notice():
+    e = {"post_type": "notice", "notice_type": "friend_add", "self_id": 9, "user_id": 5553, "time": int(time.time())}
+    c.post("/onebot", json=e)
+    ms = c.get("/api/messages?chat=私聊·5553", headers=AUTH).json()
+    assert [m["text"] for m in ms] == ["[系统]你们已成为好友"] and ms[0]["at_me"]
