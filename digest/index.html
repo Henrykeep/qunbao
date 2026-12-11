@@ -801,7 +801,8 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const W="日一二三四五六";
 const mdate=d=>`${d.getMonth()+1}月${d.getDate()}日`;
-function setDate(){const n=new Date();$("#today").textContent=mdate(n);$("#week").textContent=`星期${W[n.getDay()]}`}
+const wk=d=>`星期${W[d.getDay()]}`;
+function setDate(){const n=new Date();$("#today").textContent=mdate(n);$("#week").textContent=wk(n)}
 setDate();
 const greet=()=>{const hr=new Date().getHours();return hr<5?"夜深了":hr<11?"早上好":hr<13?"中午好":hr<18?"下午好":"晚上好"};
 const toast=(t,undo)=>{const e=$("#toast");e.textContent=undo?t+" · 点此撤销":t;e._u=undo||null;undo?(e.setAttribute("role","button"),e.tabIndex=0):(e.setAttribute("role","status"),e.removeAttribute("tabindex"));e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>{e.classList.remove("on");e._u=null},Math.min(12000,Math.max(undo?6000:0,2300+t.length*120)))};
@@ -833,7 +834,7 @@ const ago=ts=>{if(!ts)return"—";const s=Date.now()/1000-ts,d=new Date(ts*1000)
   if(sameDay(d,new Date()))return`今天 ${hm(d)}`;const y=new Date(Date.now()-864e5);if(sameDay(d,y))return`昨天 ${hm(d)}`;
   return`${mdate(d)} ${hm(d)}`};
 const dayLabel=ts=>{const d=new Date(ts*1000),t=new Date();if(sameDay(d,t))return"今天";if(sameDay(d,new Date(Date.now()-864e5)))return"昨天";
-  return`${mdate(d)} 星期${W[d.getDay()]}`};
+  return`${mdate(d)} ${wk(d)}`};
 const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
 const avc=s=>`hsl(${hue(s)} 30% 52%)`;
 const tok=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();
