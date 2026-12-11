@@ -49,6 +49,10 @@ def cq_images(raw: str) -> str:
 def _card_title(kind: str, args: str) -> str:
     """分享/卡片里带的标题（share 的 title、json 的 prompt），占位后面跟上它，列表和整理才知道是什么链接。"""
     import html, json
+    if kind == "file":
+        m = re.search(r"(?:^|,)(?:name|file)=([^,\]]+)", args)
+        t = html.unescape(m.group(1)) if m else ""
+        return t.strip()[:60]
     if kind == "share":
         m = re.search(r"title=([^,\]]+)", args)
         t = html.unescape(m.group(1)) if m else ""
@@ -73,7 +77,7 @@ def clean_cq(raw: str, self_id: str) -> str:
                 return "@我"
             n = re.search(r"name=([^,\]]+)", args)
             return f"@{n.group(1)}" if n else "@某人"
-        if kind in ("share", "json"):
+        if kind in ("share", "json", "file"):
             return CQ_NAME[kind] + _card_title(kind, args)
         return CQ_NAME.get(kind, "")
     return CQ.sub(rep, raw).replace("&#91;", "[").replace("&#93;", "]").replace("&#44;", ",").replace("&amp;", "&").strip()
