@@ -5217,3 +5217,11 @@ def test_clean_cq_folds_repeated_images():
     from inbound import clean_cq
     assert clean_cq("[CQ:image,file=a][CQ:image,file=b][CQ:image,file=c]", "1") == "[图片]×3"
     assert clean_cq("看[CQ:image,file=a]和[CQ:image,file=b]", "1") == "看[图片]和[图片]"
+
+
+def test_folded_image_burst_is_noise():
+    """0.44.3：inbound 折成「[图片]×3」后仍按纯图片噪音跳过，不送模型。"""
+    import sys; sys.path.insert(0, "digest")
+    from noise import is_noise, PLACEHOLDER_RE
+    assert is_noise("[图片]×3") and is_noise("[表情]×12") and PLACEHOLDER_RE.match("[图片]×3")
+    assert not is_noise("[文件]×2")
