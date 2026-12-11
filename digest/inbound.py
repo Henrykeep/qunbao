@@ -70,6 +70,18 @@ def _card_title(kind: str, args: str) -> str:
     return t[:40]
 
 
+_QQ_NAMES: dict = {}  # QQ 号→最近见过的群名片/昵称；NapCat 的 @ 常不带名字，靠它还原成「@张三」而不是「@某人」
+
+
+def remember_qq(uid, name) -> None:
+    uid, name = str(uid or ""), str(name or "").strip()
+    if uid.isdigit() and name and name != uid:
+        _QQ_NAMES.pop(uid, None)
+        _QQ_NAMES[uid] = name[:20]
+        if len(_QQ_NAMES) > 5000:  # 只留最近 5000 个，防无限增长
+            _QQ_NAMES.pop(next(iter(_QQ_NAMES)))
+
+
 def clean_cq(raw: str, self_id: str) -> str:
     def rep(m):
         kind, args = m.group(1), m.group(2)
@@ -80,7 +92,9 @@ def clean_cq(raw: str, self_id: str) -> str:
             if q and q.group(1) == self_id:
                 return "@我"
             n = re.search(r"name=([^,\]]+)", args)
-            return f"@{n.group(1)}" if n else "@某人"
+            if n:
+                return f"@{n.group(1)}"
+            return f"@{_QQ_NAMES[q.group(1)]}" if q and q.group(1) in _QQ_NAMES else "@某人"
         if kind in ("share", "music", "location", "json", "xml", "file"):
             return CQ_NAME[kind] + _card_title(kind, args)
         if kind == "mface":  # 商城表情带名字（summary=[哈哈]），占位后面跟上，原文能看出是什么表情
