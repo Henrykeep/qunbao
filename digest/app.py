@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.33"
+VERSION = "0.44.34"
 
 
 
@@ -2716,6 +2716,35 @@ def system_status(now, last, hb_ts, seen_wx, last_qq, last_wx):
             "loop_lag_s": _watchdog.lag_s(), "loop_restarts": dict(LOOP_RESTARTS), "sessions": session_count(), "session_days": SESSION_DAYS}
 
 
+def state_body(d, H, latest_id, pv, srcs, s):
+    """/api/state 的 digest 本体：按时间范围现拼（不调模型）→ 头条换成还没做的事（并存回）→ 按群档位过滤 → 待办补 due_ts。"""
+    if d and H != d["hours"]:
+        vb = build_body(H, settings())
+        vb["headline"] = view_headline(H, vb) or body_of(d).get("headline", "")
+        vb.update(id=d["id"], view=True)
+        body = annotate_todos(vb)
+    else:
+        body = annotate_todos(digest_row(d)) if d else None
+    if body and body.get("headline") and (not d or d["id"] == latest_id):
+        fixed = fresh_headline(body)
+        if fixed != body["headline"]:
+            body["headline"] = fixed
+            if not body.get("view"):  # 存回去：头条说的事已经勾完成/过期了，换成还没做的最要紧的一件
+                with contextlib.suppress(Exception), db() as c:
+                    cur = body_of(digest_by_id(c, d["id"], "body"))
+                    cur["headline"] = fixed
+                    c.execute("UPDATE digests SET body=? WHERE id=?", (_jd(cur), d["id"]))
+    if body:  # 刚改了档位：「不看/只看@我」的群立刻从首页拿掉，不用等下次整理
+        sf = lambda x: in_digest(x.get("source") or srcs.get(x.get("chat"), "QQ"), x.get("chat") or "", s)
+        for k in ("todos", "notices", "groups"):
+            body[k] = [x for x in body.get(k) or [] if sf(x)]
+    nowdt = _nowdt()
+    for t in (body or {}).get("todos", []):
+        dd = parse_due(t.get("due", ""), nowdt)
+        t["due_ts"] = int(dd.timestamp()) if dd else None
+    return body
+
+
 @app.get("/api/state", dependencies=[Depends(auth)])
 def state(id: int | None = None, hours: int | None = None):
     now = _now()
@@ -2743,39 +2772,16 @@ def state(id: int | None = None, hours: int | None = None):
         ex = c.execute("SELECT COUNT(*) n, MAX(updated_ts) t FROM items WHERE " + EXPIRED_TODO_WHERE,
                        (now - EXPIRED_HINT_DAYS * 86400,)).fetchone()
     srcs = {r["chat"]: r["source"] for r in per}  # 群→来源直接取自上面按群计数的结果，不再单查一遍
-    if d and H != d["hours"]:
-        vb = build_body(H, settings())
-        vb["headline"] = view_headline(H, vb) or body_of(d).get("headline", "")
-        vb.update(id=d["id"], view=True)
-        body = annotate_todos(vb)
-    else:
-        body = annotate_todos(digest_row(d)) if d else None
-    if body and body.get("headline") and (not d or d["id"] == latest_id):
-        fixed = fresh_headline(body)
-        if fixed != body["headline"]:
-            body["headline"] = fixed
-            if not body.get("view"):  # 存回去：头条说的事已经勾完成/过期了，换成还没做的最要紧的一件
-                with contextlib.suppress(Exception), db() as c:
-                    cur = body_of(digest_by_id(c, d["id"], "body"))
-                    cur["headline"] = fixed
-                    c.execute("UPDATE digests SET body=? WHERE id=?", (_jd(cur), d["id"]))
+    s = settings()
+    body = state_body(d, H, latest_id, pv, srcs, s)
     # done / pins：存着的原始 key + 当前这期里被模糊匹配上的 key（前端两者都认）
     with db() as c:
         done = [r["k"] for r in c.execute("SELECT k FROM todo_done ORDER BY ts DESC LIMIT 500")]
         pins = [r["k"] for r in c.execute("SELECT k FROM pins")]
     done += [t["key"] for t in (body or {}).get("todos", []) if t.get("done") and t["key"] not in done]
     pins += [t["key"] for t in (body or {}).get("todos", []) if t.get("pinned") and t["key"] not in pins]
-    s = settings()
     _, pend = pending_info(s)
     ats = [r for r in ats if chat_mode(r["source"], r["chat"], s) != "off"]
-    if body:  # 刚改了档位：「不看/只看@我」的群立刻从首页拿掉，不用等下次整理
-        sf = lambda x: in_digest(x.get("source") or srcs.get(x.get("chat"), "QQ"), x.get("chat") or "", s)
-        for k in ("todos", "notices", "groups"):
-            body[k] = [x for x in body.get(k) or [] if sf(x)]
-    nowdt = _nowdt()
-    for t in (body or {}).get("todos", []):
-        dd = parse_due(t.get("due", ""), nowdt)
-        t["due_ts"] = int(dd.timestamp()) if dd else None
     nchats = len({(r["source"], r["chat"]) for r in per})
     return {
         "digest": body,
