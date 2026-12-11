@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.28"
+VERSION = "0.44.29"
 
 
 
@@ -830,6 +830,11 @@ async def qq_notice(e: dict):
             # 私聊里被戳：辅导员/同学戳一下多半在催你，与群里被戳同样记成@我的系统提示
             who = _QQ_NAMES.get(uid) or uid
             await save("QQ", f"私聊·{who}", "系统", f"[系统]{who}戳了你一下", e.get("time"), True, dedup=True)
+            return
+        elif kind == "friend_add" and uid not in ("0", "None", "", me):
+            # 你同意了辅导员/同学的好友申请：此后私聊才会有消息，先记一条系统提示接上申请那条
+            who = _QQ_NAMES.get(uid) or uid
+            await save("QQ", f"私聊·{who}", "系统", "[系统]你们已成为好友", e.get("time"), True, dedup=True)
             return
         else:
             return
