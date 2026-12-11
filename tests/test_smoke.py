@@ -2653,7 +2653,7 @@ def test_flush_held_keeps_urgency(monkeypatch):
     assert asyncio.run(app_mod.flush_held()) == 2 and sent[0]["level"] == "timeSensitive"
     app_mod.kv_set("held", json.dumps([["a", "b"]]))
     asyncio.run(app_mod.flush_held())
-    assert sent[1]["level"] == "active"
+    assert sent[1]["level"] == "active" and sent[1]["url"] == "/#view/msgs"
 
 
 def test_bark_url_normalized():
