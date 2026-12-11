@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.68"
+VERSION = "0.44.69"
 
 
 
@@ -452,6 +452,7 @@ def _held_body(items: list, limit: int = 300) -> str:
     lines = [f"· {t}：{b}" + (f" ×{cnt[(t, b)]}" if cnt[(t, b)] > 1 else "") for t, b in cnt]
     out = []
     for i, ln in enumerate(lines):
+        ln = ln if len(ln) <= limit else ln[:limit - 1] + "…"  # 单条自己就超长（第一条不受下面的整条截断约束）也要截，别让一条长消息撑满整条推送
         tail = f"\n…另有 {len(lines) - i} 条，点开看" if i < len(lines) else ""
         if sum(len(x) + 1 for x in out) + len(ln) > limit and out:
             return "\n".join(out) + tail
