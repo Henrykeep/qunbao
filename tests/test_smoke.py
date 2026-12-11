@@ -5493,3 +5493,13 @@ def test_held_body_dedupe_and_whole_items():
     assert "×3" in b and "另有" in b and b.count("\n") >= 1
     assert not b.split("\n")[-2].endswith("…")
     assert A._held_body([("a", "b")]) == "· a：b"
+
+
+def test_held_add_keeps_urgent_and_newest():
+    import app as a
+    a.kv_set("held", "[]")
+    a._held_add("急", "x", "timeSensitive", cap=3)
+    for i in range(4):
+        a._held_add("普", str(i), "active", cap=3)
+    h = a._held_get()
+    assert len(h) == 3 and h[0][0] == "急" and h[-1][1] == "3"
