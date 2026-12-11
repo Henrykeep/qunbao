@@ -83,6 +83,8 @@ def clean_cq(raw: str, self_id: str) -> str:
             return f"@{n.group(1)}" if n else "@某人"
         if kind in ("share", "music", "location", "json", "xml", "file"):
             return CQ_NAME[kind] + _card_title(kind, args)
+        if kind == "image" and re.search(r"sub_type=1\b|summary=(?:\[|&#91;)?动画表情", args):
+            return "[表情]"  # 聊天里发的动画表情（贴纸）也走 NapCat image 段，别当成「图片」
         return CQ_NAME.get(kind, "")
     return CQ.sub(rep, raw).replace("&#91;", "[").replace("&#93;", "]").replace("&#44;", ",").replace("&amp;", "&").strip()
 
