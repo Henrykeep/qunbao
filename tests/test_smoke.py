@@ -5298,3 +5298,16 @@ def test_onebot_kicked_notice():
     c.post("/onebot", json=dict(e, sub_type="leave", user_id=5))  # 别人退群不记
     ms = c.get("/api/messages?chat=社团群", headers=AUTH).json()
     assert [m["text"] for m in ms] == ["[系统]你被移出了这个群"] and ms[0]["at_me"]
+
+
+def test_onebot_group_recall_blanks_message():
+    app_mod._group_names[80] = "实验群"
+    t = int(time.time())
+    m = {"post_type": "message", "message_type": "group", "group_id": 80, "self_id": 9, "user_id": 2,
+         "message_id": 555, "raw_message": "明天交报告", "sender": {"nickname": "A"}, "time": t}
+    c.post("/onebot", json=m)
+    c.post("/onebot", json=dict(m, message_id=556, raw_message="另一条"))
+    c.post("/onebot", json={"post_type": "notice", "notice_type": "group_recall", "group_id": 80, "self_id": 9,
+                            "user_id": 2, "message_id": 555, "time": t})
+    ms = c.get("/api/messages?chat=实验群", headers=AUTH).json()
+    assert sorted(x["text"] for x in ms) == ["另一条", "撤回了一条消息"]
