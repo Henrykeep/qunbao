@@ -5177,3 +5177,9 @@ def test_clean_cq_card_title():
     assert clean_cq("[CQ:share,url=http://a.b,title=明晚聚餐报名]", "1") == "[链接]明晚聚餐报名"
     assert clean_cq("[CQ:json,data={&quot;prompt&quot;:&quot;&#91;QQ小程序&#93;腾讯文档：选课表&quot;}]", "1") == "[卡片]腾讯文档：选课表"
     assert clean_cq("[CQ:json,data=坏的]", "1") == "[卡片]"
+
+
+def test_clean_cq_file_name():
+    from digest.inbound import clean_cq
+    assert clean_cq("[CQ:file,file=选课通知.pdf,file_id=abc,file_size=12]", "1") == "[文件]选课通知.pdf"
+    assert clean_cq("[CQ:file,file_id=abc]", "1") == "[文件]"
