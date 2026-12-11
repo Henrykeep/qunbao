@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.60"
+VERSION = "0.44.61"
 
 
 
@@ -454,10 +454,15 @@ def _held_body(items: list, limit: int = 300) -> str:
     return "\n".join(out)[:limit + 40]
 
 
+_held_fail_at = 0.0
+HELD_RETRY_SECS = 300
+
+
 async def flush_held():
-    """免打扰结束后，把攒着的推送合并成一条发出。"""
+    """免打扰结束后，把攒着的推送合并成一条发出。没发出去会隔 5 分钟再试，Bark 不通时不每分钟敲一次。"""
+    global _held_fail_at
     items = _held_get()
-    if not items or in_quiet(settings()):
+    if not items or in_quiet(settings()) or _within(_held_fail_at, HELD_RETRY_SECS):
         return 0
     kv_set("held", "[]")
     raw = items
@@ -468,7 +473,9 @@ async def flush_held():
                     level="timeSensitive" if urgent else "active", url="/#view/msgs")  # 点开直接进原文看漏了什么，不停在首页
     if not ok:  # 没发出去（Bark 暂时不通）：放回去下一轮再发，别让起床后最该看的合并推送悄悄丢了
         kv_set("held", _jd(raw + _held_get()))
+        _held_fail_at = _clock()
         return 0
+    _held_fail_at = 0.0
     return len(items)
 
 
