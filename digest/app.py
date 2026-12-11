@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.49"
+VERSION = "0.44.50"
 
 
 
@@ -2847,6 +2847,17 @@ def _state_rows(c, now, id, hours):
             "today": today, "last": last, "hb_ts": hb_ts, "seen_wx": seen_wx, "last_qq": last_qq, "last_wx": last_wx, "ex": ex}
 
 
+def _done_pins(body):
+    """已完成/置顶的 key：存着的原始 key + 当前这期里被模糊匹配上的 key（前端两者都认）。"""
+    with db() as c:
+        done = [r["k"] for r in c.execute("SELECT k FROM todo_done ORDER BY ts DESC LIMIT 500")]
+        pins = [r["k"] for r in c.execute("SELECT k FROM pins")]
+    todos = (body or {}).get("todos", [])
+    done += [t["key"] for t in todos if t.get("done") and t["key"] not in done]
+    pins += [t["key"] for t in todos if t.get("pinned") and t["key"] not in pins]
+    return done, pins
+
+
 @app.get("/api/state", dependencies=[Depends(auth)])
 def state(id: int | None = None, hours: int | None = None):
     now = _now()
@@ -2858,12 +2869,7 @@ def state(id: int | None = None, hours: int | None = None):
     srcs = {r["chat"]: r["source"] for r in per}  # 群→来源直接取自上面按群计数的结果，不再单查一遍
     s = settings()
     body = state_body(d, H, latest_id, pv, srcs, s)
-    # done / pins：存着的原始 key + 当前这期里被模糊匹配上的 key（前端两者都认）
-    with db() as c:
-        done = [r["k"] for r in c.execute("SELECT k FROM todo_done ORDER BY ts DESC LIMIT 500")]
-        pins = [r["k"] for r in c.execute("SELECT k FROM pins")]
-    done += [t["key"] for t in (body or {}).get("todos", []) if t.get("done") and t["key"] not in done]
-    pins += [t["key"] for t in (body or {}).get("todos", []) if t.get("pinned") and t["key"] not in pins]
+    done, pins = _done_pins(body)
     _, pend = pending_info(s)
     ats = [r for r in ats if chat_mode(r["source"], r["chat"], s) != "off"]
     nchats = len({(r["source"], r["chat"]) for r in per})
@@ -2894,7 +2900,7 @@ def state(id: int | None = None, hours: int | None = None):
         "links": extract_links(link_rows, s=s),
         "done": done,
         "pins": pins,
-        "chat_pins": settings().get("chat_pins") or {},
+        "chat_pins": s.get("chat_pins") or {},
         "status": system_status(now, last, hb_ts, seen_wx, last_qq, last_wx),
     }
 
