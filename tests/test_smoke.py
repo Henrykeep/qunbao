@@ -1143,7 +1143,7 @@ def test_held_push_survives_restart(monkeypatch):
     app_mod.save_settings({"bark_url": "http://x/k", "quiet_start": h, "quiet_end": (h + 1) % 24})
     try:
         assert asyncio.run(app_mod.push("a", "b")) is False
-        assert json.loads(app_mod.kv_get("held")) == [["a", "b", "active"]]   # 存在数据库里，重启不丢
+        assert [x[:3] for x in json.loads(app_mod.kv_get("held"))] == [["a", "b", "active"]]   # 存在数据库里，重启不丢
     finally:
         app_mod.save_settings({"bark_url": "", "quiet_start": -1})
         app_mod.kv_set("held", "[]")
@@ -5614,3 +5614,11 @@ def test_held_flush_identical_title(monkeypatch):
         A._held_add("群A", "交作业", "active")
     asyncio.run(A.flush_held())
     assert sent == ["免打扰期间 · 群A ×3"]
+
+
+def test_held_body_shows_arrival_time():
+    import app as A
+    ts = int(A._dt(0).replace(hour=2, minute=13, second=0).timestamp()) if False else int(A._nowdt().replace(hour=2, minute=13, second=0).timestamp())
+    out = A._held_body([("群A", "交作业"), ("群A", "交作业")], stamps={("群A", "交作业"): ts})
+    assert out == "· 02:13 群A：交作业 ×2"
+    assert A._held_body([("a", "b")]) == "· a：b"
