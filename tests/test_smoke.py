@@ -5167,6 +5167,13 @@ def test_chat_preview_shortens_urls():
 
 def test_clean_cq_more_kinds():
     from digest.inbound import clean_cq
-    assert clean_cq("[CQ:share,url=http://a.b,title=x]", "1") == "[链接]"
+    assert clean_cq("[CQ:share,url=http://a.b,title=x]", "1") == "[链接]x"
     assert clean_cq("[CQ:location,lat=1,lon=2]", "1") == "[位置]"
     assert clean_cq("[CQ:dice,result=3]", "1") == "[表情]"
+
+
+def test_clean_cq_card_title():
+    from digest.inbound import clean_cq
+    assert clean_cq("[CQ:share,url=http://a.b,title=明晚聚餐报名]", "1") == "[链接]明晚聚餐报名"
+    assert clean_cq("[CQ:json,data={&quot;prompt&quot;:&quot;&#91;QQ小程序&#93;腾讯文档：选课表&quot;}]", "1") == "[卡片]腾讯文档：选课表"
+    assert clean_cq("[CQ:json,data=坏的]", "1") == "[卡片]"
