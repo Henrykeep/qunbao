@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.47"
+VERSION = "0.44.48"
 
 
 
@@ -3475,6 +3475,19 @@ _ASK_CACHE: dict = {}
 ASK_CACHE_TTL = 600
 
 
+def _ask_extra(s: dict) -> str:
+    """全局问答先给整理好的事项和各群要点，原文作为依据。"""
+    b = build_body(72, s)
+    return "\n已整理的事项：\n" + "\n".join(f"- {t['title']}（{t['chat']}{'，截止 ' + t['due'] if t['due'] else ''}{'，已完成' if t['done'] else ''}）"
+                                         for t in b["todos"][:20] + b["notices"][:10])
+
+
+def _ask_remember(key, out: dict):
+    while len(_ASK_CACHE) >= 100:  # 只淘汰最旧的一条，不再满了就整表清空（热门问题不会一起失效）
+        _ASK_CACHE.pop(next(iter(_ASK_CACHE)))
+    _ASK_CACHE[key] = (_clock(), out)
+
+
 @app.post("/api/ask", dependencies=[Depends(auth)])
 async def ask(req: Request):
     """问答。可限定一个群（chat + source；「不看」的群也能问），也可从上次已读位置起（since_id）。
@@ -3492,13 +3505,9 @@ async def ask(req: Request):
     rows, lines = ask_context(q, s, chat, source, since_id, hours=168 if since_id else 72, prior=prior)
     now = _nowdt()
     scope = f"「{chat}」这个群（{source or '群聊'}）" if chat else "用户所有的群"
-    extra = ""
-    if not chat:  # 全局问答先给整理好的事项和各群要点，原文作为依据
-        b = build_body(72, s)
-        extra = "\n已整理的事项：\n" + "\n".join(f"- {t['title']}（{t['chat']}{'，截止 ' + t['due'] if t['due'] else ''}{'，已完成' if t['done'] else ''}）"
-                                            for t in b["todos"][:20] + b["notices"][:10]) or ""
     if not lines:
-        return {"a": ("这段时间你没看的部分没有新消息。" if since_id else f"最近{'一周' if since_id else ' 3 天'}{scope}里没有相关消息。"), "citations": []}
+        return {"a": ("这段时间你没看的部分没有新消息。" if since_id else f"最近 3 天{scope}里没有相关消息。"), "citations": []}
+    extra = "" if chat else _ask_extra(s)
     key = (re.sub(r"\s+", "", q), chat, source, since_id, _jd(hist), hash("\n".join(lines)), bool(extra))
     hit = _ASK_CACHE.get(key)
     if hit and _within(hit[0], ASK_CACHE_TTL):  # 同一问题、同样的聊天记录：直接复用，不再花一次模型调用
@@ -3516,9 +3525,7 @@ async def ask(req: Request):
     valid = {r["id"]: r for r in rows if r["id"] in ids}
     text, cites = cite(tidy_bullets(a), valid)
     out = {"a": text, "citations": cites, "scope": {"chat": chat, "source": source}, "used": len(lines)}
-    while len(_ASK_CACHE) >= 100:  # 只淘汰最旧的一条，不再满了就整表清空（热门问题不会一起失效）
-        _ASK_CACHE.pop(next(iter(_ASK_CACHE)))
-    _ASK_CACHE[key] = (_clock(), out)
+    _ask_remember(key, out)
     return out
 
 
