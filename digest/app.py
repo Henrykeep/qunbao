@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.66"
+VERSION = "0.44.67"
 
 
 
@@ -423,7 +423,9 @@ def set_modes(pairs, mode):
 
 
 def _held_get() -> list:
-    return kv_json("held", [])
+    """读攒着的推送；库里数据损坏（不是列表、条目缺标题正文）时只丢坏的，不让起床合并推送整个崩掉。"""
+    h = kv_json("held", [])
+    return [x for x in h if isinstance(x, (list, tuple)) and len(x) >= 2] if isinstance(h, list) else []
 
 
 from quiet import in_quiet, remind_start  # noqa: E402 (0.34.53 拆出)
