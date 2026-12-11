@@ -5422,3 +5422,10 @@ def test_qq_short_reply_gets_quote():
     ms = c.get("/api/messages?chat=回复测试群", headers=AUTH).json()
     assert ms[1]["text"] == "↩「周五下午三点开班会还是周六？」周五可以"
     assert ms[2]["text"] == "收到"
+
+
+def test_cq_multimsg_card_shows_preview():
+    import json, inbound
+    d = json.dumps({"app": "com.tencent.multimsg", "prompt": "[聊天记录]", "meta": {"detail": {"news": [{"text": "张三: 明天考试"}, {"text": "李四: 带学生证"}, {"text": "x"}]}}}, ensure_ascii=False)
+    d = d.replace(",", "&#44;").replace("[", "&#91;").replace("]", "&#93;")
+    assert inbound.clean_cq("[CQ:json,data=" + d + "]", "1") == "[卡片]张三: 明天考试 / 李四: 带学生证"
