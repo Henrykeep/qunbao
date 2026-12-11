@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.61"
+VERSION = "0.44.62"
 
 
 
@@ -429,14 +429,17 @@ def _held_get() -> list:
 from quiet import in_quiet, remind_start  # noqa: E402 (0.34.53 拆出)
 
 
-def _held_add(title: str, body: str, level: str, cap: int = 50):
-    """免打扰攒推送：满了就挤掉最旧的普通消息（没有普通的才挤最旧的），紧急和最新的不丢——起床后最该看到的是它们。"""
-    held = _held_get()
-    held.append([title, body, level])
+def _held_put(held: list, cap: int = 50):
+    """攒着的推送落库：满了就挤掉最旧的普通消息（没有普通的才挤最旧的），紧急和最新的不丢——起床后最该看到的是它们。新增和发送失败放回共用这一处。"""
+    held = list(held)
     while len(held) > cap:
         i = next((k for k, x in enumerate(held[:-1]) if not (len(x) > 2 and x[2] == "timeSensitive")), 0)
         held.pop(i)
     kv_set("held", _jd(held))
+
+
+def _held_add(title: str, body: str, level: str):
+    _held_put(_held_get() + [[title, body, level]])
 
 
 def _held_body(items: list, limit: int = 300) -> str:
@@ -472,7 +475,7 @@ async def flush_held():
     ok = await push(f"免打扰期间 {len(items)} 条消息", body, force=True, test=True,
                     level="timeSensitive" if urgent else "active", url="/#view/msgs")  # 点开直接进原文看漏了什么，不停在首页
     if not ok:  # 没发出去（Bark 暂时不通）：放回去下一轮再发，别让起床后最该看的合并推送悄悄丢了
-        kv_set("held", _jd(raw + _held_get()))
+        _held_put(raw + _held_get())  # 放回也守 50 条上限，Bark 长时间不通时不会越攒越多
         _held_fail_at = _clock()
         return 0
     _held_fail_at = 0.0
