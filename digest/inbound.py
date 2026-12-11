@@ -101,6 +101,9 @@ def clean_cq(raw: str, self_id: str) -> str:
             return f"@{_QQ_NAMES[q.group(1)]}" if q and q.group(1) in _QQ_NAMES else "@某人"
         if kind in ("share", "music", "location", "json", "xml", "file"):
             return CQ_NAME[kind] + _card_title(kind, args)
+        if kind == "contact":  # 推荐名片：区分推荐的是人还是群，并带上号码，原文能看出推荐了谁
+            i = re.search(r"id=(\d+)", args)
+            return ("[群名片]" if "type=group" in args else "[名片]") + (i.group(1) if i else "")
         if kind == "mface":  # 商城表情带名字（summary=[哈哈]），占位后面跟上，原文能看出是什么表情
             n = re.search(r"summary=(?:\[|&#91;)?([^,\]&]{1,12})", args)
             return "[表情]" + (n.group(1) if n else "")
