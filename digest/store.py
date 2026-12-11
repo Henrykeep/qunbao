@@ -46,7 +46,7 @@ with db() as c:
     CREATE TABLE IF NOT EXISTS chat_brief(source TEXT, chat TEXT, since_id INTEGER, upto_id INTEGER, body TEXT, ts INTEGER,
         PRIMARY KEY(source, chat));
     """)
-    for tb, col in [("msgs", "img"), ("todo_done", "title"), ("todo_done", "chat"), ("todo_done", "due"),
+    for tb, col in [("msgs", "img"), ("msgs", "mid"), ("todo_done", "title"), ("todo_done", "chat"), ("todo_done", "due"),
                     ("pins", "title"), ("pins", "chat"), ("pins", "due"), ("reminded", "title"), ("reminded", "chat"),
                     ("reminded", "due"), ("snooze", "chat"), ("snooze", "due")]:
         try:
