@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.54"
+VERSION = "0.44.55"
 
 
 
@@ -28,6 +28,11 @@ def _within(ts, secs):
 def _jd(x, **kw):
     """落库/导出统一的 JSON 序列化（中文不转义）。"""
     return json.dumps(x, ensure_ascii=False, **kw)
+
+
+def _s(d, k):
+    """取字典字段并规整成字符串（缺失/None 记为空串），入库与解析共用。"""
+    return str(d.get(k) or "")
 
 
 def _now():
@@ -564,7 +569,7 @@ async def push_new_todos(todos, s=None, _retry: bool = False) -> bool:
     for t in todos:
         if not t.get("id") or was_pushed([f"item:{t['id']}"]):
             continue
-        mids = [f"msg:{m}" for m in str(t.get("msg_ids") or "").split() if m.isdigit()]
+        mids = [f"msg:{m}" for m in _s(t, "msg_ids").split() if m.isdigit()]
         mark_pushed([f"item:{t['id']}"])
         if mids and was_pushed(mids):
             continue
@@ -756,7 +761,7 @@ async def fresh_rkeys(force=False):
                 continue
             got = {}
             for x in data if isinstance(data, list) else []:
-                k = str(x.get("rkey") or "").replace("&rkey=", "").lstrip("&")
+                k = _s(x, "rkey").replace("&rkey=", "").lstrip("&")
                 if k and x.get("type") in ("group", "private"):
                     got[x["type"]] = k
             if got:
@@ -824,7 +829,7 @@ async def qq_private_notice(e: dict, kind: str, uid: str, me: str):
         await qq_recall(e)
     elif kind == "offline_file" and isinstance(e.get("file"), dict) and other:
         # NapCat 只发 notice 不发消息：记成「[文件]文件名」
-        name = str(e["file"].get("name") or "").strip()
+        name = _s(e["file"], "name").strip()
         if name:
             await save("QQ", chat, who, f"[文件]{name[:60]}", e.get("time"), True, dedup=True)
     elif kind == "notify" and e.get("sub_type") == "poke" and str(e.get("target_id")) == me and other:
@@ -852,7 +857,7 @@ async def qq_notice(e: dict):
     if hit:
         sender, txt, at = hit
         await save("QQ", await group_name(gid), sender, txt, e.get("time"), at, dedup=True)
-    elif kind == "notify" and e.get("sub_type") == "group_name" and str(e.get("name_new") or "").strip():
+    elif kind == "notify" and e.get("sub_type") == "group_name" and _s(e, "name_new").strip():
         # 群改名：立刻换名并把历史搬到新名下，不等群名缓存过期（期间新消息会散落成两个群）
         new = str(e["name_new"]).strip()
         note_group_name(gid, new)
@@ -876,7 +881,7 @@ async def qq_request(e: dict):
         return
     uid = str(e["user_id"])
     who = _QQ_NAMES.get(uid) or uid
-    note = str(e.get("comment") or "").strip()[:60]
+    note = _s(e, "comment").strip()[:60]
     what = f"邀请你加入群{int_or(e.get('group_id'))}" if invite else "申请加你为好友"
     await save("QQ", f"私聊·{who}", "系统", f"[系统]对方{what}" + (f"：{note}" if note else ""),
                e.get("time"), True, dedup=True)
@@ -1203,12 +1208,12 @@ async def todo_snooze(req: Request):
     until = int(at.timestamp())
     t0, ch0 = split_key(key)
     it = _item_from_key(key)
-    def _s(v):  # 客户端传来的文字字段：非字符串（数字/对象）一律当空，免得写库 500
+    def _clip(v):  # 客户端传来的文字字段：非字符串（数字/对象）一律当空，免得写库 500
         return v.strip()[:200] if isinstance(v, str) else ""
-    due_txt = (it["due"] if it is not None else _s(d.get("due"))) or ""
+    due_txt = (it["due"] if it is not None else _clip(d.get("due"))) or ""
     with db() as c:
         c.execute("INSERT OR REPLACE INTO snooze(k,title,until,chat,due) VALUES(?,?,?,?,?)",
-                  (key, _s(d.get("title")) or t0, until, _s(d.get("chat")) or ch0, due_txt))
+                  (key, _clip(d.get("title")) or t0, until, _clip(d.get("chat")) or ch0, due_txt))
     due = parse_due(due_txt, now) if due_txt else None
     msg, late = snooze_msg(h, now, at, due_txt, due)
     warn = "" if has_push() else "还没开启通知（设置 → 通知），到点发不出提醒"
@@ -1366,16 +1371,16 @@ def _add_item(c, source, chat, n, at_ids, now, recent) -> bool:
     """模型报的一条 new：过滤广告→去重（复活/改期/顺手更新）→否则插入。recent 会追加新行供同批去重。"""
     if not isinstance(n, dict):
         return False
-    raw_title = str(n.get("title") or "").strip()
-    if AD_RE.search(raw_title + " " + str(n.get("quote") or "")) and not (set(_int(m) for m in (n.get("msg_ids") or [])) & set(at_ids)):
+    raw_title = _s(n, "title").strip()
+    if AD_RE.search(raw_title + " " + _s(n, "quote")) and not (set(_int(m) for m in (n.get("msg_ids") or [])) & set(at_ids)):
         return False  # 模型把线报/广告当成事了
-    title = tidy_title(raw_title, due=str(n.get("due") or ""))[:60]
+    title = tidy_title(raw_title, due=_s(n, "due"))[:60]
     if not title:
         return False
-    if same_text(title, str(n.get("detail") or "")):
+    if same_text(title, _s(n, "detail")):
         n = {**n, "detail": ""}
     kind = "notice" if n.get("kind") == "notice" else "todo"
-    cand = {"title": title, "chat": chat, "due": str(n.get("due") or "")}
+    cand = {"title": title, "chat": chat, "due": _s(n, "due")}
     dup = next((it for it in recent if it["kind"] == kind and same_todo(cand, it)), None)
     if dup:  # 模型把已有事项又当新的报了：已完成/已关闭的不复活，未完成的顺手更新
         changed = False
@@ -1394,8 +1399,8 @@ def _add_item(c, source, chat, n, at_ids, now, recent) -> bool:
         return changed
     mids = [i for i in (_int(m) for m in (n.get("msg_ids") or [])) if i][:20]
     urg = n.get("urgency") if n.get("urgency") in ("high", "mid", "low") else "mid"
-    vals = dict(source=source, chat=chat, kind=kind, title=title, detail=str(n.get("detail") or "")[:200],
-                due=cand["due"][:60], sender=str(n.get("sender") or "")[:40], quote=str(n.get("quote") or "")[:200],
+    vals = dict(source=source, chat=chat, kind=kind, title=title, detail=_s(n, "detail")[:200],
+                due=cand["due"][:60], sender=_s(n, "sender")[:40], quote=_s(n, "quote")[:200],
                 urgency=urg, status="open", first_ts=now, updated_ts=now, msg_ids=" ".join(map(str, mids)),
                 at_me=int(bool(set(mids) & set(at_ids))), pinned=0, reminded=0)
     cr = c.execute(f"INSERT INTO items({','.join(vals)}) VALUES({','.join('?' * len(vals))})", tuple(vals.values()))
@@ -1435,7 +1440,7 @@ def _rule_apply(c, its, source, chat, r, ev, rows, now) -> bool:
     allm = any(x["sender"] == r["sender"] and abs(x["ts"] - r["ts"]) <= 120 and ("@全体" in (x["text"] or "") or "@所有人" in (x["text"] or ""))
                for x in rows)
     urg = "high" if allm else urg
-    mine = [it for it in its if str(r["id"]) in str(it.get("msg_ids") or "").split()]
+    mine = [it for it in its if str(r["id"]) in _s(it, "msg_ids").split()]
     same = [it for it in its if name in (it["title"] or "") + (it.get("detail") or "")
             and abs((it["first_ts"] or 0) - r["ts"]) <= 18 * 3600]
     if any(it["kind"] == "todo" for it in mine + same):
@@ -3281,7 +3286,7 @@ async def chat_mode_api(req: Request):
     mode = d.get("mode")
     if mode not in MODES:
         raise HTTPException(400, "档位只能是 focus / normal / atonly / off")
-    pairs = [(str(x.get("source") or "QQ"), str(x.get("chat") or "")) for x in dicts(d.get("chats")) if x.get("chat")]
+    pairs = [(str(x.get("source") or "QQ"), _s(x, "chat")) for x in dicts(d.get("chats")) if x.get("chat")]
     if not pairs:
         raise HTTPException(400, "没有选群")
     set_modes(pairs, mode)
@@ -3394,7 +3399,7 @@ async def push_sub(req: Request):
     """存一台设备的订阅（PushSubscription.toJSON()）；同一 endpoint 覆盖。带 remove:true 等同删除。"""
     d = await json_obj(req)
     sub = d.get("sub") if isinstance(d.get("sub"), dict) else d
-    ep = str(sub.get("endpoint") or "")
+    ep = _s(sub, "endpoint")
     if d.get("remove"):
         return push_unsub_ep(ep)
     keys = sub.get("keys") if isinstance(sub.get("keys"), dict) else {}
@@ -3418,7 +3423,7 @@ def push_unsub_ep(ep: str):
 @app.delete("/api/push/sub", dependencies=[Depends(auth)])
 async def push_unsub(req: Request):
     d = await json_obj(req)
-    return push_unsub_ep(str((d.get("sub") or d).get("endpoint") or ""))
+    return push_unsub_ep(_s((d.get("sub") or d), "endpoint"))
 
 
 @app.post("/api/push/test", dependencies=[Depends(auth)])
@@ -3428,7 +3433,7 @@ async def push_test(req: Request):
     except HTTPException:
         d = {}
     if (d or {}).get("channel") == "web":
-        ep = str(d.get("endpoint") or "")
+        ep = _s(d, "endpoint")
         n = await webpush_all({"title": "群报", "body": "通知开好了。之后有新待办、有人 @你，会直接提醒你。", "url": "/",
                                "tag": "test", "badge": open_todo_count()}, endpoint=ep)
         if not n:
@@ -3514,10 +3519,10 @@ async def ask(req: Request):
     """问答。可限定一个群（chat + source；「不看」的群也能问），也可从上次已读位置起（since_id）。
     回答里的引用只能是给定消息的 id，返回 citations 供前端跳到原文。"""
     body = await json_obj(req)
-    q = str(body.get("q") or "").strip()[:500]  # 限长：问题会进提示词、检索和缓存键，粘贴整屏聊天记录不该烧一次大模型调用
+    q = _s(body, "q").strip()[:500]  # 限长：问题会进提示词、检索和缓存键，粘贴整屏聊天记录不该烧一次大模型调用
     if not q:
         return {"a": "", "citations": []}
-    chat, source = str(body.get("chat") or ""), str(body.get("source") or "")
+    chat, source = _s(body, "chat"), _s(body, "source")
     since_id = clamp(_int(body.get("since_id")) or 0, 0, 10**15)  # 负数起点会被当成「有已读位置」，走 7 天窗口、污染缓存键
     hist = [{"role": m["role"], "content": str(m["content"])[:2000]} for m in dicts(body.get("history"))[-6:]
             if m.get("role") in ("user", "assistant")]
@@ -3614,7 +3619,7 @@ async def login(req: Request):
     if _locked(ip):
         raise HTTPException(429, _lock_msg(ip))
     d = await json_obj(req)
-    u, p = str(d.get("user") or WEB_USER), str(d.get("password") or "")
+    u, p = str(d.get("user") or WEB_USER), _s(d, "password")
     if not (_ceq(u, WEB_USER) and _ceq(p, WEB_PASS)):
         _fail(ip)
         await asyncio.sleep(0.6)
