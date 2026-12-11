@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.72"
+VERSION = "0.44.73"
 
 
 
@@ -444,13 +444,20 @@ def _held_add(title: str, body: str, level: str):
     _held_put(_held_get() + [[title, body, level, _now()]])  # 第 4 项是攒下的时刻，起床后合并推送里每条带「几点来的」
 
 
+def _held_at(ts: float) -> str:
+    """攒下时刻的写法：今天的只写「02:13 」，不是今天的（免打扰跨天，如周末整天）写「昨天 23:50 」/「12-10 08:00 」，别让隔天的消息看着像刚来的。"""
+    d, n = _dt(ts), _dt(_now())
+    days = (n.date() - d.date()).days
+    return ("" if days <= 0 else "昨天 " if days == 1 else d.strftime("%m-%d ")) + d.strftime("%H:%M") + " "
+
+
 def _held_body(items: list, limit: int = 300, stamps: dict | None = None) -> str:
     """免打扰攒下的推送合成一条正文：相同的只留一条并标 ×N，超长按整条截断并写明还有几条，不在句子中间切断。"""
     cnt: dict = {}
     for it in items:
         cnt[it] = cnt.get(it, 0) + 1
     stamps = stamps or {}
-    lines = [f"· {_dt(stamps[(t, b)]).strftime('%H:%M') + ' ' if stamps.get((t, b)) else ''}{t}：{b}" + (f" ×{cnt[(t, b)]}" if cnt[(t, b)] > 1 else "") for t, b in cnt]
+    lines = [f"· {_held_at(stamps[(t, b)]) if stamps.get((t, b)) else ''}{t}：{b}" + (f" ×{cnt[(t, b)]}" if cnt[(t, b)] > 1 else "") for t, b in cnt]
     out = []
     for i, ln in enumerate(lines):
         ln = ln if len(ln) <= limit else ln[:limit - 1] + "…"  # 单条自己就超长（第一条不受下面的整条截断约束）也要截，别让一条长消息撑满整条推送
@@ -489,7 +496,7 @@ async def flush_held():
     try:
         title = f"免打扰期间 {len(items)} 条消息" + ("（全部紧急）" if n_urgent == len(items) > 1 else f"（{n_urgent} 条紧急）" if n_urgent else "")
         if len(set(items)) == 1:  # 只攒了一条（或几条完全相同）：标题直接用它自己（带「免打扰期间」前缀），别写成看不出内容的「1 条消息」
-            title, body = f"免打扰期间 · {items[0][0]}" + (f" ×{len(items)}" if len(items) > 1 else ""), (f"{_dt(stamps[items[0]]).strftime('%H:%M')} " if stamps.get(items[0]) else "") + items[0][1]  # 正文开头带到达时刻，和多条合并时一致
+            title, body = f"免打扰期间 · {items[0][0]}" + (f" ×{len(items)}" if len(items) > 1 else ""), (_held_at(stamps[items[0]]) if stamps.get(items[0]) else "") + items[0][1]  # 正文开头带到达时刻，和多条合并时一致
         ok = await push(title, body, force=True, test=True,
                         level="timeSensitive" if urgent else "active", url="/#view/msgs")  # 点开直接进原文看漏了什么，不停在首页
     except Exception:  # 发送途中抛异常也按没发出去处理，攒着的消息不能因此丢
