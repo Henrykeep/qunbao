@@ -5248,3 +5248,11 @@ def test_wx_repeats_folded():
     assert r[2] == "哈哈哈"
     r = parse_wx({"chat": "班群", "sender": "a", "text": "[图片][图片][图片]"})
     assert r[2] == "[图片]×3"
+
+
+def test_fold_emoji_spam():
+    from inbound import _fold_repeats
+    assert _fold_repeats("[捂脸][捂脸][捂脸][捂脸][捂脸]") == "[捂脸]×5"
+    assert _fold_repeats("[捂脸][捂脸]") == "[捂脸][捂脸]"
+    assert _fold_repeats("😂" * 8) == "😂😂😂"
+    assert _fold_repeats("😂😂") == "😂😂"
