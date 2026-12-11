@@ -5320,6 +5320,17 @@ def test_onebot_joined_group_notice():
     assert [m["text"] for m in ms] == ["[系统]你加入了这个群"]
 
 
+def test_onebot_group_rename_notice_moves_history():
+    app_mod._group_names[82] = "旧群名"
+    app_mod.kv_set("gname:82", "旧群名")
+    c.post("/onebot", json={"post_type": "message", "message_type": "group", "group_id": 82, "self_id": 9,
+                            "user_id": 5, "raw_message": "明天交作业", "sender": {"nickname": "A"}, "time": int(time.time())})
+    c.post("/onebot", json={"post_type": "notice", "notice_type": "notify", "sub_type": "group_name",
+                            "group_id": 82, "name_new": "新群名", "self_id": 9, "user_id": 5, "time": int(time.time())})
+    ms = c.get("/api/messages?chat=新群名", headers=AUTH).json()
+    assert [m["text"] for m in ms] == ["明天交作业"] and app_mod._group_names[82] == "新群名"
+
+
 def test_onebot_group_recall_blanks_message():
     app_mod._group_names[80] = "实验群"
     t = int(time.time())
