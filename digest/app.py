@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.16"
+VERSION = "0.44.17"
 
 
 
@@ -827,6 +827,11 @@ async def qq_notice(e: dict):
         if name and uid != me:
             who = _QQ_NAMES.get(uid) or uid
             await save("QQ", await group_name(gid), who, f"[文件]{name[:60]}", e.get("time"), dedup=True)
+    elif kind == "notify" and e.get("sub_type") == "group_name" and str(e.get("name_new") or "").strip():
+        # 群改名：立刻换名并把历史搬到新名下，不等群名缓存过期（期间新消息会散落成两个群）
+        new = str(e["name_new"]).strip()
+        note_group_name(gid, new)
+        _group_names[gid], _group_ts[gid] = new, _clock()
     elif kind == "group_recall" and e.get("message_id"):
         # 有人撤回：发错的截止时间/群号别留在原文里；已入库的这条改成「撤回了一条消息」（按噪音处理，已生成的待办不动）
         with db() as c:
