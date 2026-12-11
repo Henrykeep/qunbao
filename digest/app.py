@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.42"
+VERSION = "0.44.43"
 
 
 
@@ -1352,6 +1352,47 @@ def _patch_item(c, it: dict, new: dict, now: int) -> bool:
     return True
 
 
+def _add_item(c, source, chat, n, at_ids, now, recent) -> bool:
+    """模型报的一条 new：过滤广告→去重（复活/改期/顺手更新）→否则插入。recent 会追加新行供同批去重。"""
+    if not isinstance(n, dict):
+        return False
+    raw_title = str(n.get("title") or "").strip()
+    if AD_RE.search(raw_title + " " + str(n.get("quote") or "")) and not (set(_int(m) for m in (n.get("msg_ids") or [])) & set(at_ids)):
+        return False  # 模型把线报/广告当成事了
+    title = tidy_title(raw_title, due=str(n.get("due") or ""))[:60]
+    if not title:
+        return False
+    if same_text(title, str(n.get("detail") or "")):
+        n = {**n, "detail": ""}
+    kind = "notice" if n.get("kind") == "notice" else "todo"
+    cand = {"title": title, "chat": chat, "due": str(n.get("due") or "")}
+    dup = next((it for it in recent if it["kind"] == kind and same_todo(cand, it)), None)
+    if dup:  # 模型把已有事项又当新的报了：已完成/已关闭的不复活，未完成的顺手更新
+        changed = False
+        if dup["status"] == "rebuild":  # 完整重新整理：同一件事沿用原 id
+            c.execute("UPDATE items SET status='open' WHERE id=?", (dup["id"],))
+            dup["status"] = "open"; changed = True
+        nd = parse_due(cand["due"], _dt(now)) if cand["due"] else None
+        if (dup["status"] in ("expired", "dropped") and nd and nd > _dt(now)
+                and _norm_due(cand["due"]) != _norm_due(dup["due"])):
+            # 过期/被关闭的事项，群里又给了一个还没到的新时间（改期）：重新打开，沿用原 id，并重新提醒
+            c.execute("UPDATE items SET status='open', due=?, reminded=0, updated_ts=? WHERE id=?", (cand["due"][:60], now, dup["id"]))
+            dup.update(status="open", due=cand["due"][:60], reminded=0)
+            return True
+        if dup["status"] == "open":
+            changed |= _patch_item(c, dup, n, now)
+        return changed
+    mids = [i for i in (_int(m) for m in (n.get("msg_ids") or [])) if i][:20]
+    urg = n.get("urgency") if n.get("urgency") in ("high", "mid", "low") else "mid"
+    vals = dict(source=source, chat=chat, kind=kind, title=title, detail=str(n.get("detail") or "")[:200],
+                due=cand["due"][:60], sender=str(n.get("sender") or "")[:40], quote=str(n.get("quote") or "")[:200],
+                urgency=urg, status="open", first_ts=now, updated_ts=now, msg_ids=" ".join(map(str, mids)),
+                at_me=int(bool(set(mids) & set(at_ids))), pinned=0, reminded=0)
+    cr = c.execute(f"INSERT INTO items({','.join(vals)}) VALUES({','.join('?' * len(vals))})", tuple(vals.values()))
+    recent.append({**vals, "id": cr.lastrowid})
+    return True
+
+
 def apply_changes(source, chat, d: dict, at_ids=frozenset(), now=None) -> bool:
     """把模型的 update/new/close 落到 items 表。身份只认 id；模型漏传 id 时用标题模糊匹配兜底去重。"""
     now = int(now or _clock())
@@ -1370,41 +1411,7 @@ def apply_changes(source, chat, d: dict, at_ids=frozenset(), now=None) -> bool:
                 it["status"] = "expired"; changed = True
         recent = [it for it in cur.values() if it["status"] in ("open", "rebuild") or (it["updated_ts"] or 0) >= now - 7 * 86400]
         for n in d.get("new") or []:
-            if not isinstance(n, dict):
-                continue
-            raw_title = str(n.get("title") or "").strip()
-            if AD_RE.search(raw_title + " " + str(n.get("quote") or "")) and not (set(_int(m) for m in (n.get("msg_ids") or [])) & set(at_ids)):
-                continue  # 模型把线报/广告当成事了
-            title = tidy_title(raw_title, due=str(n.get("due") or ""))[:60]
-            if not title:
-                continue
-            if same_text(title, str(n.get("detail") or "")):
-                n = {**n, "detail": ""}
-            kind = "notice" if n.get("kind") == "notice" else "todo"
-            cand = {"title": title, "chat": chat, "due": str(n.get("due") or "")}
-            dup = next((it for it in recent if it["kind"] == kind and same_todo(cand, it)), None)
-            if dup:  # 模型把已有事项又当新的报了：已完成/已关闭的不复活，未完成的顺手更新
-                if dup["status"] == "rebuild":  # 完整重新整理：同一件事沿用原 id
-                    c.execute("UPDATE items SET status='open' WHERE id=?", (dup["id"],))
-                    dup["status"] = "open"; changed = True
-                nd = parse_due(cand["due"], _dt(now)) if cand["due"] else None
-                if (dup["status"] in ("expired", "dropped") and nd and nd > _dt(now)
-                        and _norm_due(cand["due"]) != _norm_due(dup["due"])):
-                    # 过期/被关闭的事项，群里又给了一个还没到的新时间（改期）：重新打开，沿用原 id，并重新提醒
-                    c.execute("UPDATE items SET status='open', due=?, reminded=0, updated_ts=? WHERE id=?", (cand["due"][:60], now, dup["id"]))
-                    dup.update(status="open", due=cand["due"][:60], reminded=0); changed = True
-                    continue
-                if dup["status"] == "open":
-                    changed |= _patch_item(c, dup, n, now)
-                continue
-            mids = [i for i in (_int(m) for m in (n.get("msg_ids") or [])) if i][:20]
-            urg = n.get("urgency") if n.get("urgency") in ("high", "mid", "low") else "mid"
-            vals = dict(source=source, chat=chat, kind=kind, title=title, detail=str(n.get("detail") or "")[:200],
-                        due=cand["due"][:60], sender=str(n.get("sender") or "")[:40], quote=str(n.get("quote") or "")[:200],
-                        urgency=urg, status="open", first_ts=now, updated_ts=now, msg_ids=" ".join(map(str, mids)),
-                        at_me=int(bool(set(mids) & set(at_ids))), pinned=0, reminded=0)
-            cr = c.execute(f"INSERT INTO items({','.join(vals)}) VALUES({','.join('?' * len(vals))})", tuple(vals.values()))
-            recent.append({**vals, "id": cr.lastrowid}); changed = True
+            changed |= _add_item(c, source, chat, n, at_ids, now, recent)
     return changed
 
 
