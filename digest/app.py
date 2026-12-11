@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.32"
+VERSION = "0.44.33"
 
 
 
@@ -2702,6 +2702,20 @@ def digest_by_id(c, id, cols="*"):
     return c.execute(f"SELECT {cols} FROM digests WHERE id=?", (id,)).fetchone()
 
 
+def system_status(now, last, hb_ts, seen_wx, last_qq, last_wx):
+    """/api/state 的 status：QQ/微信在线判断（心跳 3 分钟内或 30 分钟内有 QQ 消息；微信 6 小时内有转发）+ 运行健康指标，一处决定。"""
+    wx_ts = max(seen_wx, last_wx or 0) or None
+    qq_on = bool(hb_ts and now - hb_ts < 180) or bool(last_qq and now - last_qq < 1800)
+    wx_on = bool(wx_ts and now - wx_ts < 6 * 3600)
+    return {"last_msg": last, "heartbeat": hb_ts, "online": qq_on or wx_on,
+            "qq": {"online": qq_on, "seen": hb_ts or last_qq, "last": last_qq},
+            "wx": {"online": wx_on, "seen": wx_ts, "last": last_wx, "ready": bool(INGEST_TOKEN)},
+            "llm": bool(LLM_KEY), "llm_err": llm_err_shown(), "push_fail": push_fail_count(),
+            "llm_err_ts": LLM_STATE["ts"], "version": VERSION, "backup_age_h": backup_age_h(), "disk_free_mb": disk_free_mb(),
+            "last_msg_age_min": last_msg_age_min(), "wx_silent_h": wx_silent_hours(), "qq_offline_min": qq_offline_minutes(),
+            "loop_lag_s": _watchdog.lag_s(), "loop_restarts": dict(LOOP_RESTARTS), "sessions": session_count(), "session_days": SESSION_DAYS}
+
+
 @app.get("/api/state", dependencies=[Depends(auth)])
 def state(id: int | None = None, hours: int | None = None):
     now = _now()
@@ -2729,9 +2743,6 @@ def state(id: int | None = None, hours: int | None = None):
         ex = c.execute("SELECT COUNT(*) n, MAX(updated_ts) t FROM items WHERE " + EXPIRED_TODO_WHERE,
                        (now - EXPIRED_HINT_DAYS * 86400,)).fetchone()
     srcs = {r["chat"]: r["source"] for r in per}  # 群→来源直接取自上面按群计数的结果，不再单查一遍
-    wx_ts = max(seen_wx, last_wx or 0) or None
-    qq_on = bool(hb_ts and now - hb_ts < 180) or bool(last_qq and now - last_qq < 1800)
-    wx_on = bool(wx_ts and now - wx_ts < 6 * 3600)
     if d and H != d["hours"]:
         vb = build_body(H, settings())
         vb["headline"] = view_headline(H, vb) or body_of(d).get("headline", "")
@@ -2794,11 +2805,7 @@ def state(id: int | None = None, hours: int | None = None):
         "done": done,
         "pins": pins,
         "chat_pins": settings().get("chat_pins") or {},
-        "status": {"last_msg": last, "heartbeat": hb_ts, "online": qq_on or wx_on,
-                   "qq": {"online": qq_on, "seen": hb_ts or last_qq, "last": last_qq},
-                   "wx": {"online": wx_on, "seen": wx_ts, "last": last_wx, "ready": bool(INGEST_TOKEN)},
-                   "llm": bool(LLM_KEY), "llm_err": llm_err_shown(), "push_fail": push_fail_count(),
-                   "llm_err_ts": LLM_STATE["ts"], "version": VERSION, "backup_age_h": backup_age_h(), "disk_free_mb": disk_free_mb(), "last_msg_age_min": last_msg_age_min(), "wx_silent_h": wx_silent_hours(), "qq_offline_min": qq_offline_minutes(), "loop_lag_s": _watchdog.lag_s(), "loop_restarts": dict(LOOP_RESTARTS), "sessions": session_count(), "session_days": SESSION_DAYS},
+        "status": system_status(now, last, hb_ts, seen_wx, last_qq, last_wx),
     }
 
 
