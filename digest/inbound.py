@@ -120,7 +120,7 @@ def parse_wx(d: dict):
     """把各种通知转发 App 的格式统一成 (chat, sender, text, at_me)。
     支持：{chat,sender,text} 原生格式；{title,content|text|msg} 通知格式；只有一个 content/msg 字段时第一行当标题。"""
     if d.get("chat") and d.get("text"):
-        t = str(d["text"])
+        t = _fold_repeats(str(d["text"]))
         return str(d["chat"]), str(d.get("sender") or ""), t, bool(d.get("at_me")) or "@我" in t or "[有人@我]" in t
     title = _pick(d, "title", "android.title", "name")
     body = _pick(d, "text", "content", "msg", "message", "body", "android.text")
@@ -129,7 +129,7 @@ def parse_wx(d: dict):
     title, body = title.strip(), body.strip()
     if not body or title in ("微信", "WeChat") or any(k in body for k in WX_SKIP):
         return None
-    body = WX_COUNT.sub("", body)
+    body = _fold_repeats(WX_COUNT.sub("", body))  # 微信也一样：连发的哈哈哈/图片占位折短
     at_me = "[有人@我]" in body or "@所有人" in body
     body = body.replace("[有人@我]", "").strip()
     m = re.match(r"^([^:：\n]{1,32})[:：]\s?(.+)$", body, re.S)
