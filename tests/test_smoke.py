@@ -5321,3 +5321,13 @@ def test_onebot_group_recall_blanks_message():
                             "user_id": 2, "message_id": 555, "time": t})
     ms = c.get("/api/messages?chat=实验群", headers=AUTH).json()
     assert sorted(x["text"] for x in ms) == ["另一条", "撤回了一条消息"]
+
+
+def test_onebot_whole_group_ban_notice():
+    app_mod._group_names[8181] = "导员通知群"
+    e = {"post_type": "notice", "notice_type": "group_ban", "sub_type": "ban", "group_id": 8181,
+         "self_id": 9, "user_id": 0, "duration": -1, "time": int(time.time())}
+    c.post("/onebot", json=e)
+    c.post("/onebot", json=dict(e, sub_type="lift_ban", time=e["time"] + 5))
+    ms = c.get("/api/messages?chat=导员通知群", headers=AUTH).json()
+    assert [m["text"] for m in ms] == ["[系统]本群开启了全员禁言", "[系统]本群解除了全员禁言"] and not ms[0]["at_me"]
