@@ -83,6 +83,9 @@ def clean_cq(raw: str, self_id: str) -> str:
             return f"@{n.group(1)}" if n else "@某人"
         if kind in ("share", "music", "location", "json", "xml", "file"):
             return CQ_NAME[kind] + _card_title(kind, args)
+        if kind == "mface":  # 商城表情带名字（summary=[哈哈]），占位后面跟上，原文能看出是什么表情
+            n = re.search(r"summary=(?:\[|&#91;)?([^,\]&]{1,12})", args)
+            return "[表情]" + (n.group(1) if n else "")
         if kind == "image" and re.search(r"sub_type=1\b|summary=(?:\[|&#91;)?动画表情", args):
             return "[表情]"  # 聊天里发的动画表情（贴纸）也走 NapCat image 段，别当成「图片」
         return CQ_NAME.get(kind, "")
