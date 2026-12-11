@@ -832,10 +832,11 @@ const hm=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const hh=h=>pad(h)+":00";
 const sameDay=(a,b)=>a.toDateString()===b.toDateString();
 const HR=3600, DAY=24*HR, SOON=48*HR, nowS=()=>Date.now()/1000;  // 前端「当前秒级时间戳」与「一天的秒数」只在这里定义
+const tsDate=ts=>new Date(ts*1e3);  // 秒级时间戳转 Date 只在这里
 const nearDay=d=>sameDay(d,new Date())?"今天":sameDay(d,new Date(Date.now()-DAY*1e3))?"昨天":"";
-const ago=ts=>{if(!ts)return"—";const s=nowS()-ts,d=new Date(ts*1000);if(s<60)return"刚刚";if(s<3600)return`${s/60|0} 分钟前`;
+const ago=ts=>{if(!ts)return"—";const s=nowS()-ts,d=tsDate(ts);if(s<60)return"刚刚";if(s<3600)return`${s/60|0} 分钟前`;
   return`${nearDay(d)||mdate(d)} ${hm(d)}`};
-const dayLabel=ts=>{const d=new Date(ts*1000);return nearDay(d)||`${mdate(d)} ${wk(d)}`};
+const dayLabel=ts=>{const d=tsDate(ts);return nearDay(d)||`${mdate(d)} ${wk(d)}`};
 const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
 const avc=s=>`hsl(${hue(s)} 30% 52%)`;
 const tok=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();
@@ -1122,7 +1123,7 @@ function bindHome(m){
   $$(".todo").forEach(el=>{if(!el._b){el._b=1;bindTodo(el,m)}});
 }
 /* 「稍后提醒」按钮文案：已设了提醒就写出几点，不用再点开确认；到点后回到默认 */
-function snzLbl(ts){if(!(ts>nowS()))return"稍后提醒";const d=new Date(ts*1e3);return`${nearDay(d)?"":"明天 "}${hm(d)} 提醒`}
+function snzLbl(ts){if(!(ts>nowS()))return"稍后提醒";const d=tsDate(ts);return`${nearDay(d)?"":"明天 "}${hm(d)} 提醒`}
 /* 「稍后提醒」可选项：晚于截止时间的选项没有意义，不给；一个都不剩时只留取消 */
 function snzOpts(due,on){
   const now=nowS(),t9=new Date();t9.setHours(9,0,0,0);if(t9.getTime()/1e3<=now)t9.setDate(t9.getDate()+1);
@@ -1733,7 +1734,7 @@ function msgHtml(ms,st){
     const dl=dayLabel(m.ts);if(dl!==lastDay){h+=`<div class="day">${dl}</div>`;lastDay=dl;lastSender=""}
     const cont=m.sender===lastSender&&m.ts-lastTs<300;lastSender=m.sender;lastTs=m.ts;
     h+=`<div class="m ${cont?"cont":""} ${m.at_me?"atme":""}" data-s="${esc(m.sender)}" data-t="${esc(m.text)}" data-id="${m.id}">${avEl(m.sender,"av sm")}
-      <div class="mb">${cont?"":`<div class="who">${esc(m.sender)} · ${hm(new Date(m.ts*1000))}</div>`}<div class="bub">${bubText(m)}${m.imgs&&m.imgs.length?`<div class="thumbs">${m.imgs.map(u=>`<img loading="lazy" decoding="async" width="120" height="120" referrerpolicy="no-referrer" src="${esc(u)}" alt="图片，点按放大" role="button" tabindex="0" onerror="imgGone(this)">`).join("")}</div>`:""}</div></div></div>`;
+      <div class="mb">${cont?"":`<div class="who">${esc(m.sender)} · ${hm(tsDate(m.ts))}</div>`}<div class="bub">${bubText(m)}${m.imgs&&m.imgs.length?`<div class="thumbs">${m.imgs.map(u=>`<img loading="lazy" decoding="async" width="120" height="120" referrerpolicy="no-referrer" src="${esc(u)}" alt="图片，点按放大" role="button" tabindex="0" onerror="imgGone(this)">`).join("")}</div>`:""}</div></div></div>`;
   }
   return {h,st:{day:lastDay,sender:lastSender,ts:lastTs,id:ms.length?Math.max(st.id||0,...ms.map(m=>m.id)):st.id}};
 }
