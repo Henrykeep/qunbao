@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.31"
+VERSION = "0.44.32"
 
 
 
@@ -812,6 +812,9 @@ def dicts(v) -> list:
     return [x for x in v if isinstance(x, dict)] if isinstance(v, list) else []
 
 
+from qq_notice import describe as describe_notice  # noqa: E402
+
+
 async def qq_private_notice(e: dict, kind: str, uid: str, me: str):
     """NapCat 的私聊通知（没有 group_id）：老师/辅导员发文件、戳你、成为好友、私聊撤回；一律记成私聊里@我的系统提示。"""
     other = uid not in ("0", "None", "", me)
@@ -845,16 +848,10 @@ async def qq_notice(e: dict):
     if not gid:
         await qq_private_notice(e, kind, uid, me)
         return
-    if kind == "group_upload":
-        # 课件/通知附件：NapCat 有时只发 notice 不发消息，补一条「[文件]文件名」；自己传的不记
-        name = str((e.get("file") if isinstance(e.get("file"), dict) else {}).get("name") or "").strip()
-        if name and uid != me:
-            who = _QQ_NAMES.get(uid) or uid
-            await save("QQ", await group_name(gid), who, f"[文件]{name[:60]}", e.get("time"), dedup=True)
-    elif kind == "notify" and e.get("sub_type") == "poke" and str(e.get("target_id")) == me and uid != me:
-        # 群里有人戳了你：多半是在叫你，记一条@我的系统提示（戳别人、自己戳不记）
-        who = _QQ_NAMES.get(uid) or uid
-        await save("QQ", await group_name(gid), "系统", f"[系统]{who}戳了你一下", e.get("time"), True, dedup=True)
+    hit = describe_notice(e, me, _QQ_NAMES.get(uid) or uid)
+    if hit:
+        sender, txt, at = hit
+        await save("QQ", await group_name(gid), sender, txt, e.get("time"), at, dedup=True)
     elif kind == "notify" and e.get("sub_type") == "group_name" and str(e.get("name_new") or "").strip():
         # 群改名：立刻换名并把历史搬到新名下，不等群名缓存过期（期间新消息会散落成两个群）
         new = str(e["name_new"]).strip()
@@ -869,26 +866,6 @@ async def qq_notice(e: dict):
             await save("QQ", await group_name(gid), "系统", f"[系统]设为精华：{t[:80]}", e.get("time"), dedup=True)
     elif kind == "group_recall" and e.get("message_id"):
         await qq_recall(e)
-    elif kind == "group_ban" and uid in ("0", "None", ""):
-        # 全员禁言（user_id 为 0）：开了群里随后会安静；记一条系统提示，不@我
-        txt = "本群开启了全员禁言" if e.get("sub_type") == "ban" else "本群解除了全员禁言"
-        await save("QQ", await group_name(gid), "系统", f"[系统]{txt}", e.get("time"), dedup=True)
-    elif kind == "group_ban" and uid == me:
-        # 自己被禁言：之后发不了言却不知道原因，记一条@我的系统提示（解禁 duration=0）
-        mins = int_or(e.get("duration")) // 60
-        txt = f"你被管理员禁言了{mins}分钟" if e.get("sub_type") == "ban" and mins else "你被解除禁言了"
-        await save("QQ", await group_name(gid), "系统", f"[系统]{txt}", e.get("time"), True, dedup=True)
-    elif kind == "group_admin" and uid == me:
-        # 自己被设为/取消管理员：群里常随即有人让你发通知/收材料，记一条@我的系统提示
-        txt = "你被设为本群管理员" if e.get("sub_type") == "set" else "你的本群管理员被取消了"
-        await save("QQ", await group_name(gid), "系统", f"[系统]{txt}", e.get("time"), True, dedup=True)
-    elif kind == "group_increase" and uid == me:
-        # 自己被拉进/加入新群：群在原文里出现得没头没尾，先记一条系统提示（别人入群不记）
-        await save("QQ", await group_name(gid), "系统", "[系统]你加入了这个群", e.get("time"), dedup=True)
-    elif kind == "group_decrease" and e.get("sub_type") in ("kick_me", "disband"):
-        # 自己被踢出/群被解散：群从此静默，用户却不知道，记一条@我的系统提示
-        txt = "你被移出了这个群" if e.get("sub_type") == "kick_me" else "这个群已被解散"
-        await save("QQ", await group_name(gid), "系统", f"[系统]{txt}", e.get("time"), True, dedup=True)
 
 
 async def qq_request(e: dict):
