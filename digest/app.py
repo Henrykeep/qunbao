@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.48"
+VERSION = "0.44.49"
 
 
 
@@ -1063,6 +1063,19 @@ def _llm_success(out_j, kind):
     llm_log(kind)
 
 
+async def _llm_post(body):
+    """发一次大模型请求：返回 (去掉思考块的正文, 原始 JSON)；HTTP/格式错误原样抛给 llm() 分类处理。"""
+    async with httpx.AsyncClient(timeout=LLM_TIMEOUT) as cl:
+        r = await cl.post(f"{LLM_BASE}/chat/completions", json=body,
+                          headers={"Authorization": f"Bearer {LLM_KEY}"})
+        r.raise_for_status()
+        out_j = r.json()
+        out = out_j["choices"][0]["message"]["content"]
+        if not isinstance(out, str):
+            raise ValueError("empty content")
+        return _THINK_RE.sub("", out).strip(), out_j  # 推理型模型（R1/Qwen3 等）会把思考过程放进正文，不能当答案或 JSON
+
+
 async def llm(messages, as_json=False):
     if not LLM_KEY:
         LLM_STATE.update(ok=False, err="还没配置大模型：在 .env 里设置 LLM_API_KEY", ts=_now(), code=-1)
@@ -1080,17 +1093,9 @@ async def llm(messages, as_json=False):
             await asyncio.sleep(clamp(wait, 0, 120))
         _CALL_TS.append(_clock())  # 自动整理的全局限速看这个（含失败重试的请求）
         try:
-            async with httpx.AsyncClient(timeout=LLM_TIMEOUT) as cl:
-                r = await cl.post(f"{LLM_BASE}/chat/completions", json=body,
-                                  headers={"Authorization": f"Bearer {LLM_KEY}"})
-                r.raise_for_status()
-                out_j = r.json()
-                out = out_j["choices"][0]["message"]["content"]
-                if not isinstance(out, str):
-                    raise ValueError("empty content")
-                out = _THINK_RE.sub("", out).strip()  # 推理型模型（R1/Qwen3 等）会把思考过程放进正文，不能当答案或 JSON
-                _llm_success(out_j, kind)
-                return out
+            out, out_j = await _llm_post(body)
+            _llm_success(out_j, kind)
+            return out
         except httpx.HTTPStatusError as ex:
             code = ex.response.status_code
             if is_censored(code, ex.response.text):
