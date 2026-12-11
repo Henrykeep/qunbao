@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.30"
+VERSION = "0.44.31"
 
 
 
@@ -812,32 +812,39 @@ def dicts(v) -> list:
     return [x for x in v if isinstance(x, dict)] if isinstance(v, list) else []
 
 
+async def qq_private_notice(e: dict, kind: str, uid: str, me: str):
+    """NapCat 的私聊通知（没有 group_id）：老师/辅导员发文件、戳你、成为好友、私聊撤回；一律记成私聊里@我的系统提示。"""
+    other = uid not in ("0", "None", "", me)
+    who = _QQ_NAMES.get(uid) or uid
+    chat = f"私聊·{who}"
+    if kind == "friend_recall" and e.get("message_id"):
+        await qq_recall(e)
+    elif kind == "offline_file" and isinstance(e.get("file"), dict) and other:
+        # NapCat 只发 notice 不发消息：记成「[文件]文件名」
+        name = str(e["file"].get("name") or "").strip()
+        if name:
+            await save("QQ", chat, who, f"[文件]{name[:60]}", e.get("time"), True, dedup=True)
+    elif kind == "notify" and e.get("sub_type") == "poke" and str(e.get("target_id")) == me and other:
+        # 辅导员/同学戳一下多半在催你，与群里被戳同样记成@我的系统提示
+        await save("QQ", chat, "系统", f"[系统]{who}戳了你一下", e.get("time"), True, dedup=True)
+    elif kind == "friend_add" and other:
+        # 你同意了好友申请：此后私聊才会有消息，先记一条接上申请那条
+        await save("QQ", chat, "系统", "[系统]你们已成为好友", e.get("time"), True, dedup=True)
+
+
+async def qq_recall(e: dict):
+    """有人撤回：发错的截止时间/群号别留在原文里；已入库的这条改成「撤回了一条消息」并清掉@我标记（否则原文/群列表留着空的红点；按噪音处理，已生成的待办不动）。"""
+    with db() as c:
+        c.execute("UPDATE msgs SET text='撤回了一条消息', img='', at_me=0 WHERE source='QQ' AND mid=?", (str(e["message_id"]),))
+
+
 async def qq_notice(e: dict):
-    """NapCat 的群通知：只挑对用户有用的补进原文（群文件上传、自己被禁言/解禁/被踢出群/管理员变动、全员禁言），其余忽略。"""
+    """NapCat 的群通知：只挑对用户有用的补进原文（群文件上传、自己被禁言/解禁/被踢出群/管理员变动、全员禁言），其余忽略；私聊通知见 qq_private_notice。"""
     gid = int_or(e.get("group_id"))
     kind, uid, me = e.get("notice_type"), str(e.get("user_id")), str(e.get("self_id"))
     if not gid:
-        if kind == "friend_recall" and e.get("message_id"):
-            kind = "group_recall"  # 私聊撤回同样处理（只改 msgs 那条，不需要群）
-        elif kind == "offline_file" and isinstance(e.get("file"), dict) and uid not in ("0", "None", "", me):
-            # 老师/班委私聊发来的文件：NapCat 只发 notice 不发消息，记成私聊里@我的「[文件]文件名」
-            name = str(e["file"].get("name") or "").strip()
-            if name:
-                await save("QQ", f"私聊·{_QQ_NAMES.get(uid) or uid}", _QQ_NAMES.get(uid) or uid,
-                           f"[文件]{name[:60]}", e.get("time"), True, dedup=True)
-            return
-        elif kind == "notify" and e.get("sub_type") == "poke" and str(e.get("target_id")) == me and uid not in ("0", "None", "", me):
-            # 私聊里被戳：辅导员/同学戳一下多半在催你，与群里被戳同样记成@我的系统提示
-            who = _QQ_NAMES.get(uid) or uid
-            await save("QQ", f"私聊·{who}", "系统", f"[系统]{who}戳了你一下", e.get("time"), True, dedup=True)
-            return
-        elif kind == "friend_add" and uid not in ("0", "None", "", me):
-            # 你同意了辅导员/同学的好友申请：此后私聊才会有消息，先记一条系统提示接上申请那条
-            who = _QQ_NAMES.get(uid) or uid
-            await save("QQ", f"私聊·{who}", "系统", "[系统]你们已成为好友", e.get("time"), True, dedup=True)
-            return
-        else:
-            return
+        await qq_private_notice(e, kind, uid, me)
+        return
     if kind == "group_upload":
         # 课件/通知附件：NapCat 有时只发 notice 不发消息，补一条「[文件]文件名」；自己传的不记
         name = str((e.get("file") if isinstance(e.get("file"), dict) else {}).get("name") or "").strip()
@@ -861,9 +868,7 @@ async def qq_notice(e: dict):
         if t and t != "撤回了一条消息":
             await save("QQ", await group_name(gid), "系统", f"[系统]设为精华：{t[:80]}", e.get("time"), dedup=True)
     elif kind == "group_recall" and e.get("message_id"):
-        # 有人撤回：发错的截止时间/群号别留在原文里；已入库的这条改成「撤回了一条消息」并清掉@我标记（否则原文/群列表留着空的红点；按噪音处理，已生成的待办不动）
-        with db() as c:
-            c.execute("UPDATE msgs SET text='撤回了一条消息', img='', at_me=0 WHERE source='QQ' AND mid=?", (str(e["message_id"]),))
+        await qq_recall(e)
     elif kind == "group_ban" and uid in ("0", "None", ""):
         # 全员禁言（user_id 为 0）：开了群里随后会安静；记一条系统提示，不@我
         txt = "本群开启了全员禁言" if e.get("sub_type") == "ban" else "本群解除了全员禁言"
