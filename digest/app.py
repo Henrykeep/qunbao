@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.51"
+VERSION = "0.44.52"
 
 
 
@@ -1343,6 +1343,11 @@ def item_dict(r) -> dict:
     return d
 
 
+def _expire_items(c, ids, now):
+    """把事项标为 expired（收起、可在设置恢复）的唯一入口：模型 close 与自动收起共用。"""
+    c.executemany("UPDATE items SET status='expired', updated_ts=? WHERE id=?", [(int(now), i) for i in ids])
+
+
 def _patch_item(c, it: dict, new: dict, now: int) -> bool:
     """把模型给的新字段写进已有事项（只写有值且变了的；urgency 非法丢弃；截止时间变了重新提醒一次）。"""
     f = {k: str(new[k])[:200] for k in ITEM_FIELDS if new.get(k) not in (None, "") and str(new[k]) != str(it[k])}
@@ -1412,7 +1417,7 @@ def apply_changes(source, chat, d: dict, at_ids=frozenset(), now=None) -> bool:
         for x in d.get("close") or []:
             it = cur.get(_int(x.get("id") if isinstance(x, dict) else x))
             if it and it["status"] == "open" and not it["pinned"]:
-                c.execute("UPDATE items SET status='expired', updated_ts=? WHERE id=?", (now, it["id"]))
+                _expire_items(c, [it["id"]], now)
                 it["status"] = "expired"; changed = True
         recent = [it for it in cur.values() if it["status"] in ("open", "rebuild") or (it["updated_ts"] or 0) >= now - 7 * 86400]
         for n in d.get("new") or []:
@@ -1622,7 +1627,7 @@ def expire_items(now=None):
                            "AND 'item:'||id NOT IN (SELECT k FROM snooze WHERE until>?)",
                            (int(now) - STALE_TODO_DAYS * 86400, int(now))).fetchall():
             dead.add(r["id"])  # 没截止的待办没有「过期」可言，不收的话会在首页越堆越多
-        c.executemany("UPDATE items SET status='expired', updated_ts=? WHERE id=?", [(int(now), i) for i in dead])
+        _expire_items(c, dead, now)
         n = len(dead)
         n_notice = c.execute("UPDATE items SET status='expired', updated_ts=? WHERE status='open' AND kind='notice' AND pinned=0 AND updated_ts<? "
                        "AND 'item:'||id NOT IN (SELECT k FROM snooze WHERE until>?)",  # 挂着稍后提醒的通知同待办一样不收
