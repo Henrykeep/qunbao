@@ -5288,3 +5288,13 @@ def test_onebot_group_ban_notice_self_only():
     ms = c.get("/api/messages?chat=班级群", headers=AUTH).json()
     assert [m["text"] for m in ms] == ["[系统]你被管理员禁言了10分钟"]
     assert ms[0]["at_me"]
+
+
+def test_onebot_kicked_notice():
+    app_mod._group_names[79] = "社团群"
+    e = {"post_type": "notice", "notice_type": "group_decrease", "sub_type": "kick_me", "group_id": 79,
+         "self_id": 9, "user_id": 9, "time": int(time.time())}
+    c.post("/onebot", json=e)
+    c.post("/onebot", json=dict(e, sub_type="leave", user_id=5))  # 别人退群不记
+    ms = c.get("/api/messages?chat=社团群", headers=AUTH).json()
+    assert [m["text"] for m in ms] == ["[系统]你被移出了这个群"] and ms[0]["at_me"]
