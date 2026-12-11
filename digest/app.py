@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.36"
+VERSION = "0.44.37"
 
 
 
@@ -2753,32 +2753,41 @@ def state_body(d, H, latest_id, pv, srcs, s):
     return body
 
 
+def _state_rows(c, now, id, hours):
+    """/api/state 要的原始行：一次连接里读完（当前期、时间窗内的@我/各群条数/网址消息、在线时间点、自动收起数）。"""
+    d = digest_by_id(c, id) if id else latest_digest(c)
+    # 切「今天/3天/7天」只是换个时间范围看已经整理好的事项：现拼，不调模型、不重新整理、不新建一期
+    H = hours if (hours in (24, 72, 168) and not id and d) else (d["hours"] if d else 24)
+    span = H * 3600
+    latest_id = c.execute("SELECT MAX(id) i FROM digests").fetchone()["i"]
+    pv = c.execute("SELECT body FROM digests WHERE id<? ORDER BY id DESC LIMIT 1", (d["id"],)).fetchone() if d else None
+    ref = now if (not d or d["id"] == latest_id) else d["ts"]
+    ats = c.execute("SELECT id, ts, source, chat, sender, text FROM msgs WHERE at_me=1 AND ts>=? AND ts<=? ORDER BY ts DESC LIMIT 30",
+                    (ref - span, ref + 3600 * 24)).fetchall()
+    per = c.execute("SELECT source, chat, COUNT(*) n FROM msgs WHERE ts>=? AND ts<=? GROUP BY source, chat",
+                    (ref - span, ref)).fetchall()
+    link_rows = c.execute("SELECT ts, source, chat, sender, text FROM msgs WHERE text LIKE '%http%' AND ts>=? AND ts<=? ORDER BY ts DESC LIMIT 300",
+                          (ref - span, ref)).fetchall()
+    today = c.execute("SELECT COUNT(*) n FROM msgs WHERE ts>=?", (now - 86400,)).fetchone()["n"]
+    last = c.execute("SELECT MAX(ts) t FROM msgs").fetchone()["t"]
+    hb_ts = kv_int("heartbeat", 0, c) or None
+    seen_wx = kv_int("seen_wx", 0, c)
+    last_qq = c.execute("SELECT MAX(ts) t FROM msgs WHERE source='QQ'").fetchone()["t"]
+    last_wx = c.execute("SELECT MAX(ts) t FROM msgs WHERE source='微信'").fetchone()["t"]
+    ex = c.execute("SELECT COUNT(*) n, MAX(updated_ts) t FROM items WHERE " + EXPIRED_TODO_WHERE,
+                   (now - EXPIRED_HINT_DAYS * 86400,)).fetchone()
+    return {"d": d, "H": H, "latest_id": latest_id, "pv": pv, "ats": ats, "per": per, "link_rows": link_rows,
+            "today": today, "last": last, "hb_ts": hb_ts, "seen_wx": seen_wx, "last_qq": last_qq, "last_wx": last_wx, "ex": ex}
+
+
 @app.get("/api/state", dependencies=[Depends(auth)])
 def state(id: int | None = None, hours: int | None = None):
     now = _now()
     with db() as c:
-        d = digest_by_id(c, id) if id else latest_digest(c)
-        # 切「今天/3天/7天」只是换个时间范围看已经整理好的事项：现拼，不调模型、不重新整理、不新建一期
-        H = hours if (hours in (24, 72, 168) and not id and d) else (d["hours"] if d else 24)
-        span = H * 3600
-        latest_id = c.execute("SELECT MAX(id) i FROM digests").fetchone()["i"]
-        pv = c.execute("SELECT body FROM digests WHERE id<? ORDER BY id DESC LIMIT 1", (d["id"],)).fetchone() if d else None
-        ref = now if (not d or d["id"] == latest_id) else d["ts"]
-        ats = c.execute("SELECT id, ts, source, chat, sender, text FROM msgs WHERE at_me=1 AND ts>=? AND ts<=? ORDER BY ts DESC LIMIT 30",
-                        (ref - span, ref + 3600 * 24)).fetchall()
-        per = c.execute("SELECT source, chat, COUNT(*) n FROM msgs WHERE ts>=? AND ts<=? GROUP BY source, chat",
-                        (ref - span, ref)).fetchall()
-        link_rows = c.execute("SELECT ts, source, chat, sender, text FROM msgs WHERE text LIKE '%http%' AND ts>=? AND ts<=? ORDER BY ts DESC LIMIT 300",
-                              (ref - span, ref)).fetchall()
-        today = c.execute("SELECT COUNT(*) n FROM msgs WHERE ts>=?", (now - 86400,)).fetchone()["n"]
-        last = c.execute("SELECT MAX(ts) t FROM msgs").fetchone()["t"]
-        hb_ts = kv_int("heartbeat", 0, c) or None
-        seen_wx = kv_int("seen_wx", 0, c)
-        last_qq = c.execute("SELECT MAX(ts) t FROM msgs WHERE source='QQ'").fetchone()["t"]
-        last_wx = c.execute("SELECT MAX(ts) t FROM msgs WHERE source='微信'").fetchone()["t"]
-        latest = latest_id
-        ex = c.execute("SELECT COUNT(*) n, MAX(updated_ts) t FROM items WHERE " + EXPIRED_TODO_WHERE,
-                       (now - EXPIRED_HINT_DAYS * 86400,)).fetchone()
+        R = _state_rows(c, now, id, hours)
+    d, H, latest_id, pv, ats, per = R["d"], R["H"], R["latest_id"], R["pv"], R["ats"], R["per"]
+    today, last, hb_ts, seen_wx, last_qq, last_wx = R["today"], R["last"], R["hb_ts"], R["seen_wx"], R["last_qq"], R["last_wx"]
+    link_rows, ex, latest = R["link_rows"], R["ex"], latest_id
     srcs = {r["chat"]: r["source"] for r in per}  # 群→来源直接取自上面按群计数的结果，不再单查一遍
     s = settings()
     body = state_body(d, H, latest_id, pv, srcs, s)
