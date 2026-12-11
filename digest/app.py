@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.14"
+VERSION = "0.44.15"
 
 
 
@@ -815,9 +815,12 @@ def dicts(v) -> list:
 async def qq_notice(e: dict):
     """NapCat 的群通知：只挑对用户有用的补进原文（群文件上传、自己被禁言/解禁/被踢出群/管理员变动、全员禁言），其余忽略。"""
     gid = int_or(e.get("group_id"))
-    if not gid:
-        return
     kind, uid, me = e.get("notice_type"), str(e.get("user_id")), str(e.get("self_id"))
+    if not gid:
+        if kind == "friend_recall" and e.get("message_id"):
+            kind = "group_recall"  # 私聊撤回同样处理（只改 msgs 那条，不需要群）
+        else:
+            return
     if kind == "group_upload":
         # 课件/通知附件：NapCat 有时只发 notice 不发消息，补一条「[文件]文件名」；自己传的不记
         name = str((e.get("file") if isinstance(e.get("file"), dict) else {}).get("name") or "").strip()
@@ -873,7 +876,7 @@ async def onebot(req: Request):
     else:
         chat, at_me = f"私聊·{sender}", True
     await save("QQ", chat, sender, clean_cq(raw, self_id), e.get("time"), at_me, cq_images(raw),
-               mid=e.get("message_id") if e.get("message_type") == "group" else "")
+               mid=e.get("message_id"))
     return {}
 
 
