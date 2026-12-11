@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.37"
+VERSION = "0.44.38"
 
 
 
@@ -2228,6 +2228,42 @@ async def supervise(name: str, make, retry: float = 5.0, cap: float = 120.0):
             wait = clamp(wait * 2, 0, cap)
 
 
+async def _timed_digests(s, now, last):
+    """整点总结 + 周日晚周报；返回 (本轮是否跑了, 更新后的已跑集合)。"""
+    ran = False
+    if now.hour in digest_hours(s) and (now.date(), now.hour) not in last:
+        ran = True
+        last = {(now.date(), now.hour)}
+        try:
+            d = await make_digest(24)
+            if s.get("push_digest"):
+                n = len([t for t in d.get("todos", []) if not t.get("done")])
+                await push(("群报 · " + (f"{n} 件待办" if n else "没什么要你管的")), d.get("headline", ""), force=True, web=False)
+        except Exception as ex:
+            _log.warning("自动总结失败: %s", ex)
+    if (s.get("weekly_digest") and now.weekday() == 6 and now.hour == 20
+            and ("wk", now.date()) not in last):
+        last = last | {("wk", now.date())}
+        ran = True
+        try:
+            d = await make_digest(168)
+            if s.get("push_digest"):
+                await push(weekly_title(d), f"{d.get('count', 0)} 条消息 · {d.get('chats', 0)} 个群。" + d.get("headline", ""), force=True, web=False)
+        except Exception as ex:
+            _log.warning("周报失败: %s", ex)
+    return ran, last
+
+
+async def _daily_prune(now):
+    """每天清理过期消息+备份。"""
+    if now.hour >= 4 and kv_get("pruned_day") != _today():  # 每天清理过期消息+备份：4 点后第一次醒来就做，记在库里——4 点那会儿服务不在（重启/升级）也会补上，重启也不会重做
+        kv_set("pruned_day", _today())
+        with contextlib.suppress(Exception):
+            probs = await asyncio.to_thread(prune_db)
+            if probs:  # 备份失败 / 磁盘将满：不再只写日志，Bark 提醒一次（每天凌晨最多一条）
+                await push("群报需要留意", "；".join(probs), key="sys-health", force=True, level="active", web=False)
+
+
 async def scheduler():
     async def loop():
         last, qq_cleaned = set(), 0.0
@@ -2241,27 +2277,7 @@ async def scheduler():
         while True:
             now = _nowdt()
             s = settings()
-            ran = False
-            if now.hour in digest_hours(s) and (now.date(), now.hour) not in last:
-                ran = True
-                last = {(now.date(), now.hour)}
-                try:
-                    d = await make_digest(24)
-                    if s.get("push_digest"):
-                        n = len([t for t in d.get("todos", []) if not t.get("done")])
-                        await push(("群报 · " + (f"{n} 件待办" if n else "没什么要你管的")), d.get("headline", ""), force=True, web=False)
-                except Exception as ex:
-                    _log.warning("自动总结失败: %s", ex)
-            if (s.get("weekly_digest") and now.weekday() == 6 and now.hour == 20
-                    and ("wk", now.date()) not in last):
-                last = last | {("wk", now.date())}
-                ran = True
-                try:
-                    d = await make_digest(168)
-                    if s.get("push_digest"):
-                        await push(weekly_title(d), f"{d.get('count', 0)} 条消息 · {d.get('chats', 0)} 个群。" + d.get("headline", ""), force=True, web=False)
-                except Exception as ex:
-                    _log.warning("周报失败: %s", ex)
+            ran, last = await _timed_digests(s, now, last)
             if not ran and s.get("auto_on"):
                 try:  # 截止过了 / 通知过期：代码规则关闭（不调模型），首页跟着更新
                     if expire_items():
@@ -2282,12 +2298,7 @@ async def scheduler():
                 qq_cleaned = _clock()
                 with contextlib.suppress(Exception):
                     await asyncio.to_thread(clean_qq_cache)
-            if now.hour >= 4 and kv_get("pruned_day") != _today():  # 每天清理过期消息+备份：4 点后第一次醒来就做，记在库里——4 点那会儿服务不在（重启/升级）也会补上，重启也不会重做
-                kv_set("pruned_day", _today())
-                with contextlib.suppress(Exception):
-                    probs = await asyncio.to_thread(prune_db)
-                    if probs:  # 备份失败 / 磁盘将满：不再只写日志，Bark 提醒一次（每天凌晨最多一条）
-                        await push("群报需要留意", "；".join(probs), key="sys-health", force=True, level="active", web=False)
+            await _daily_prune(now)
             await asyncio.sleep(60)
     return asyncio.gather(supervise("定时任务", loop), supervise("自动整理", auto_loop))
 
