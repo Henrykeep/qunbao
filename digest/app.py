@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.13"
+VERSION = "0.44.14"
 
 
 
@@ -813,7 +813,7 @@ def dicts(v) -> list:
 
 
 async def qq_notice(e: dict):
-    """NapCat 的群通知：只挑对用户有用的补进原文（群文件上传、自己被禁言/解禁/被踢出群/管理员变动），其余忽略。"""
+    """NapCat 的群通知：只挑对用户有用的补进原文（群文件上传、自己被禁言/解禁/被踢出群/管理员变动、全员禁言），其余忽略。"""
     gid = int_or(e.get("group_id"))
     if not gid:
         return
@@ -828,6 +828,10 @@ async def qq_notice(e: dict):
         # 有人撤回：发错的截止时间/群号别留在原文里；已入库的这条改成「撤回了一条消息」（按噪音处理，已生成的待办不动）
         with db() as c:
             c.execute("UPDATE msgs SET text='撤回了一条消息', img='' WHERE source='QQ' AND mid=?", (str(e["message_id"]),))
+    elif kind == "group_ban" and uid in ("0", "None", ""):
+        # 全员禁言（user_id 为 0）：开了群里随后会安静；记一条系统提示，不@我
+        txt = "本群开启了全员禁言" if e.get("sub_type") == "ban" else "本群解除了全员禁言"
+        await save("QQ", await group_name(gid), "系统", f"[系统]{txt}", e.get("time"), dedup=True)
     elif kind == "group_ban" and uid == me:
         # 自己被禁言：之后发不了言却不知道原因，记一条@我的系统提示（解禁 duration=0）
         mins = int_or(e.get("duration")) // 60
