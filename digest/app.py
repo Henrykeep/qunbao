@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.38"
+VERSION = "0.44.39"
 
 
 
@@ -1046,13 +1046,29 @@ def llm_calls_since(sec: int = 3600) -> dict:
 _THINK_RE = re.compile(r"<think>.*?(?:</think>|\Z)", re.S | re.I)
 
 
+_LLM_KINDS = (("【群更新】", "chat"), ("【头条】", "head"), ("【问答】", "ask"), ("【群简报】", "brief"))
+
+
+def _llm_kind(sysm):
+    """按系统提示开头判断这次调用属于哪类（统计用）。"""
+    return next((v for k, v in _LLM_KINDS if sysm.startswith(k)), "other")
+
+
+def _llm_success(out_j, kind):
+    """一次调用成功后的全部记账：状态恢复、最近成功时间、调用/token 计数、分类日志。"""
+    LLM_STATE.update(ok=True, err="", ts=_now(), code=0, fail_since=0)
+    LLM_LAST_OK[0] = _clock()
+    kv_add("llm_calls", 1)
+    kv_add("llm_tokens", _int((out_j.get("usage") or {}).get("total_tokens")) or 0)
+    llm_log(kind)
+
+
 async def llm(messages, as_json=False):
     if not LLM_KEY:
         LLM_STATE.update(ok=False, err="还没配置大模型：在 .env 里设置 LLM_API_KEY", ts=_now(), code=-1)
         raise HTTPException(500, "请先在 .env 里设置 LLM_API_KEY", headers={"x-llm-code": "-1"})
     sysm = str((messages or [{}])[0].get("content") or "")
-    kind = next((v for k, v in (("【群更新】", "chat"), ("【头条】", "head"), ("【问答】", "ask"), ("【群简报】", "brief"))
-                 if sysm.startswith(k)), "other")
+    kind = _llm_kind(sysm)
     code = 0
     body = {"model": LLM_MODEL, "messages": messages, "temperature": 0.2}
     if as_json:
@@ -1073,11 +1089,7 @@ async def llm(messages, as_json=False):
                 if not isinstance(out, str):
                     raise ValueError("empty content")
                 out = _THINK_RE.sub("", out).strip()  # 推理型模型（R1/Qwen3 等）会把思考过程放进正文，不能当答案或 JSON
-                LLM_STATE.update(ok=True, err="", ts=_now(), code=0, fail_since=0)
-                LLM_LAST_OK[0] = _clock()
-                kv_add("llm_calls", 1)
-                kv_add("llm_tokens", _int((out_j.get("usage") or {}).get("total_tokens")) or 0)
-                llm_log(kind)
+                _llm_success(out_j, kind)
                 return out
         except httpx.HTTPStatusError as ex:
             code = ex.response.status_code
