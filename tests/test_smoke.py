@@ -5622,3 +5622,11 @@ def test_held_body_shows_arrival_time():
     out = A._held_body([("群A", "交作业"), ("群A", "交作业")], stamps={("群A", "交作业"): ts})
     assert out == "· 02:13 群A：交作业 ×2"
     assert A._held_body([("a", "b")]) == "· a：b"
+
+
+def test_held_at_marks_other_days():
+    import app as A
+    n = A._now()
+    assert A._held_at(n) == A._dt(n).strftime("%H:%M") + " "
+    assert A._held_at(n - 86400).startswith("昨天 ")
+    assert A._held_at(n - 3 * 86400)[2] == "-"
