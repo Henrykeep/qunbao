@@ -5375,3 +5375,12 @@ def test_onebot_essence_notice_quotes_original():
     c.post("/onebot", json=dict(n, message_id=1))  # 找不到原消息不记
     ms = c.get("/api/messages?chat=精华群", headers=AUTH).json()
     assert [x["text"] for x in ms] == ["周五前交报名表", "[系统]设为精华：周五前交报名表"]
+
+
+def test_onebot_friend_request_recorded():
+    r = {"post_type": "request", "request_type": "friend", "user_id": 4242, "comment": "我是辅导员王老师",
+         "self_id": 9, "time": int(time.time())}
+    c.post("/onebot", json=r)
+    c.post("/onebot", json=dict(r, request_type="group"))  # 群申请不记
+    ms = c.get("/api/messages?chat=私聊·4242", headers=AUTH).json()
+    assert [x["text"] for x in ms] == ["[系统]对方申请加你为好友：我是辅导员王老师"]
