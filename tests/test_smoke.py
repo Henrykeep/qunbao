@@ -5411,3 +5411,14 @@ def test_onebot_notice_failure_does_not_500(monkeypatch):
     monkeypatch.setattr(app_mod, "qq_notice", boom)
     r = c.post("/onebot", json={"post_type": "notice", "notice_type": "group_upload", "group_id": 1})
     assert r.status_code == 200
+
+
+def test_qq_short_reply_gets_quote():
+    app_mod._group_names[77] = "回复测试群"
+    base = {"post_type": "message", "message_type": "group", "group_id": 77, "self_id": 9, "sender": {"card": "甲"}}
+    c.post("/onebot", json={**base, "user_id": 2, "message_id": 5001, "raw_message": "周五下午三点开班会还是周六？", "time": 100})
+    c.post("/onebot", json={**base, "user_id": 3, "message_id": 5002, "raw_message": "[CQ:reply,id=5001]周五可以", "time": 101})
+    c.post("/onebot", json={**base, "user_id": 3, "message_id": 5003, "raw_message": "[CQ:reply,id=5001]收到", "time": 102})
+    ms = c.get("/api/messages?chat=回复测试群", headers=AUTH).json()
+    assert ms[1]["text"] == "↩「周五下午三点开班会还是周六？」周五可以"
+    assert ms[2]["text"] == "收到"
