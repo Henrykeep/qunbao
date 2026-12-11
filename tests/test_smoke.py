@@ -5384,3 +5384,12 @@ def test_onebot_friend_request_recorded():
     c.post("/onebot", json=dict(r, request_type="group"))  # 群申请不记
     ms = c.get("/api/messages?chat=私聊·4242", headers=AUTH).json()
     assert [x["text"] for x in ms] == ["[系统]对方申请加你为好友：我是辅导员王老师"]
+
+
+def test_onebot_offline_file_notice():
+    e = {"post_type": "notice", "notice_type": "offline_file", "self_id": 9, "user_id": 31,
+         "file": {"name": "实验报告模板.docx", "size": 1}, "time": int(time.time())}
+    assert c.post("/onebot", json=e).status_code == 200
+    c.post("/onebot", json=e)  # 重复不重复入库
+    ms = c.get("/api/messages?chat=私聊·31", headers=AUTH).json()
+    assert [m["text"] for m in ms] == ["[文件]实验报告模板.docx"] and ms[0]["at_me"]
