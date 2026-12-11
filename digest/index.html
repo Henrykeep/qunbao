@@ -832,7 +832,7 @@ const hm=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const hh=h=>pad(h)+":00";
 const sameDay=(a,b)=>a.toDateString()===b.toDateString();
 const DAY=86400, nowS=()=>Date.now()/1000;  // 前端「当前秒级时间戳」与「一天的秒数」只在这里定义
-const nearDay=d=>sameDay(d,new Date())?"今天":sameDay(d,new Date(Date.now()-DAY*1000))?"昨天":"";
+const nearDay=d=>sameDay(d,new Date())?"今天":sameDay(d,new Date(Date.now()-DAY*1e3))?"昨天":"";
 const ago=ts=>{if(!ts)return"—";const s=nowS()-ts,d=new Date(ts*1000);if(s<60)return"刚刚";if(s<3600)return`${s/60|0} 分钟前`;
   return`${nearDay(d)||mdate(d)} ${hm(d)}`};
 const dayLabel=ts=>{const d=new Date(ts*1000);return nearDay(d)||`${mdate(d)} ${wk(d)}`};
@@ -1063,7 +1063,7 @@ function leftTxt(ts,now,dn){// 截止前 48 小时内补「还剩 X」；已过�
   return d>0?" · 还剩"+x:" · 已过"+x;
 }
 function tickLeft(){// 刷新「还剩/已过」，不用等重绘
-  const now=Date.now()/1e3;document.querySelectorAll(".todo:not(.done) .lt[data-ts]").forEach(e=>{const x=leftTxt(+e.dataset.ts,now,false);if(e.textContent!==x)e.textContent=x;
+  const now=nowS();document.querySelectorAll(".todo:not(.done) .lt[data-ts]").forEach(e=>{const x=leftTxt(+e.dataset.ts,now,false);if(e.textContent!==x)e.textContent=x;
     const c=e.closest(".chip");if(c&&e.dataset.ts)c.classList.toggle("late",+e.dataset.ts<now)});  // 停在页面上跨过截止点：红标和「快到期或已逾期」数字一起变
   if(curView==="home"&&$("#st-soon"))updateProg();
 }
@@ -1122,10 +1122,10 @@ function bindHome(m){
   $$(".todo").forEach(el=>{if(!el._b){el._b=1;bindTodo(el,m)}});
 }
 /* 「稍后提醒」按钮文案：已设了提醒就写出几点，不用再点开确认；到点后回到默认 */
-function snzLbl(ts){if(!(ts>Date.now()/1e3))return"稍后提醒";const d=new Date(ts*1e3);return`${nearDay(d)?"":"明天 "}${hm(d)} 提醒`}
+function snzLbl(ts){if(!(ts>nowS()))return"稍后提醒";const d=new Date(ts*1e3);return`${nearDay(d)?"":"明天 "}${hm(d)} 提醒`}
 /* 「稍后提醒」可选项：晚于截止时间的选项没有意义，不给；一个都不剩时只留取消 */
 function snzOpts(due,on){
-  const now=Date.now()/1e3,t9=new Date();t9.setHours(9,0,0,0);if(t9.getTime()/1e3<=now)t9.setDate(t9.getDate()+1);
+  const now=nowS(),t9=new Date();t9.setHours(9,0,0,0);if(t9.getTime()/1e3<=now)t9.setDate(t9.getDate()+1);
   const all=[[1,"1 小时后",now+3600],[3,"3 小时后",now+10800],["tomorrow",`${nearDay(t9)?"今":"明"}早 9 点`,t9.getTime()/1e3]];
   const pre=due-3600;if(due&&pre>now+600)all.push([(pre-now)/3600,"截止前 1 小时",pre]);  // 有截止时间：对准「死线前一小时」，小时数客户端算好，服务端不需新字段
   return (on?[["off","取消提醒"]]:[]).concat(all.filter(o=>!due||o[2]<due).sort((x,y)=>x[2]-y[2]).map(o=>[o[0],o[1]]),[["","关闭"]]);
@@ -1149,7 +1149,7 @@ function bindTodo(el,m){
   el.querySelector(".snz")?.addEventListener("click",e=>{
     e.stopPropagation();const old=el.querySelector(".snzmenu");if(old){old.remove();return}
     const sm=document.createElement("div");sm.className="snzmenu acts2";
-    sm.innerHTML=snzOpts(T.due_ts,T.snz>Date.now()/1e3).map(([h,tx])=>`<button class="btn line lg${h?"":" mute"}" data-h="${h}">${tx}</button>`).join("");
+    sm.innerHTML=snzOpts(T.due_ts,T.snz>nowS()).map(([h,tx])=>`<button class="btn line lg${h?"":" mute"}" data-h="${h}">${tx}</button>`).join("");
     el.querySelector(".acts2").after(sm);
     sm.onclick=ev=>{const b=ev.target.closest("button");if(!b)return;ev.stopPropagation();sm.remove();if(!b.dataset.h)return;tick();
       const h=isNaN(b.dataset.h)?b.dataset.h:+b.dataset.h;
@@ -1241,7 +1241,7 @@ function updateProg(){
   if(bx&&bar){if(!bar._b){bx.classList.add("fold");bar._b=1;bar.onclick=()=>{bx.classList.toggle("fold");updateProg()}}
     bar.classList.toggle("on",done>0);bar.textContent=bx.classList.contains("fold")?`已完成 ${done} 项 · 展开`:`收起已完成`}
   const lb=$("#latebar");
-  if(lb){const late=$$(".todo:not(.done)").filter(e=>+e.dataset.due&&+e.dataset.due<Date.now()/1e3);  // 开学/放假回来堆了一排已逾期：一键清掉，可撤销
+  if(lb){const late=$$(".todo:not(.done)").filter(e=>+e.dataset.due&&+e.dataset.due<nowS());  // 开学/放假回来堆了一排已逾期：一键清掉，可撤销
     lb.classList.toggle("on",late.length>=2);lb.textContent=`已逾期 ${late.length} 项 · 全部标为完成`;
     lb.onclick=()=>{const ks=late.map(e=>e.querySelector(".check"));ks.forEach(c=>{c.closest(".todo")._q=1;c.onclick()});
       toast(`已清掉 ${ks.length} 项逾期`,()=>ks.forEach(c=>{c.closest(".todo")._q=1;c.onclick()}))}}
