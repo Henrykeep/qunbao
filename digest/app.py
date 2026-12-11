@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.45"
+VERSION = "0.44.46"
 
 
 
@@ -1418,6 +1418,32 @@ def apply_changes(source, chat, d: dict, at_ids=frozenset(), now=None) -> bool:
 from rules import AD_RE, EVENT_RE, WHEN_RE, CLOCK_RE, SOON_WORDS, PAST_RE, WHO_RE, EVENT_ACT, EVENT_NAME, rule_event  # noqa: E402,F401 (0.34.41 拆出)
 
 
+def _rule_apply(c, its, source, chat, r, ev, rows, now) -> bool:
+    """规则命中一条消息：已有待办就不动；模型只建成通知的改成待办；都没有就新建。返回是否改了库。"""
+    title, due, name, urg = ev
+    # 同一个发送人前后 2 分钟里单独发了一条 @全体成员：算这条通知是 @全体 的
+    allm = any(x["sender"] == r["sender"] and abs(x["ts"] - r["ts"]) <= 120 and ("@全体" in (x["text"] or "") or "@所有人" in (x["text"] or ""))
+               for x in rows)
+    urg = "high" if allm else urg
+    mine = [it for it in its if str(r["id"]) in str(it.get("msg_ids") or "").split()]
+    same = [it for it in its if name in (it["title"] or "") + (it.get("detail") or "")
+            and abs((it["first_ts"] or 0) - r["ts"]) <= 18 * 3600]
+    if any(it["kind"] == "todo" for it in mine + same):
+        return False
+    note = next((it for it in mine + same if it["kind"] == "notice" and it["status"] == "open"), None)
+    if note:  # 模型只当成「通知」：改成待办，标题写成要做的动作
+        c.execute("UPDATE items SET kind='todo', title=?, due=CASE WHEN due='' THEN ? ELSE due END, urgency=?, updated_ts=? WHERE id=?",
+                  (title, due, urg, now, note["id"]))
+        note.update(kind="todo")
+        return True
+    vals = dict(source=source, chat=chat, kind="todo", title=title, detail="", due=due, sender=str(r["sender"] or "")[:40],
+                quote=(r["text"] or "")[:200], urgency=urg, status="open", first_ts=now, updated_ts=now, msg_ids=str(r["id"]),
+                at_me=int(bool(r["at_me"])), pinned=0, reminded=0)
+    cr = c.execute(f"INSERT INTO items({','.join(vals)}) VALUES({','.join('?' * len(vals))})", tuple(vals.values()))
+    its.append({**vals, "id": cr.lastrowid, "first_ts": r["ts"]})
+    return True
+
+
 def rule_todos(source, chat, rows, s, now=None) -> bool:
     """规则兜底：模型整理完（或整理失败）后再扫一遍这批消息，查寝/点名/开会这类事没有对应待办就补一条。
     已有待办引用了这条消息、同群近期已有同类待办（包括你勾完成的）就不重复；模型只建成通知的改成待办。
@@ -1436,28 +1462,8 @@ def rule_todos(source, chat, rows, s, now=None) -> bool:
     with db() as c:
         its = [dict(x) for x in c.execute("SELECT id, kind, title, detail, status, msg_ids, first_ts FROM items WHERE source=? AND chat=? AND (status='open' OR updated_ts>=?)",
                                           (source, chat, now - 2 * 86400))]
-        for r, (title, due, name, urg) in hits:
-            # 同一个发送人前后 2 分钟里单独发了一条 @全体成员：算这条通知是 @全体 的
-            allm = any(x["sender"] == r["sender"] and abs(x["ts"] - r["ts"]) <= 120 and ("@全体" in (x["text"] or "") or "@所有人" in (x["text"] or ""))
-                       for x in rows)
-            urg = "high" if allm else urg
-            mine = [it for it in its if str(r["id"]) in str(it.get("msg_ids") or "").split()]
-            same = [it for it in its if name in (it["title"] or "") + (it.get("detail") or "")
-                    and abs((it["first_ts"] or 0) - r["ts"]) <= 18 * 3600]
-            todo = next((it for it in mine + same if it["kind"] == "todo"), None)
-            if todo:
-                continue
-            note = next((it for it in mine + same if it["kind"] == "notice" and it["status"] == "open"), None)
-            if note:  # 模型只当成「通知」：改成待办，标题写成要做的动作
-                c.execute("UPDATE items SET kind='todo', title=?, due=CASE WHEN due='' THEN ? ELSE due END, urgency=?, updated_ts=? WHERE id=?",
-                          (title, due, urg, now, note["id"]))
-                note.update(kind="todo"); changed = True
-                continue
-            vals = dict(source=source, chat=chat, kind="todo", title=title, detail="", due=due, sender=str(r["sender"] or "")[:40],
-                        quote=(r["text"] or "")[:200], urgency=urg, status="open", first_ts=now, updated_ts=now, msg_ids=str(r["id"]),
-                        at_me=int(bool(r["at_me"])), pinned=0, reminded=0)
-            cr = c.execute(f"INSERT INTO items({','.join(vals)}) VALUES({','.join('?' * len(vals))})", tuple(vals.values()))
-            its.append({**vals, "id": cr.lastrowid, "first_ts": r["ts"]}); changed = True
+        for r, ev in hits:
+            changed |= _rule_apply(c, its, source, chat, r, ev, rows, now)
     return changed
 
 
