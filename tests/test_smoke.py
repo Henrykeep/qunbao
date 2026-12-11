@@ -5531,4 +5531,6 @@ def test_flush_held_restores_on_push_fail(monkeypatch):
     A.kv_set("held", A._jd([["群A", "考试改教室", "timeSensitive"]]))
     assert asyncio.run(A.flush_held()) == 0 and len(A._held_get()) == 1  # 没发出去：攒着的放回去
     res["ok"] = True
+    assert asyncio.run(A.flush_held()) == 0 and len(A._held_get()) == 1  # 刚失败过：5 分钟内不重试
+    A._held_fail_at = 0.0
     assert asyncio.run(A.flush_held()) == 1 and A._held_get() == []
