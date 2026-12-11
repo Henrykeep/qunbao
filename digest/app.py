@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.11"
+VERSION = "0.44.12"
 
 
 
@@ -617,7 +617,7 @@ def _name(v, n):
     return " ".join(str(v or "").split())[:n]
 
 
-async def save(source, chat, sender, text, ts=None, at_me=False, imgs="", dedup=False):
+async def save(source, chat, sender, text, ts=None, at_me=False, imgs="", dedup=False, mid=""):
     source, chat, sender = _clean(source), _clean(chat), _clean(sender)
     text = _clean(text).strip()  # 非字符串正文（数字/列表）也不抛错
     if not text:
@@ -636,8 +636,8 @@ async def save(source, chat, sender, text, ts=None, at_me=False, imgs="", dedup=
     if ckey(source, chat) not in (s.get("modes") or {}):  # 新出现的群：记下默认档位
         s = set_modes([(source, chat)], chat_mode(source, chat, s))
     with db() as c:
-        cur = c.execute("INSERT INTO msgs(ts,source,chat,sender,text,at_me,img) VALUES(?,?,?,?,?,?,?)",
-                        (norm_ts(ts), source, chat, sender, text[:4000], int(at_me), imgs[:2000]))
+        cur = c.execute("INSERT INTO msgs(ts,source,chat,sender,text,at_me,img,mid) VALUES(?,?,?,?,?,?,?,?)",
+                        (norm_ts(ts), source, chat, sender, text[:4000], int(at_me), imgs[:2000], _clean(mid)[:40]))
     ARRIVE[cur.lastrowid] = _clock()  # 防抖按「收到的时间」算（消息自带的 ts 可能是对方手机时间）
     wake_auto()
     hit = hit_reason(chat, sender, text, at_me, s, source)
@@ -824,6 +824,10 @@ async def qq_notice(e: dict):
         if name and uid != me:
             who = _QQ_NAMES.get(uid) or uid
             await save("QQ", await group_name(gid), who, f"[文件]{name[:60]}", e.get("time"), dedup=True)
+    elif kind == "group_recall" and e.get("message_id"):
+        # 有人撤回：发错的截止时间/群号别留在原文里；已入库的这条改成「撤回了一条消息」（按噪音处理，已生成的待办不动）
+        with db() as c:
+            c.execute("UPDATE msgs SET text='撤回了一条消息', img='' WHERE source='QQ' AND mid=?", (str(e["message_id"]),))
     elif kind == "group_ban" and uid == me:
         # 自己被禁言：之后发不了言却不知道原因，记一条@我的系统提示（解禁 duration=0）
         mins = int_or(e.get("duration")) // 60
@@ -860,7 +864,8 @@ async def onebot(req: Request):
         chat = await group_name(gid) if gid else "QQ群"  # group_id 缺失/脏值：归到「QQ群」，别让 /onebot 500 导致 NapCat 反复重投
     else:
         chat, at_me = f"私聊·{sender}", True
-    await save("QQ", chat, sender, clean_cq(raw, self_id), e.get("time"), at_me, cq_images(raw))
+    await save("QQ", chat, sender, clean_cq(raw, self_id), e.get("time"), at_me, cq_images(raw),
+               mid=e.get("message_id") if e.get("message_type") == "group" else "")
     return {}
 
 
