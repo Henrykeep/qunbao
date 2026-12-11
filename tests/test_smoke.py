@@ -5290,6 +5290,16 @@ def test_onebot_group_ban_notice_self_only():
     assert ms[0]["at_me"]
 
 
+def test_onebot_admin_notice_self_only():
+    app_mod._group_names[80] = "班委群"
+    e = {"post_type": "notice", "notice_type": "group_admin", "sub_type": "set", "group_id": 80,
+         "self_id": 9, "user_id": 9, "time": int(time.time())}
+    c.post("/onebot", json=e)
+    c.post("/onebot", json=dict(e, user_id=5))  # 别人不记
+    ms = c.get("/api/messages?chat=班委群", headers=AUTH).json()
+    assert [m["text"] for m in ms] == ["[系统]你被设为本群管理员"] and ms[0]["at_me"]
+
+
 def test_onebot_kicked_notice():
     app_mod._group_names[79] = "社团群"
     e = {"post_type": "notice", "notice_type": "group_decrease", "sub_type": "kick_me", "group_id": 79,
