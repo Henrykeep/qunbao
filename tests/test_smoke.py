@@ -136,7 +136,7 @@ def test_quiet_hours(monkeypatch):
     app_mod.save_settings({"bark_url": "http://x/k", "quiet_start": now_h, "quiet_end": (now_h + 1) % 24})
     assert asyncio.run(app_mod.push("a", "b")) is False and not sent and len(app_mod._held_get()) == 1
     app_mod.save_settings({"quiet_start": -1})
-    assert asyncio.run(app_mod.flush_held()) == 1 and "1 条" in sent[0]["title"]
+    assert asyncio.run(app_mod.flush_held()) == 1 and sent[0]["title"] == "免打扰期间 · a"
     app_mod.save_settings({"bark_url": ""})
 
 
