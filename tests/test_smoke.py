@@ -5576,3 +5576,18 @@ def test_held_get_skips_corrupt_entries():
     A.kv_set("held", '{"x":1}')
     assert A._held_get() == []
     A.kv_set("held", "[]")
+
+
+def test_flush_held_all_urgent_title(monkeypatch):
+    monkeypatch.setattr(app_mod, "has_push", lambda s=None: True)
+    import app as A
+    import asyncio
+    sent = {}
+    async def fake(title, body, **kw):
+        sent["title"] = title
+        return True
+    monkeypatch.setattr(A, "push", fake)
+    monkeypatch.setattr(A, "in_quiet", lambda s: False)
+    A.kv_set("held", A._jd([["群A", "a", "timeSensitive"], ["群B", "b", "timeSensitive"]]))
+    asyncio.run(A.flush_held())
+    assert sent["title"] == "免打扰期间 2 条消息（全部紧急）"
