@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.62"
+VERSION = "0.44.63"
 
 
 
@@ -472,8 +472,11 @@ async def flush_held():
     urgent = any(len(x) > 2 and x[2] == "timeSensitive" for x in items)  # 免打扰期间有紧急的，合并后仍按紧急推（旧数据无此字段按普通）
     items = [tuple(x[:2]) for x in sorted(items, key=lambda x: not (len(x) > 2 and x[2] == "timeSensitive"))]  # 紧急的排前面，正文被截断时最该看的不会被挤到「另有 N 条」里（sorted 稳定，同级保持时间序）
     body = _held_body(items)
-    ok = await push(f"免打扰期间 {len(items)} 条消息", body, force=True, test=True,
-                    level="timeSensitive" if urgent else "active", url="/#view/msgs")  # 点开直接进原文看漏了什么，不停在首页
+    try:
+        ok = await push(f"免打扰期间 {len(items)} 条消息", body, force=True, test=True,
+                        level="timeSensitive" if urgent else "active", url="/#view/msgs")  # 点开直接进原文看漏了什么，不停在首页
+    except Exception:  # 发送途中抛异常也按没发出去处理，攒着的消息不能因此丢
+        ok = False
     if not ok:  # 没发出去（Bark 暂时不通）：放回去下一轮再发，别让起床后最该看的合并推送悄悄丢了
         _held_put(raw + _held_get())  # 放回也守 50 条上限，Bark 长时间不通时不会越攒越多
         _held_fail_at = _clock()
