@@ -5240,3 +5240,11 @@ def test_fold_char_repeats():
     assert _fold_repeats("好的！！！！！！！！") == "好的！！！"
     assert _fold_repeats("哈哈哈") == "哈哈哈"
     assert _fold_repeats("验证码 0000000") == "验证码 0000000"
+
+
+def test_wx_repeats_folded():
+    from digest.inbound import parse_wx
+    r = parse_wx({"title": "班群", "text": "小王: 哈哈哈哈哈哈哈哈哈"})
+    assert r[2] == "哈哈哈"
+    r = parse_wx({"chat": "班群", "sender": "a", "text": "[图片][图片][图片]"})
+    assert r[2] == "[图片]×3"
