@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.63"
+VERSION = "0.44.64"
 
 
 
@@ -465,7 +465,12 @@ async def flush_held():
     """免打扰结束后，把攒着的推送合并成一条发出。没发出去会隔 5 分钟再试，Bark 不通时不每分钟敲一次。"""
     global _held_fail_at
     items = _held_get()
-    if not items or in_quiet(settings()) or _within(_held_fail_at, HELD_RETRY_SECS):
+    if not items:
+        return 0
+    if not has_push():  # 推送渠道全被关掉了：攒着的是旧消息，别留到以后重新配置时突然冒出一条过期的合并推送
+        kv_set("held", "[]")
+        return 0
+    if in_quiet(settings()) or _within(_held_fail_at, HELD_RETRY_SECS):
         return 0
     kv_set("held", "[]")
     raw = items
