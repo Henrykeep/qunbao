@@ -5317,6 +5317,15 @@ def test_onebot_kicked_notice():
     assert [m["text"] for m in ms] == ["[系统]你被移出了这个群"] and ms[0]["at_me"]
 
 
+def test_onebot_group_disband_notice():
+    app_mod._group_names[78] = "解散群"
+    e = {"post_type": "notice", "notice_type": "group_decrease", "sub_type": "disband", "group_id": 78,
+         "self_id": 9, "user_id": 5, "time": int(time.time())}
+    c.post("/onebot", json=e)
+    ms = c.get("/api/messages?chat=解散群", headers=AUTH).json()
+    assert [m["text"] for m in ms] == ["[系统]这个群已被解散"] and ms[0]["at_me"]
+
+
 def test_onebot_joined_group_notice():
     app_mod._group_names[81] = "新生群"
     e = {"post_type": "notice", "notice_type": "group_increase", "sub_type": "invite", "group_id": 81,
