@@ -831,8 +831,9 @@ const pad=n=>String(n).padStart(2,"0");
 const hm=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const hh=h=>pad(h)+":00";
 const sameDay=(a,b)=>a.toDateString()===b.toDateString();
-const nearDay=d=>sameDay(d,new Date())?"今天":sameDay(d,new Date(Date.now()-864e5))?"昨天":"";
-const ago=ts=>{if(!ts)return"—";const s=Date.now()/1000-ts,d=new Date(ts*1000);if(s<60)return"刚刚";if(s<3600)return`${s/60|0} 分钟前`;
+const DAY=86400, nowS=()=>Date.now()/1000;  // 前端「当前秒级时间戳」与「一天的秒数」只在这里定义
+const nearDay=d=>sameDay(d,new Date())?"今天":sameDay(d,new Date(Date.now()-DAY*1000))?"昨天":"";
+const ago=ts=>{if(!ts)return"—";const s=nowS()-ts,d=new Date(ts*1000);if(s<60)return"刚刚";if(s<3600)return`${s/60|0} 分钟前`;
   return`${nearDay(d)||mdate(d)} ${hm(d)}`};
 const dayLabel=ts=>{const d=new Date(ts*1000);return nearDay(d)||`${mdate(d)} ${wk(d)}`};
 const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
@@ -1023,7 +1024,7 @@ const byTier=(tier,ts,pin)=>(a,b)=>{const pa=pin(a),pb=pin(b);return pa||pb?(pb?
 const pinOf=(src,chat,pins)=>(pins||{})[(src||"QQ")+"|"+chat]||0;
 /* 首页渲染：数据整理（homeModel）→ 每个区块一个小函数（返回 HTML）→ 统一绑定事件。 */
 function homeModel(st){
-  const d=st.digest,done=new Set(st.done||[]),pins=new Set(st.pins||[]),ps=st.per_src||{},per=st.per_chat||{},now=Date.now()/1000;
+  const d=st.digest,done=new Set(st.done||[]),pins=new Set(st.pins||[]),ps=st.per_src||{},per=st.per_chat||{},now=nowS();
   const isDone=t=>!!t.done||done.has(doneKey(t)),isPin=t=>!!t.pinned||pins.has(doneKey(t));
   const todos=d.todos||[],allAts=st.at_me||[];
   const ats=allAts.filter(a=>!a.covered);  // 已整理进待办的 @我 不再单列，在那张待办上标「@我」
@@ -1055,7 +1056,7 @@ function homeHero(m){
   <button class="stat ${soon?"hot":""}" id="st-soon" data-go="todo"><div class="n">${soon}</div><div class="l">快到期或已逾期</div></button>
   <button class="stat" id="st-at" data-go="${ats.length?"at":"todo"}"><div class="n">0</div><div class="l">条 @我 没处理</div></button></div>`;
 }
-const span=a=>a<3600?Math.max(1,Math.round(a/60))+"分钟":a<86400?Math.round(a/3600)+"小时":Math.round(a/86400)+"天";  // 秒数 → 「N分钟/小时/天」，一处决定进位
+const span=a=>a<3600?Math.max(1,Math.round(a/60))+"分钟":a<DAY?Math.round(a/3600)+"小时":Math.round(a/DAY)+"天";  // 秒数 → 「N分钟/小时/天」，一处决定进位
 function leftTxt(ts,now,dn){// 截止前 48 小时内补「还剩 X」；已过期不论多久都补「已过 X」（拖了几天一眼看出），尚远的不显示
   if(!ts||dn)return "";const d=ts-now,a=Math.abs(d);if(d>0&&a>=48*3600)return "";
   const x=span(a);
@@ -1247,7 +1248,7 @@ function updateProg(){
   $("#prog-n").textContent=String(all-done);
   if(ST&&ST.is_latest!==false&&!viewId)setBadge(all-done);
   // 其余数字都跟着勾选实时重算，不等下一次刷新：待办数、48 小时内截止、没处理的 @我、今天新增
-  const now=Date.now()/1000,open=$$(".todo:not(.done)");
+  const now=nowS(),open=$$(".todo:not(.done)");
   const soon=open.filter(e=>{const d=+e.dataset.due;return d&&d-now<48*3600}).length;
   const ss=$("#st-soon");if(ss){ss.querySelector(".n").textContent=String(soon);ss.classList.toggle("hot",soon>0)}
   const openKeys=new Set(open.map(e=>e.dataset.ik).filter(Boolean));
@@ -1309,7 +1310,7 @@ function renderPend(st){
 let PEND_N=-1,PEND_T=0;
 const dur=s=>s<60?`${s|0} 秒`:`${s/60|0} 分钟`;
 function pendText(p,rel){  // 正常等待时带「几分钟前整理的」；失败/等太久时那句话已经够了，不再叠一层
-  const n=p.msgs,now=Date.now()/1000;
+  const n=p.msgs,now=nowS();
   if(n!==PEND_N){PEND_N=n;PEND_T=now}
   const age=Math.max(p.oldest||0,now-PEND_T);
   if(p.running)return `${rel}整理的 · 正在整理 ${n} 条新消息…`;
@@ -1331,7 +1332,7 @@ function headCover(head,title){const h=nrm(head),t=nrm(title);if(!h||!t)return 0
   const g=grams(t),hg=grams(h);let n=0;g.forEach(x=>{if(hg.has(x))n++});return n/g.size}
 function swapHead(T,rest){
   const hd=$("#main .headline");if(!hd||!ST||!ST.digest||headCover(ST.digest.headline,T.title)<0.5)return;
-  const isHot=t=>(t.at_me||t.urgency==="high")?1:0,now=Date.now()/1000,cand=rest.slice().sort((a,b)=>((b.due_ts&&b.due_ts<now)?1:0)-((a.due_ts&&a.due_ts<now)?1:0)||(isHot(b)-isHot(a))||(a.due_ts||9e12)-(b.due_ts||9e12));
+  const isHot=t=>(t.at_me||t.urgency==="high")?1:0,now=nowS(),cand=rest.slice().sort((a,b)=>((b.due_ts&&b.due_ts<now)?1:0)-((a.due_ts&&a.due_ts<now)?1:0)||(isHot(b)-isHot(a))||(a.due_ts||9e12)-(b.due_ts||9e12));
   const n=cand[0];setHead(n?n.title+(n.due?"，"+n.due:""):"群里没什么要你管的");
 }
 /* 刚勾完：一定要拉一次最新数据（正在轮询就排在它后面），不能因为撞上轮询被跳过 */
@@ -1460,8 +1461,8 @@ function modeSheet(src,chat){
   const sh=$("#modeSheet");sheetOn(sh);
   $("#pinopt").onclick=async()=>{tick();sheetOff(sh);
     try{await api("/api/chat_pin",{source:src,chat,pin:!pinned});
-      CHATS.forEach(c=>{if(c.chat===chat&&c.source===src)c.pin=pinned?0:Date.now()/1000});
-      if(ST){ST.chat_pins=ST.chat_pins||{};const k=(src||"QQ")+"|"+chat;pinned?delete ST.chat_pins[k]:ST.chat_pins[k]=Date.now()/1000}
+      CHATS.forEach(c=>{if(c.chat===chat&&c.source===src)c.pin=pinned?0:nowS()});
+      if(ST){ST.chat_pins=ST.chat_pins||{};const k=(src||"QQ")+"|"+chat;pinned?delete ST.chat_pins[k]:ST.chat_pins[k]=nowS()}
       toast(pinned?"已取消置顶":"已置顶");
       if(curView==="msgs"&&$("#msgs-chat").hidden)renderChats();
       if(curView==="home"){ST=null;refreshQuiet()}
@@ -1543,7 +1544,7 @@ let searchSeq=0,rsPend="";
 const search=debounce(async q=>{
   const my=++searchSeq;
   if(!q){renderChats();return}
-  try{const url=before=>`/api/messages?q=${encodeURIComponent(q)}&limit=${SPAGE}${before?`&before=${before}`:""}${SDAYS?`&since=${Math.floor(Date.now()/1000)-SDAYS*86400}`:""}${SRCF?`&source=${encodeURIComponent(SRCF)}`:""}`;
+  try{const url=before=>`/api/messages?q=${encodeURIComponent(q)}&limit=${SPAGE}${before?`&before=${before}`:""}${SDAYS?`&since=${Math.floor(nowS())-SDAYS*DAY}`:""}${SRCF?`&source=${encodeURIComponent(SRCF)}`:""}`;
     let rs=await api(url(0));
     if(my!==searchSeq)return;
     let more=rs.length>=SPAGE;
@@ -1828,7 +1829,7 @@ function drawGroups(){
   const L=SCHATS.filter(c=>(!q||c.chat.toLowerCase().includes(q))&&(!GMODE||c.mode===GMODE)).sort((a,b)=>MODE_RANK(a.mode)-MODE_RANK(b.mode)||b.today-a.today||b.n-a.n);  // 先按盯的程度（重点→正常→只看@我→不看），同档再按今天消息多少
   /* 批量只作用于眼前看得见的群：筛选/搜索换了，被藏起来的已选项自动取消，免得一键改到看不见的群 */
   const vis=new Set(L.map(c=>c.source+"|"+c.chat));[...GSEL].forEach(k=>vis.has(k)||GSEL.delete(k));
-  const gone=c=>c.mode==="focus"&&c.last_ts&&Date.now()/1000-c.last_ts>3*86400;  // 重点盯的群 3 天没一条消息，多半是转发掉线而不是群安静
+  const gone=c=>c.mode==="focus"&&c.last_ts&&nowS()-c.last_ts>3*DAY;  // 重点盯的群 3 天没一条消息，多半是转发掉线而不是群安静
   const grow=c=>{const k=c.source+"|"+c.chat;return `<div class="grow" data-k="${esc(k)}">
       <label class="pick"><input type="checkbox" ${GSEL.has(k)?"checked":""} aria-label="选中"></label>
       <div class="gi" role="button" tabindex="0" aria-label="看「${esc(c.chat)}」的原文"><b>${esc(c.chat)}</b><small${gone(c)?' class="quiet"':""}>${c.today?`今天 ${c.today} 条`:`今天没消息 · 最近一条 ${ago(c.last_ts)}`}${gone(c)?" · 好几天没动静，确认没掉线":""} · 30 天 ${c.n} 条${c.ats?` · @我 ${c.ats}`:""}</small></div>
