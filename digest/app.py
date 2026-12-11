@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.41"
+VERSION = "0.44.42"
 
 
 
@@ -1739,6 +1739,18 @@ async def make_digest(hours=24, auto=False, full=False):
         return await _make_digest(hours, auto, full)
 
 
+async def _digest_headline(body, s, latest, changed, weekly, stats) -> str:
+    """这一期的头条：有新内容/周报/首期才问模型；只是换时间范围沿用上一期；日报再剔掉已完成的事。"""
+    if changed or weekly or not latest:
+        head = await make_headline(body, s, weekly, stats)
+    else:
+        head = body_of(latest).get("headline", "")
+    if not weekly:  # 模型可能照着群要点又写回已完成的事：头条只能说未完成事项里的一件
+        body["headline"] = head
+        head = fresh_headline(body)
+    return head
+
+
 async def _make_digest(hours=24, auto=False, full=False):
     s = settings()
     t0 = _clock()
@@ -1751,12 +1763,7 @@ async def _make_digest(hours=24, auto=False, full=False):
         b.update(unchanged=True, stats=stats)
         return b
     body = build_body(hours, s)
-    if changed or weekly or not latest:
-        body["headline"] = await make_headline(body, s, weekly, stats)
-    else:  # 只是换了时间范围：沿用上一期头条
-        body["headline"] = body_of(latest).get("headline", "")
-    if not weekly:  # 模型可能照着群要点又写回已完成的事：头条只能说未完成事项里的一件
-        body["headline"] = fresh_headline(body)
+    body["headline"] = await _digest_headline(body, s, latest, changed, weekly, stats)
     stats["secs"] = _secs(t0)
     body.update(stats=stats, mode="full" if full else ("weekly" if weekly else "inc"), upto_id=kv_int("scan_id"))
     if auto:
