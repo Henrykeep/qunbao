@@ -39,7 +39,7 @@ def _vevent(title: str, due: str, dt, now, detail: str = "", chat: str = "", rem
     trig = ("-PT%dH" % remind_h if lead >= remind_h * 60 else "-PT%dM" % lead if lead > 0 else "PT0S") if dt and remind_h > 0 else "PT0S" if dt else "PT9H"
     utc = lambda x: x.astimezone(ZoneInfo("UTC"))
     stamp = f"{utc(now):%Y%m%dT%H%M%SZ}"
-    uid = hashlib.md5(f"{title}|{due}".encode()).hexdigest() + "@qunbao"
+    uid = hashlib.md5(f"{title}|{dt or d0}".encode()).hexdigest() + "@qunbao"
     if dt:
         s = utc(dt)
         e = s + timedelta(hours=1)
@@ -54,11 +54,12 @@ def _vevent(title: str, due: str, dt, now, detail: str = "", chat: str = "", rem
 
 def build_ics_many(events: list, remind_h: int = 1) -> str:
     """events：[(title, due, dt, now, detail, chat)…]；一个日历文件含多条，iPhone 点一下全部加入。"""
-    # 按截止时间先后排；标题+原定时间相同的（多个群发同一件事）UID 相同，日历只认一条，这里先去重，文件里不留重复块
+    # UID 用「标题+解析后的截止时刻」而不是原话（「明天」下周再加会撞上旧事件被覆盖）；按截止时间先后排；标题+截止时刻相同的（多个群发同一件事）UID 相同，日历只认一条，这里先去重，文件里不留重复块
     seen, blocks = set(), []
     for e in sorted(events, key=lambda e: (e[2] is None, e[2] and e[2].timestamp())):
-        if (e[0], e[1]) not in seen:
-            seen.add((e[0], e[1])); blocks.append(_vevent(*e, remind_h=remind_h))
+        k = (e[0], e[2] or e[3].date())
+        if k not in seen:
+            seen.add(k); blocks.append(_vevent(*e, remind_h=remind_h))
     return _ics_fold_all("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//qunbao//CN\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\n" + "".join(blocks) + "END:VCALENDAR\r\n")
 
 
