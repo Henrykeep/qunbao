@@ -553,7 +553,7 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
     <div class="rule"></div>
     <div class="search" id="sbox">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input id="sq" type="search" placeholder="搜索消息、发送人" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <input id="sq" type="search" placeholder="搜索消息、发送人" enterkeyhint="search">
       <button class="clr" id="sclr" aria-label="清除"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></i></button>
     </div>
     <div class="srcs" id="srcs"></div>
@@ -565,7 +565,7 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
       <div class="ttl" id="ctitle"></div><button class="btn line sm" id="cfbtn" aria-label="在本群查找"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><button class="btn line sm cmode" id="cmode" aria-label="怎么盯这个群">模式</button></div>
     <div class="brief card" id="brief" hidden></div>
     <div class="sfchip" id="sfchip" hidden></div>
-    <div class="cfind" id="cfind" hidden><input id="cfq" type="search" placeholder="在本群记录中查找" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="cfbar" id="cfbar" hidden><small id="cfn" role="status" aria-live="polite"></small><button class="btn ghost sm" id="cfprev" aria-label="上一处">↑ 上一处</button><button class="btn ghost sm" id="cfnext" aria-label="下一处">↓ 下一处</button></div></div>
+    <div class="cfind" id="cfind" hidden><input id="cfq" type="search" placeholder="在本群记录中查找" enterkeyhint="search"><div class="cfbar" id="cfbar" hidden><small id="cfn" role="status" aria-live="polite"></small><button class="btn ghost sm" id="cfprev" aria-label="上一处">↑ 上一处</button><button class="btn ghost sm" id="cfnext" aria-label="下一处">↓ 下一处</button></div></div>
     <div class="msgs" id="cmsgs"></div>
     <button class="btn tolatest rd" id="toread" hidden>↑ 上次看到这里</button>
     <button class="btn tolatest at" id="toatme" hidden>@我</button>
@@ -629,7 +629,7 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
     <div id="g-sugg"></div>
     <div class="gl">新出现的群</div>
     <div class="group card"><div class="row"><span class="rl">默认怎么盯<small>只影响以后新进来的群</small></span><select id="s-defmode"><option value="normal">正常</option><option value="atonly">只看@我</option><option value="off">不看</option></select></div></div>
-    <div class="gsearch"><input id="g-q" type="search" placeholder="搜索群名" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="gsearch"><input id="g-q" type="search" placeholder="搜索群名" enterkeyhint="search"></div>
     <div class="gmodes" id="g-modes" hidden></div>
     <div id="g-list"></div>
     <div class="batch" id="g-batch" hidden></div>
@@ -742,15 +742,15 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
     <div class="suggest" id="sug">
       <button class="btn line sm">我今天要做什么？</button><button class="btn line sm">有没有要交的东西？</button><button class="btn line sm">老师说了什么？</button><button class="btn line sm">这周有什么安排？</button><button class="btn line sm">谁在找我？</button>
     </div>
-    <form id="askf" autocomplete="off">
-      <input class="inp" id="q" spellcheck="false" placeholder="问问群报…" enterkeyhint="send">
+    <form id="askf">
+      <input class="inp" id="q" placeholder="问问群报…" enterkeyhint="send">
       <button class="send" aria-label="发送"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
     </form>
   </div>
   <div class="askbox" id="chatask">
     <div class="suggest" id="csug"><button class="btn line sm" data-q="今天聊了啥">今天聊了啥</button><button class="btn line sm" data-q="有要我做的吗">有要我做的吗</button><button class="btn line sm" data-unread="1">我没看的这段讲了啥</button></div>
-    <form id="caskf" autocomplete="off">
-      <input class="inp" id="cq" spellcheck="false" placeholder="问问这个群…" enterkeyhint="send">
+    <form id="caskf">
+      <input class="inp" id="cq" placeholder="问问这个群…" enterkeyhint="send">
       <button class="send" aria-label="发送"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
     </form>
   </div>
@@ -767,8 +767,8 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
     <div class="ph"><div class="grab"></div><div class="prow"><span class="ttl" id="askttl">问 群 报</span><button class="btn line sm" id="askclr">清空</button>
       <button class="x" data-close aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
     <div class="pbody" id="thread"><div class="inner" id="ti"></div></div>
-    <div class="pfoot"><form id="askf2" autocomplete="off">
-      <input class="inp" id="q2" spellcheck="false" placeholder="接着问…" enterkeyhint="send">
+    <div class="pfoot"><form id="askf2">
+      <input class="inp" id="q2" placeholder="接着问…" enterkeyhint="send">
       <button class="send" aria-label="发送"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
     </form></div>
   </div>
@@ -815,6 +815,8 @@ const toast=(t,undo)=>{TOAST.textContent=undo?t+" · 点此撤销":t;TOAST._u=un
 TOAST.onclick=()=>toastOff(true);
 for(const [ev,f] of [["mouseenter",toastHold],["focus",toastHold],["pointerdown",toastHold],["mouseleave",toastResume],["blur",toastResume],["pointerup",toastResume],["pointercancel",toastResume]])TOAST.addEventListener(ev,f);
 document.addEventListener("visibilitychange",()=>{if(TOAST.classList.contains("on"))document.hidden?toastHold():toastArm()});
+// 所有文字输入框统一关掉 iOS 自动大写/纠错/拼写线（Bark 地址、网址、关键词、人名被改写会悄悄失效）
+for(const i of $$("input:not([type=checkbox]):not([type=radio]):not([type=range])"))for(const [k,v] of [["autocomplete","off"],["autocapitalize","off"],["autocorrect","off"],["spellcheck","false"]])i.setAttribute(k,v);
 let _rejAt=0;addEventListener("unhandledrejection",ev=>{ev.preventDefault();if(nowS()*1e3-_rejAt>3000){_rejAt=nowS()*1e3;toast("操作没完成，请稍后再试")}});  // 兜底：任何漏掉 catch 的异步错误都给提示，不再静默
 /* 键盘快捷键：一张表管理；输入框内只响应 / 和 Esc */
 const typing=()=>{const a=document.activeElement;return /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable};
