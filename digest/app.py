@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.166"
+VERSION = "0.44.167"
 
 
 
@@ -145,6 +145,8 @@ async def _sec_headers(request, call_next):
     r.headers.setdefault("X-Frame-Options", "DENY")
     r.headers.setdefault("Content-Security-Policy", "frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'")  # 不依赖内联脚本规则，只堵嵌套/改 base/外发表单
     r.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()")  # 群报用不到的设备权限一律关
+    r.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")    # 别的站点用 window.open 打开群报后拿不到它的窗口引用
+    r.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")  # 群消息/接口不许被别的站点页面直接嵌入读取
     if request.url.path.startswith("/api/") or request.url.path in ("/", "/login"):
         r.headers.setdefault("Cache-Control", "no-store")   # 群消息是私人数据：不留在浏览器/代理缓存里
     return r
