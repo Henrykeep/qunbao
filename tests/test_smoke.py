@@ -5729,3 +5729,15 @@ def test_ics_location_is_chat():
     t = build_ics("交作业", "明天", n.replace(day=13), n, "", "计算机2班", 1)
     assert "LOCATION:计算机2班" in t and "TRIGGER:-PT1H" in t and "METHOD:PUBLISH" in t
     assert "LOCATION" not in build_ics("交作业", "明天", n.replace(day=13), n, "", "", 1)
+
+
+def test_ics_date_only_due_is_all_day_on_that_date():
+    from ics import build_ics
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    tz = ZoneInfo("Asia/Shanghai")
+    n = datetime(2026, 12, 12, 9, tzinfo=tz)
+    t = build_ics("交表", "周五", datetime(2026, 12, 18, 23, 59, tzinfo=tz), n, "", "A群", 1)
+    assert "DTSTART;VALUE=DATE:20261218" in t and "DTEND;VALUE=DATE:20261219" in t and "TRIGGER:PT9H" in t
+    t = build_ics("开会", "12月18日 23:00", datetime(2026, 12, 18, 23, 0, tzinfo=tz), n, "", "", 1)
+    assert "DTSTART:" in t and "VALUE=DATE" not in t
