@@ -5677,3 +5677,8 @@ def test_second_digest_hour_same_as_first_is_off():
     r = c.post("/api/settings", headers=AUTH, json={"digest_hour2": 8}).json()
     assert r["digest_hour2"] == 8
     c.post("/api/settings", headers=AUTH, json={"digest_hour2": -1})
+
+
+def test_quiet_same_hour_collapses_to_off():
+    s = app_mod.save_settings({"quiet_start": 23, "quiet_end": 23})
+    assert s["quiet_start"] == -1
