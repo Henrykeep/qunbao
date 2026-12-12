@@ -1458,7 +1458,7 @@ function modeSheet(src,chat){
   if(cc&&(hasNew(cc)||unreadAts(cc))){  // 有新消息/@我 没看：不进群也能直接清掉（可撤销）
     $("#modeopts").insertAdjacentHTML("beforeend",`<button class="modeopt pinopt" id="rdopt"><i></i><div><b>标为已读</b><span>清掉这个群的新消息和 @我 小点，不用点进去</span></div></button>`);
     $("#rdopt").onclick=()=>{tick();sheetOff($("#modeSheet"));const was=lsGet(rk);readSet(rk,cc.last_id||0);renderChats();
-      toast("已标为已读",()=>{was==null?localStorage.removeItem(rk):lsSet(rk,was);renderChats();updMsgDot()})}}
+      toast("已标为已读",()=>{was==null?lsDel(rk):lsSet(rk,was);renderChats();updMsgDot()})}}
   const sh=$("#modeSheet");sheetOn(sh);
   $("#pinopt").onclick=async()=>{tick();sheetOff(sh);
     try{await api("/api/chat_pin",{source:src,chat,pin:!pinned});
