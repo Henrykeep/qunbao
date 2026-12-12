@@ -5974,3 +5974,9 @@ def test_page_render_cached_by_mtime():
     h1, t1 = A._render("login.html", **{"{{DAYS}}": "7"})
     h2, t2 = A._render("login.html", **{"{{DAYS}}": "7"})
     assert h1 is h2 and t1 == t2
+
+
+def test_expired_session_clears_offline_cache():
+    h = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert "function toLogin()" in h and "caches.delete" in h.split("function toLogin()")[1][:200]
+    assert h.count('location.href="/login') == 0
