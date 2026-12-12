@@ -5668,6 +5668,8 @@ def test_bark_nokey_flagged_on_save():
     assert r.get("bark_issue") == app_mod.BARK_NOKEY
     r = c.post("/api/settings", headers=AUTH, json={"bark_url": "https://api.day.app/abcdefghij1234567890"}).json()
     assert "bark_issue" not in r
+    c.post("/api/settings", headers=AUTH, json={"bark_url": "https://api.day.app"})
+    assert c.get("/api/settings", headers=AUTH).json().get("bark_issue") == app_mod.BARK_NOKEY  # 重进设置页也一直提示
     c.post("/api/settings", headers=AUTH, json={"bark_url": ""})
 
 
