@@ -5794,3 +5794,15 @@ def test_ics_undated_uid_stable_across_days():
     n = datetime(2026, 12, 12, 10, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
     uid = lambda t: re.search(r"UID:(\S+)", t).group(1)
     assert uid(build_ics("整理资料", "随时", None, n)) == uid(build_ics("整理资料", "随时", None, n + timedelta(days=1)))
+
+
+def test_ics_allday_today_after_nine_rings_soon():
+    import sys; sys.path.insert(0, "digest")
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from ics import build_ics
+    tz = ZoneInfo("Asia/Shanghai")
+    now = datetime(2026, 12, 12, 10, 0, tzinfo=tz)
+    assert "TRIGGER;VALUE=DATE-TIME:20261212T023000Z" in build_ics("x", "随时", None, now)
+    now = datetime(2026, 12, 12, 8, 0, tzinfo=tz)
+    assert "TRIGGER:PT9H" in build_ics("x", "随时", None, now)
