@@ -808,7 +808,7 @@ const nowHr=()=>new Date().getHours();
 const greet=()=>{const hr=nowHr();return hr<5?"夜深了":hr<11?"早上好":hr<13?"中午好":hr<18?"下午好":"晚上好"};
 // 提示条（含「点此撤销」）：显示/计时/收起/撤销都在这一处。悬停、聚焦、切到后台时暂停计时，回来给完整时长。
 const TOAST=$("#toast");
-const toastOff=(undo)=>{const u=TOAST._u;TOAST._u=null;clearTimeout(TOAST._t);TOAST.classList.remove("on");if(undo&&u)u()};
+const toastOff=(undo)=>{const u=TOAST._u;TOAST._u=null;clearTimeout(TOAST._t);TOAST.classList.remove("on");TOAST.setAttribute("role","status");TOAST.removeAttribute("tabindex");if(undo&&u)u()};
 const toastArm=()=>{clearTimeout(TOAST._t);TOAST._t=setTimeout(()=>toastOff(),TOAST._d)};
 const toastHold=()=>clearTimeout(TOAST._t),toastResume=()=>{if(TOAST.classList.contains("on")&&!document.hidden)toastArm()};
 const toast=(t,undo)=>{TOAST.textContent=undo?t+" · 点此撤销":t;TOAST._u=undo||null;undo?(TOAST.setAttribute("role","button"),TOAST.tabIndex=0):(TOAST.setAttribute("role","status"),TOAST.removeAttribute("tabindex"));TOAST.classList.add("on");TOAST._d=ms(Math.min(12,Math.max(undo?6:0,2.3+t.length*.12)));toastArm()};
