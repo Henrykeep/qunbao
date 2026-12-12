@@ -5928,3 +5928,10 @@ def test_unhandled_error_is_json_with_security_headers():
     r = TestClient(A.app, raise_server_exceptions=False).get("/api/_boom_test")
     assert r.status_code == 500 and "小问题" in r.json()["detail"]
     assert r.headers["x-frame-options"] == "DENY" and r.headers["cache-control"] == "no-store"
+
+
+def test_all_responses_noindex():
+    from fastapi.testclient import TestClient
+    import app as A
+    r = TestClient(A.app).get("/login")
+    assert "noindex" in r.headers["x-robots-tag"]
