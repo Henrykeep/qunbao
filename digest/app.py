@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.178"
+VERSION = "0.44.179"
 
 
 
@@ -3799,17 +3799,20 @@ def logout(req: Request, others: int = 0):
     return resp
 
 
+def _static(name: str, media: str, cache: str, **extra):
+    """digest/ 下静态文件的统一出口：缓存策略一处定；FileResponse 自带 ETag/Last-Modified，没变回 304。"""
+    return FileResponse(os.path.join(HERE, name), media_type=media, headers={"Cache-Control": cache, **extra})
+
+
 @app.get("/icon.png")
 @app.get("/icon-maskable.png")  # 安卓自适应图标：内容缩进安全区，圆形/圆角蒙版不切掉右上角红点
 def icon(request: Request):
-    return FileResponse(os.path.join(HERE, "icon-maskable.png" if "maskable" in request.url.path else "icon.png"), media_type="image/png",
-                        headers={"Cache-Control": "public, max-age=86400"})
+    return _static("icon-maskable.png" if "maskable" in request.url.path else "icon.png", "image/png", "public, max-age=86400")
 
 
 @app.get("/sw.js")
 def sw():
-    return FileResponse(os.path.join(HERE, "sw.js"), media_type="application/javascript",
-                        headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
+    return _static("sw.js", "application/javascript", "no-cache", **{"Service-Worker-Allowed": "/"})
 
 
 @app.get("/manifest.json")
