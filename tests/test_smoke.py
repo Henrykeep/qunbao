@@ -5826,3 +5826,8 @@ def test_ics_events_have_category():
     from zoneinfo import ZoneInfo
     now = datetime(2026, 12, 12, 8, tzinfo=ZoneInfo("Asia/Shanghai"))
     assert "CATEGORIES:群报" in build_ics("交表", "", None, now)
+
+
+def test_ics_status_modified():
+    t = c.get("/api/ics", params={"title": "x", "due": "随时"}, headers=AUTH).text
+    assert "STATUS:CONFIRMED" in t and "LAST-MODIFIED:" in t
