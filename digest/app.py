@@ -1,7 +1,7 @@
 """群报：收集 QQ（NapCat / OneBot 11）和微信（通知转发）群消息，用大模型挑出重要的事和待办。"""
 import asyncio, logging, collections, contextlib, hashlib, json, math, os, re, secrets, shutil
 from datetime import datetime, timedelta
-from urllib.parse import parse_qs, quote
+from urllib.parse import parse_qs, quote, urlsplit
 from inbound import norm_ts, cq_images, clean_cq, parse_wx, remember_qq, _QQ_NAMES  # noqa: F401 (0.34.37 拆出)
 
 import httpx
@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.170"
+VERSION = "0.44.171"
 
 
 
@@ -139,6 +139,11 @@ app = FastAPI(docs_url=None, redoc_url=None, lifespan=lifespan)
 
 @app.middleware("http")
 async def _sec_headers(request, call_next):
+    org = request.headers.get("origin")
+    if (request.method in ("POST", "PUT", "PATCH", "DELETE") and org and org != "null"
+            and urlsplit(org).netloc != request.headers.get("host", "")
+            and not request.url.path.startswith(("/onebot", "/ingest"))):
+        return JSONResponse({"detail": "跨站请求已拒绝"}, status_code=403)   # 浏览器从别的网站发来的改动请求（CSRF 纵深防御，同源 Origin 才放行）
     r = await call_next(request)
     r.headers.setdefault("X-Content-Type-Options", "nosniff")
     r.headers.setdefault("Referrer-Policy", "no-referrer")
