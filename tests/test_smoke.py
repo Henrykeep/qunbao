@@ -5906,3 +5906,15 @@ def test_cross_origin_write_rejected():
     assert r.status_code == 403
     r = c.post("/api/login", json={"user": "me", "password": "x"}, headers={"Origin": "http://testserver"})
     assert r.status_code != 403
+
+
+def test_unhandled_error_is_json_with_security_headers():
+    import app as A
+    from fastapi.testclient import TestClient
+
+    @A.app.get("/api/_boom_test")
+    def _boom():
+        raise RuntimeError("x")
+    r = TestClient(A.app, raise_server_exceptions=False).get("/api/_boom_test")
+    assert r.status_code == 500 and "小问题" in r.json()["detail"]
+    assert r.headers["x-frame-options"] == "DENY" and r.headers["cache-control"] == "no-store"
