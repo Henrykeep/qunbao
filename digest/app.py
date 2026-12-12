@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.116"
+VERSION = "0.44.117"
 
 
 
@@ -115,6 +115,8 @@ DEFAULTS = {
     "quiet_end": 7,            # 免打扰结束（小时）
     "auto_on": True,           # 有新消息自动整理（0.32 起按群近实时触发；旧的 auto_interval>0 迁移为开，0 为关）
 }
+TAG_SPLIT = r"[,，、;；\n]+"  # 名单拆词分隔符（设置页输入框同值）：粘贴「考试；作业」服务端也拆成两个词，不再留成一个匹配不上的长词
+TAG_CAP = 200  # 每个名单最多词数（设置页同值）
 TAG_MAX = 40  # 昵称/重要的人/关键词单项限长（设置页输入框同值）：整段粘贴的长文本不会变成一个永远匹配不上、还撑大提示词的「关键词」
 
 MODES = ("focus", "normal", "atonly", "off")
@@ -191,8 +193,8 @@ def clean_settings(s: dict) -> dict:
         s["site_url"] = norm_url(s.get("site_url"))
     for k in ("my_names", "vip", "keywords"):  # 名单类：脏值（字符串/null/空项/重复）收敛成干净的字符串列表，匹配逻辑才不会对着非列表迭代出错
         raw = s.get(k)
-        raw = re.split(r"[,，、\n]", raw) if isinstance(raw, str) else (raw if isinstance(raw, list) else [])
-        s[k] = list(dict.fromkeys(x for x in (str(i).strip()[:TAG_MAX] for i in raw if i is not None) if x))[:200]
+        raw = re.split(TAG_SPLIT, raw) if isinstance(raw, str) else (raw if isinstance(raw, list) else [])
+        s[k] = list(dict.fromkeys(x for x in (str(i).strip()[:TAG_MAX] for i in raw if i is not None) if x))[:TAG_CAP]
     for k in ("allowed", "muted"):  # 旧字段：非列表（脏值）收敛为空，迁移代码迭代时才不会炸
         if not isinstance(s.get(k), list):
             s[k] = []
