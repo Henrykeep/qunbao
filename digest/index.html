@@ -1644,9 +1644,9 @@ function pinMsg(el,smooth){
   const at=()=>el.scrollIntoView({block:"center",behavior:smooth?SMOOTH():"auto"});
   at();flashMsg(el);
   const ro=new ResizeObserver(()=>at()),stop=()=>{ro.disconnect();removeEventListener("touchstart",stop);removeEventListener("wheel",stop)};
-  ro.observe($("#cmsgs"));ro.observe($("#brief"));addEventListener("touchstart",stop,{passive:true});addEventListener("wheel",stop,{passive:true});setTimeout(stop,3000);
+  ro.observe($("#cmsgs"));ro.observe($("#brief"));addEventListener("touchstart",stop,{passive:true});addEventListener("wheel",stop,{passive:true});setTimeout(stop,ms(3));
 }
-function flashMsg(el){el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash");const off=()=>el.classList.remove("flash");el.addEventListener("animationend",off,{once:true});if(SMOOTH()==="auto")setTimeout(off,2000)}
+function flashMsg(el){el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash");const off=()=>el.classList.remove("flash");el.addEventListener("animationend",off,{once:true});if(SMOOTH()==="auto")setTimeout(off,ms(2))}
 /* 跳到某条消息：已加载就滚过去高亮 2 秒，没加载就按 id 取它前后的上下文 */
 async function jumpTo(id,chat,src){
   if(chat&&(chat!==chatName||(src&&src!==chatSrc)||$("#msgs-chat").hidden))return openChat(chat,null,src,id);
