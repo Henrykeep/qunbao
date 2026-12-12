@@ -1,4 +1,6 @@
 """群报：收集 QQ（NapCat / OneBot 11）和微信（通知转发）群消息，用大模型挑出重要的事和待办。"""
+from http import HTTPStatus
+from starlette.exceptions import HTTPException as StarletteHTTPException
 import asyncio, logging, collections, contextlib, hashlib, json, math, os, re, secrets, shutil
 from datetime import datetime, timedelta
 from urllib.parse import parse_qs, quote, urlsplit
@@ -11,7 +13,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.174"
+VERSION = "0.44.175"
 
 
 
@@ -160,6 +162,17 @@ async def _sec_headers(request, call_next):
     if request.url.path.startswith("/api/") or request.url.path in ("/", "/login"):
         r.headers.setdefault("Cache-Control", "no-store")   # 群消息是私人数据：不留在浏览器/代理缓存里
     return r
+_HTTP_ZH = {404: "没有这个页面或内容", 405: "这个地址不支持该操作", 422: "提交的内容格式不对", 429: "操作太频繁，稍后再试"}
+
+
+@app.exception_handler(StarletteHTTPException)
+async def _http_err(request, exc):   # 框架自带的英文默认（Not Found / Method Not Allowed）换成中文；业务里自己写的中文 detail 原样保留
+    d = exc.detail
+    if not isinstance(d, str) or d == HTTPStatus(exc.status_code).phrase:
+        d = _HTTP_ZH.get(exc.status_code, d)
+    return JSONResponse({"detail": d}, status_code=exc.status_code, headers=getattr(exc, "headers", None))
+
+
 ARRIVE: dict[int, float] = {}   # 消息 id → 收到的时间（自动整理防抖用；重启后丢失则退回消息 ts）
 _WAKE: list = []                # 调度器的 asyncio.Event（收到消息 / 改设置时唤醒）
 
