@@ -5709,3 +5709,13 @@ def test_ics_alarm_follows_remind_hours():
     assert "TRIGGER:-PT3H" in build_ics("x", "2026-10-10 18:00", dt, now, remind_h=3)
     assert "TRIGGER:PT0S" in build_ics("x", "2026-10-10 18:00", dt, now, remind_h=0)
     assert "TRIGGER:PT9H" in build_ics("x", "随时", None, now, remind_h=3)
+
+
+def test_ics_many_sorted_and_deduped():
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+    from ics import build_ics_many
+    now = datetime(2026, 12, 12, 9, tzinfo=ZoneInfo("Asia/Shanghai"))
+    a, b = now + timedelta(days=3), now + timedelta(days=1)
+    out = build_ics_many([("交表", "周二", a, now, "", "A群"), ("开会", "明天", b, now, "", ""), ("交表", "周二", a, now, "", "B群")])
+    assert out.count("BEGIN:VEVENT") == 2 and out.index("开会") < out.index("交表")
