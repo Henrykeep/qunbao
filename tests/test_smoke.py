@@ -5841,3 +5841,14 @@ def test_ics_overdue_becomes_allday_today():
     now = datetime(2026, 12, 12, 20, 0, tzinfo=tz)
     out = build_ics("交表", "昨天18点", datetime(2026, 12, 11, 18, 0, tzinfo=tz), now)
     assert "DTSTART;VALUE=DATE:20261212" in out and "待办到期" not in out
+
+
+def test_ics_sequence():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from digest.ics import build_ics
+    z = ZoneInfo("Asia/Shanghai")
+    a = build_ics("交表", "", None, datetime(2026, 12, 12, 8, 0, tzinfo=z))
+    b = build_ics("交表", "", None, datetime(2026, 12, 12, 8, 5, tzinfo=z))
+    sq = lambda x: int(x.split("SEQUENCE:")[1].split("\r")[0])
+    assert sq(b) == sq(a) + 5
