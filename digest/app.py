@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.120"
+VERSION = "0.44.121"
 
 
 
@@ -3407,9 +3407,16 @@ def chat_suggest():
 BARK_NOKEY = "Bark 地址里没有设备 Key：打开 Bark App，复制首页示例里的整条地址"
 
 
+def with_bark_issue(r: dict) -> dict:  # 保存和读取共用：Bark 地址里缺设备 Key 就带上说明，设置页重进也一直提示，不只在填完那一下
+    u = r.get("bark_url")
+    if u and not bark_mod.has_key(u):
+        r["bark_issue"] = BARK_NOKEY
+    return r
+
+
 @app.get("/api/settings", dependencies=[Depends(auth)])
 def get_settings():
-    return settings()
+    return with_bark_issue(settings())
 
 
 @app.get("/api/backup.db", dependencies=[Depends(auth)])
@@ -3451,11 +3458,7 @@ def export_all():
 
 @app.post("/api/settings", dependencies=[Depends(auth)])
 async def post_settings(req: Request):
-    r = save_settings(await json_obj(req))
-    u = r.get("bark_url")
-    if u and not bark_mod.has_key(u):  # 填完就说：别等点「测试」才知道地址里缺 Key
-        r["bark_issue"] = BARK_NOKEY
-    return r
+    return with_bark_issue(save_settings(await json_obj(req)))  # 填完就说：别等点「测试」才知道地址里缺 Key
 
 
 @app.get("/api/push/key", dependencies=[Depends(auth)])
