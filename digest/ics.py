@@ -60,7 +60,7 @@ def build_ics_many(events: list, remind_h: int = 1) -> str:
         k = (e[0], e[2] or e[3].date())
         if k not in seen:
             seen.add(k); blocks.append(_vevent(*e, remind_h=remind_h))
-    return _ics_fold_all("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//qunbao//CN\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\n" + "".join(blocks) + "END:VCALENDAR\r\n")
+    return _ics_fold_all("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//qunbao//CN\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\nX-WR-CALNAME:群报待办\r\n" + "".join(blocks) + "END:VCALENDAR\r\n")
 
 
 def build_ics(title: str, due: str, dt, now, detail: str = "", chat: str = "", remind_h: int = 1) -> str:
