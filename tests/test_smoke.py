@@ -5881,3 +5881,9 @@ def test_manifest_maskable_icon():
     r = c.get("/manifest.json").json()
     assert any(i.get("purpose") == "maskable" for i in r["icons"])
     assert c.get("/icon-maskable.png").headers["content-type"] == "image/png"
+
+
+def test_prefers_contrast_tokens():
+    html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert html.count("prefers-contrast:more") == 2 and "--faint:#58534B" in html
+
