@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.179"
+VERSION = "0.44.180"
 
 
 
@@ -3728,9 +3728,25 @@ async def chat_brief(chat: str, source: str = "", since_id: int = 0, refresh: in
     return {**out, "cached": False, "upto_id": maxid}
 
 
-def _page(req: Request, html: str):
-    """整页 HTML 统一出口：内容没变就 304（页面不含群消息，数据走 /api），手机每次打开不必重下整页"""
-    tag = '"%s"' % hashlib.md5(html.encode()).hexdigest()[:16]
+_pages: dict = {}  # 文件名 → (mtime, 占位符替换后的 html, etag)：整页每次请求不必重读 200KB 再算哈希
+
+
+def _render(name: str, **sub) -> tuple:
+    path = os.path.join(HERE, name)
+    mt = os.path.getmtime(path)
+    hit = _pages.get(name)
+    if not hit or hit[0] != mt:
+        with open(path, encoding="utf-8") as f:
+            html = f.read()
+        for k, v in sub.items():
+            html = html.replace(k, v)
+        hit = _pages[name] = (mt, html, '"%s"' % hashlib.md5(html.encode()).hexdigest()[:16])
+    return hit[1], hit[2]
+
+
+def _page(req: Request, name: str, **sub):
+    """整页 HTML 统一出口：按文件修改时间缓存渲染结果；内容没变就 304（页面不含群消息，数据走 /api）"""
+    html, tag = _render(name, **sub)
     hd = {"ETag": tag, "Cache-Control": "no-cache"}
     if req.headers.get("if-none-match") == tag:
         return Response(status_code=304, headers=hd)
@@ -3743,17 +3759,14 @@ def index(req: Request, resp: Response):
         return HTMLResponse("请先在 .env 里设置 WEB_PASS", 500)
     if not (_session_ok(req, resp) or _basic_ok(req)):
         return RedirectResponse("/login", 303)
-    with open(os.path.join(HERE, "index.html"), encoding="utf-8") as f:
-        html = f.read().replace("__SYN_FLAGS__", _jd(list(SEARCH_FLAGS)))  # 搜索快捷词清单只在服务端词表维护
-    return _page(req, html)
+    return _page(req, "index.html", __SYN_FLAGS__=_jd(list(SEARCH_FLAGS)))  # 搜索快捷词清单只在服务端词表维护
 
 
 @app.get("/login", response_class=HTMLResponse)
 def login_page(req: Request, resp: Response):
     if WEB_PASS and _session_ok(req, resp):  # 已登录还点到登录页（书签/返回键）：直接进今日页
         return RedirectResponse("/", 303)
-    with open(os.path.join(HERE, "login.html"), encoding="utf-8") as f:
-        return f.read().replace("{{DAYS}}", str(SESSION_DAYS))  # 保持天数读配置，不写死
+    return HTMLResponse(_render("login.html", **{"{{DAYS}}": str(SESSION_DAYS)})[0])  # 保持天数读配置，不写死
 
 
 @app.post("/api/login")
