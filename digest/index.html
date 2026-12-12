@@ -1257,8 +1257,11 @@ function calBar(){
   const ks=fut.map(e=>e.dataset.ik||e.dataset.k),sent=new Set((lsGet("qb_cal")||"").split("|"));
   cb.classList.toggle("on",nx>=2&&!viewId&&ST?.is_latest!==false&&ks.some(k=>!sent.has(k)));  // 接口永远取最新一期，看往期时不显示
   cb.textContent=`${nx} 项有截止时间 · 全部加到日历`;
-  cb.onclick=()=>{
+  cb.onclick=async()=>{
     if(!navigator.onLine)return toast("没有网络，连上后再加到日历");
+    const r=await fetch("/api/ics/all").catch(()=>null);  // 先探一下：服务器说没有可加的（截止刚过/刚被勾掉）就提示，不跳到错误页
+    if(r?.status===401)return location.href="/login";
+    if(!r?.ok)return toast(r?.status===404?"这些待办的截止时间刚过，没有可加的了":"导出失败，稍后再试");
     lsSet("qb_cal",[...sent,...ks].slice(-200).join("|"));cb.classList.remove("on");
     toast(`已导出 ${nx} 项，在弹出的日历里点「添加全部」`,()=>{lsSet("qb_cal",[...sent].join("|"));cb.classList.add("on")});
     location.href="/api/ics/all"}}
