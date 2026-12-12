@@ -809,6 +809,7 @@ const greet=()=>{const hr=nowHr();return hr<5?"夜深了":hr<11?"早上好":hr<1
 const toast=(t,undo)=>{const e=$("#toast");e.textContent=undo?t+" · 点此撤销":t;e._u=undo||null;undo?(e.setAttribute("role","button"),e.tabIndex=0):(e.setAttribute("role","status"),e.removeAttribute("tabindex"));e.classList.add("on");e._d=ms(Math.min(12,Math.max(undo?6:0,2.3+t.length*.12)));toastArm()};
 const toastArm=()=>{const e=$("#toast");clearTimeout(e._t);e._t=setTimeout(()=>{e.classList.remove("on");e._u=null},e._d)};  // 悬停/聚焦时暂停计时，移开后重新给完整时长（桌面/键盘用户来得及点「撤销」）
 $("#toast").addEventListener("mouseenter",()=>clearTimeout($("#toast")._t));$("#toast").addEventListener("mouseleave",()=>{if($("#toast").classList.contains("on"))toastArm()});
+document.addEventListener("visibilitychange",()=>{const e=$("#toast");if(!e.classList.contains("on"))return;document.hidden?clearTimeout(e._t):toastArm()});  // 切走页面（如去看微信）期间不计时，回来还来得及撤销
 $("#toast").addEventListener("focus",()=>clearTimeout($("#toast")._t));$("#toast").addEventListener("blur",()=>{if($("#toast").classList.contains("on"))toastArm()});
 let _rejAt=0;addEventListener("unhandledrejection",ev=>{ev.preventDefault();if(nowS()*1e3-_rejAt>3000){_rejAt=nowS()*1e3;toast("操作没完成，请稍后再试")}});  // 兜底：任何漏掉 catch 的异步错误都给提示，不再静默
 /* 键盘快捷键：一张表管理；输入框内只响应 / 和 Esc */
