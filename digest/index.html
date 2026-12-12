@@ -1698,7 +1698,7 @@ const atBelow=()=>$$("#cmsgs .m.atme").filter(e=>e.getBoundingClientRect().top>w
 function updAtme(){const b=$("#toatme"),a=curView==="msgs"&&!$("#msgs-chat").hidden?atBelow():[];b.hidden=!a.length;if(a.length)b.textContent=`@我 ${a.length} 条 ↓`}
 const readLine=()=>$("#cmsgs .readline");
 function updRead(){const b=$("#toread"),l=curView==="msgs"&&!$("#msgs-chat").hidden?readLine():null;b.hidden=!l||l.getBoundingClientRect().bottom>=0}  // 分隔线已滚出屏幕上方才亮：进群先到最新，想补看再一点回去
-$("#toread").onclick=()=>{const l=readLine();if(l){tick();l.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}};
+$("#toread").onclick=()=>{const l=readLine();if(l){tick();l.scrollIntoView({block:"start",behavior:SMOOTH()})}};
 $("#toatme").onclick=()=>{const a=atBelow();if(a.length){tick();pinMsg(a[0],true)}};
 $("#tolatestmsg").onclick=()=>{tick();if(NXC){openChat(NXC.chat,null,NXC.source);return}window.scrollTo({top:document.documentElement.scrollHeight,behavior:SMOOTH()})};
 window.addEventListener("scroll",debounce(updToLatest,120),{passive:true});
