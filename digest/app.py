@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.177"
+VERSION = "0.44.178"
 
 
 
@@ -3728,6 +3728,15 @@ async def chat_brief(chat: str, source: str = "", since_id: int = 0, refresh: in
     return {**out, "cached": False, "upto_id": maxid}
 
 
+def _page(req: Request, html: str):
+    """整页 HTML 统一出口：内容没变就 304（页面不含群消息，数据走 /api），手机每次打开不必重下整页"""
+    tag = '"%s"' % hashlib.md5(html.encode()).hexdigest()[:16]
+    hd = {"ETag": tag, "Cache-Control": "no-cache"}
+    if req.headers.get("if-none-match") == tag:
+        return Response(status_code=304, headers=hd)
+    return HTMLResponse(html, headers=hd)
+
+
 @app.get("/", response_class=HTMLResponse)
 def index(req: Request, resp: Response):
     if not WEB_PASS:
@@ -3736,11 +3745,7 @@ def index(req: Request, resp: Response):
         return RedirectResponse("/login", 303)
     with open(os.path.join(HERE, "index.html"), encoding="utf-8") as f:
         html = f.read().replace("__SYN_FLAGS__", _jd(list(SEARCH_FLAGS)))  # 搜索快捷词清单只在服务端词表维护
-    tag = '"%s"' % hashlib.md5(html.encode()).hexdigest()[:16]   # 页面本体不含群消息（数据走 /api）：登录校验过后可用 ETag 复用，手机每次打开不必重下 200KB
-    hd = {"ETag": tag, "Cache-Control": "no-cache"}
-    if req.headers.get("if-none-match") == tag:
-        return Response(status_code=304, headers=hd)
-    return HTMLResponse(html, headers=hd)
+    return _page(req, html)
 
 
 @app.get("/login", response_class=HTMLResponse)
