@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.153"
+VERSION = "0.44.154"
 
 
 
@@ -3757,8 +3757,9 @@ def logout(req: Request, others: int = 0):
 
 
 @app.get("/icon.png")
-def icon():
-    return FileResponse(os.path.join(HERE, "icon.png"), media_type="image/png",
+@app.get("/icon-maskable.png")  # 安卓自适应图标：内容缩进安全区，圆形/圆角蒙版不切掉右上角红点
+def icon(request: Request):
+    return FileResponse(os.path.join(HERE, "icon-maskable.png" if "maskable" in request.url.path else "icon.png"), media_type="image/png",
                         headers={"Cache-Control": "public, max-age=86400"})
 
 
@@ -3774,7 +3775,7 @@ def manifest():
                          "description": "把被你静音的群消息整理成待办和通知", "display": "standalone", "display_override": ["standalone", "minimal-ui"], "dir": "ltr", "launch_handler": {"client_mode": ["navigate-existing", "auto"]}, "prefer_related_applications": False, "orientation": "portrait", "categories": ["productivity", "utilities"], "start_url": "/",
                          "background_color": "#F5F3EE", "theme_color": "#F5F3EE",
                          "shortcuts": [{"name": n, "short_name": n, "description": d, "url": u, "icons": [{"src": "/icon.png", "sizes": "512x512", "type": "image/png"}]} for n, d, u in (("问群报", "向群报提问今天的群消息", "/#view/ask"), ("搜索", "搜索群消息原文", "/#view/search"), ("原文", "查看各群原文", "/#view/msgs"), ("设置", "群报设置", "/#view/set"))],
-                         "icons": [{"src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]})
+                         "icons": [{"src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}, {"src": "/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]})
 
 
 @app.get("/healthz")
