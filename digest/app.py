@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.117"
+VERSION = "0.44.118"
 
 
 
@@ -3400,6 +3400,9 @@ def chat_suggest():
     return suggest_quiet()
 
 
+BARK_NOKEY = "Bark 地址里没有设备 Key：打开 Bark App，复制首页示例里的整条地址"
+
+
 @app.get("/api/settings", dependencies=[Depends(auth)])
 def get_settings():
     return settings()
@@ -3444,7 +3447,11 @@ def export_all():
 
 @app.post("/api/settings", dependencies=[Depends(auth)])
 async def post_settings(req: Request):
-    return save_settings(await json_obj(req))
+    r = save_settings(await json_obj(req))
+    u = r.get("bark_url")
+    if u and not bark_mod.has_key(u):  # 填完就说：别等点「测试」才知道地址里缺 Key
+        r["bark_issue"] = BARK_NOKEY
+    return r
 
 
 @app.get("/api/push/key", dependencies=[Depends(auth)])
@@ -3509,7 +3516,7 @@ async def push_test(req: Request):
     if not settings().get("bark_url"):
         raise HTTPException(400, "先填 Bark 推送地址")
     if not bark_mod.has_key(settings().get("bark_url")):
-        raise HTTPException(400, "Bark 地址里没有设备 Key：打开 Bark App，复制首页示例里的整条地址")
+        raise HTTPException(400, BARK_NOKEY)
     ok = await push("群报", "推送通了。之后有人 @你 或说到关键词，会第一时间提醒你。", force=True, test=True, web=False)
     if not ok:
         raise HTTPException(502, "推送失败：" + (bark_mod.LAST_ERR or "检查 Bark 地址是否正确"))
