@@ -40,6 +40,10 @@ def _vevent(title: str, due: str, dt, now, detail: str = "", chat: str = "", rem
     lead = min(remind_h * 60, int((dt - now).total_seconds() // 60) - 1) if dt else 0
     trig = ("-PT%dH" % remind_h if lead >= remind_h * 60 else "-PT%dM" % lead if lead > 0 else "PT0S") if dt and remind_h > 0 else "PT0S" if dt else "PT9H"
     utc = lambda x: x.astimezone(ZoneInfo("UTC"))
+    # 整天事件落在今天、而早上 9 点已过（上午 10 点才加到日历）：9 点提醒早已过去不会响，改成半小时后响一次
+    trig_line = f"TRIGGER:{trig}"
+    if not dt and d0 == now.date() and now.hour >= 9:
+        trig_line = f"TRIGGER;VALUE=DATE-TIME:{utc(now + timedelta(minutes=30)):%Y%m%dT%H%M%SZ}"
     stamp = f"{utc(now):%Y%m%dT%H%M%SZ}"
     uid = hashlib.md5(f"{title}|{'undated' if undated else dt or d0}".encode()).hexdigest() + "@qunbao"
     if dt:
@@ -51,7 +55,7 @@ def _vevent(title: str, due: str, dt, now, detail: str = "", chat: str = "", rem
     desc = "\n".join(x for x in [detail, f"来自群：{chat}" if chat else "", f"原定：{due}" if due else ""] if x)
     return (f"BEGIN:VEVENT\r\nUID:{uid}\r\nDTSTAMP:{stamp}\r\n{when}\r\nSUMMARY:{_ics_esc(title)}\r\n"
             f"DESCRIPTION:{_ics_esc(desc)}\r\nTRANSP:TRANSPARENT\r\n" + (f"LOCATION:{_ics_esc(chat)}\r\n" if chat else "") + "BEGIN:VALARM\r\n"
-            f"TRIGGER:{trig}\r\nACTION:DISPLAY\r\nDESCRIPTION:待办提醒\r\nEND:VALARM\r\nEND:VEVENT\r\n")
+            f"{trig_line}\r\nACTION:DISPLAY\r\nDESCRIPTION:待办提醒\r\nEND:VALARM\r\nEND:VEVENT\r\n")
 
 
 def build_ics_many(events: list, remind_h: int = 1) -> str:
