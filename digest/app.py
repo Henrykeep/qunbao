@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.119"
+VERSION = "0.44.120"
 
 
 
@@ -187,6 +187,8 @@ def clean_settings(s: dict) -> dict:
                         ("quiet_start", -1, -1), ("quiet_end", 0, 7)):  # 小时类脏值（空串/越界）收敛到合法范围，调度和免打扰才不会算错
         v = _int(s.get(k))
         s[k] = v if v is not None and lo <= v <= 23 else dflt
+    if s["quiet_start"] == s["quiet_end"]:  # 免打扰起止同一刻是零时长，等于没设：收成「关闭」，设置页下拉和摘要都不再显示「免打扰 23–23」
+        s["quiet_start"] = -1
     if s["digest_hour2"] == s["digest_hour"]:  # 第二次整理和第一次同一时刻等于没设：收成「关闭」，设置页摘要不再显示「21:00 · 21:00」
         s["digest_hour2"] = -1
     if "bark_url" in s:  # 存的就是清洗后的地址：设置页回显干净，发送时不必再猜；非字符串（列表/数字）不再被 str() 成乱码地址
