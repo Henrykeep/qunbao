@@ -1262,9 +1262,9 @@ function updateProg(){
       toast(`已清掉 ${ks.length} 项逾期`,()=>ks.forEach(c=>{c.closest(".todo")._q=1;c.onclick()}))}}
   const cb=$("#calbar");
   if(cb){const fut=$$(".todo:not(.done)").filter(e=>+e.dataset.due>nowS()),nx=fut.length;  // 有截止、还没到的待办攒了几条：一个日历文件全加进去
-    const sig=fut.map(e=>e.dataset.ik||e.dataset.k).sort().join("|");  // 导出过这一批就收起，来了新待办再出现，不一直催
-    cb.classList.toggle("on",nx>=2&&!viewId&&ST?.is_latest!==false&&lsGet("qb_cal")!==sig);  // 接口永远取最新一期，看往期时不显示，免得数量对不上
-    cb.textContent=`${nx} 项有截止时间 · 全部加到日历`;cb.onclick=()=>{lsSet("qb_cal",sig);cb.classList.remove("on");location.href="/api/ics/all"}}
+    const ks=fut.map(e=>e.dataset.ik||e.dataset.k),sent=new Set((lsGet("qb_cal")||"").split("|"));  // 导出过的就收起：勾掉一项不再重新冒出来，只有来了没导出过的新待办才再出现
+    cb.classList.toggle("on",nx>=2&&!viewId&&ST?.is_latest!==false&&ks.some(k=>!sent.has(k)));  // 接口永远取最新一期，看往期时不显示，免得数量对不上
+    cb.textContent=`${nx} 项有截止时间 · 全部加到日历`;cb.onclick=()=>{lsSet("qb_cal",[...sent,...ks].slice(-200).join("|"));cb.classList.remove("on");location.href="/api/ics/all"}}
   $("#prog-n").textContent=String(all-done);
   if(ST&&ST.is_latest!==false&&!viewId)setBadge(all-done);
   // 其余数字都跟着勾选实时重算，不等下一次刷新：待办数、48 小时内截止、没处理的 @我、今天新增
