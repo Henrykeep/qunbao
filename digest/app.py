@@ -10,10 +10,11 @@ import httpx
 import watchdog as _watchdog
 from envutil import env_name, env_int, env_float, env_str, env_path, env_url, env_token, norm_url
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.175"
+VERSION = "0.44.176"
 
 
 
@@ -137,6 +138,8 @@ async def lifespan(_app):
 
 
 app = FastAPI(docs_url=None, redoc_url=None, lifespan=lifespan)
+# 首页 200KB+、消息列表也大：大陆服务器无 HTTPS/CDN，压缩后首屏流量降到约 1/4；最后加入 = 最外层，安全头中间件照常生效
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 
 @app.middleware("http")
