@@ -1094,7 +1094,7 @@ function todoCard(m,t,i){
 }
 function todoSection(m){
   const body=m.todos.length?m.todos.map((t,i)=>todoCard(m,t,i)).join(""):emptyBox("没有要你动手的事",`<span id="emptysub">${emptySub(m.st)}</span>`);
-  return `<section data-sec="todo">${secHead("要你做的",m.open.length)}<div class="diffline" hidden></div><div class="todos" id="todos">${body}</div><button class="donebar" id="donebar"></button><button class="donebar" id="latebar"></button></section>`;
+  return `<section data-sec="todo">${secHead("要你做的",m.open.length)}<div class="diffline" hidden></div><div class="todos" id="todos">${body}</div><button class="donebar" id="donebar"></button><button class="donebar" id="latebar"></button><button class="donebar" id="calbar"></button></section>`;
 }
 const atRow=a=>`<div class="at lrow" role="button" tabindex="0" data-chat="${esc(a.chat)}" data-src="${esc(a.source)}" data-id="${a.id}">${avEl(a.sender)}
   <div class="lb"><div class="lh"><span><b>${esc(a.sender)}</b> · ${esc(a.chat)}${srcTag(a.source)}</span><span class="tm">${ago(a.ts)}</span></div>
@@ -1260,6 +1260,9 @@ function updateProg(){
     lb.classList.toggle("on",late.length>=2);lb.textContent=`已逾期 ${late.length} 项 · 全部标为完成`;
     lb.onclick=()=>{const ks=late.map(e=>e.querySelector(".check"));ks.forEach(c=>{c.closest(".todo")._q=1;c.onclick()});
       toast(`已清掉 ${ks.length} 项逾期`,()=>ks.forEach(c=>{c.closest(".todo")._q=1;c.onclick()}))}}
+  const cb=$("#calbar");
+  if(cb){const nx=$$(".todo:not(.done)").filter(e=>+e.dataset.due>nowS()).length;  // 有截止、还没到的待办攒了几条：一个日历文件全加进去
+    cb.classList.toggle("on",nx>=2);cb.textContent=`${nx} 项有截止时间 · 全部加到日历`;cb.onclick=()=>{location.href="/api/ics/all"}}
   $("#prog-n").textContent=String(all-done);
   if(ST&&ST.is_latest!==false&&!viewId)setBadge(all-done);
   // 其余数字都跟着勾选实时重算，不等下一次刷新：待办数、48 小时内截止、没处理的 @我、今天新增
