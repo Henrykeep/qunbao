@@ -956,7 +956,7 @@ async function api(path,body){
   const send=()=>fetch(path,o);
   let r=await send().catch(e=>e);
   if(body===undefined&&(r instanceof Error||RETRY_HTTP.includes(r.status))){const ra=r instanceof Error?0:+r.headers.get("Retry-After")||0;await new Promise(f=>setTimeout(f,Math.min(5000,Math.max(800,ms(ra)))));r=await send().catch(e=>e)}  // 读取类请求遇到瞬时网络抖动/网关错误/限流：自动重试一次
-  if(r instanceof Error)throw new Error(navigator.onLine===false?"手机现在没有网络，联网后再试":r.name==="TimeoutError"?"服务器响应太慢，请稍后重试":"连不上服务器，请检查网络后重试");
+  if(r instanceof Error)throw new Error(navigator.onLine===false?"手机现在没有网络，联网后再试":r.name==="TimeoutError"?(body!==undefined&&!path.startsWith("/api/ask")?"服务器没及时回复，刚才的操作可能已生效，请刷新确认后再决定是否重试":"服务器响应太慢，请稍后重试"):"连不上服务器，请检查网络后重试");
   if(r.status===401){toLogin();throw new Error("请先登录")}
   if(!r.ok)throw new Error(await httpErrMsg(r));
   staleUI(r.headers.get("X-From-Cache")==="1");
