@@ -5784,3 +5784,13 @@ def test_ics_uid_uses_resolved_time():
     b = build_ics("交作业", "明天", datetime(2026, 12, 20, 23, 59, tzinfo=tz), datetime(2026, 12, 19, 9, tzinfo=tz))
     uid = lambda t: [l for l in t.split("\r\n") if l.startswith("UID:")][0]
     assert uid(a) != uid(b)
+
+
+def test_ics_undated_uid_stable_across_days():
+    import re
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+    from digest.ics import build_ics
+    n = datetime(2026, 12, 12, 10, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
+    uid = lambda t: re.search(r"UID:(\S+)", t).group(1)
+    assert uid(build_ics("整理资料", "随时", None, n)) == uid(build_ics("整理资料", "随时", None, n + timedelta(days=1)))
