@@ -959,6 +959,7 @@ async function api(path,body){
   if(r instanceof Error)throw new Error(navigator.onLine===false?"手机现在没有网络，联网后再试":r.name==="TimeoutError"?"服务器响应太慢，请稍后重试":"连不上服务器，请检查网络后重试");
   if(r.status===401){toLogin();throw new Error("请先登录")}
   if(!r.ok)throw new Error(await httpErrMsg(r));
+  staleUI(r.headers.get("X-From-Cache")==="1");
   return r.json().catch(()=>{throw new Error("服务器返回了无法识别的内容，请稍后重试")});
 }
 
@@ -2212,7 +2213,9 @@ $("#s-logout").onclick=async e=>{if(!confirm("退出登录？这台设备下次�
     try{await Promise.all((await caches.keys()).map(k=>caches.delete(k)))}catch(e){}  // 退出后离线缓存里的群消息也要清掉，别留给下一个用这台设备的人
     try{Object.keys(localStorage).filter(k=>k.startsWith("qb_")).forEach(lsDel)}catch(e){}
     location.replace("/login")})};
-function netUI(){$("#offbar").hidden=navigator.onLine}
+let STALE=false;
+function netUI(){const b=$("#offbar");b.textContent=navigator.onLine?"连不上服务器，正在显示上次缓存的内容":"网络已断开，正在显示上次缓存的内容";b.hidden=navigator.onLine&&!STALE}
+function staleUI(v){if(v!==STALE){STALE=v;netUI()}}
 window.addEventListener("online",()=>{netUI();wake()});  // 与切回前台共用同一套补拉（含 refreshQuiet）
 window.addEventListener("offline",netUI);netUI();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
