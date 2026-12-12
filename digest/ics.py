@@ -52,10 +52,12 @@ def _vevent(title: str, due: str, dt, now, detail: str = "", chat: str = "", rem
         when = f"DTSTART:{s:%Y%m%dT%H%M%SZ}\r\nDTEND:{e:%Y%m%dT%H%M%SZ}"
     else:
         when = f"DTSTART;VALUE=DATE:{d0:%Y%m%d}\r\nDTEND;VALUE=DATE:{d0 + timedelta(days=1):%Y%m%d}"
+    # 定时截止且设了提前量：另加一条到点再响的提醒（提前那条容易被划掉，到点再提醒一次）；提前量已缩到 0 或到点本身就是触发时不重复
+    due_alarm = "BEGIN:VALARM\r\nTRIGGER:PT0S\r\nACTION:DISPLAY\r\nDESCRIPTION:待办到期\r\nEND:VALARM\r\n" if dt and trig != "PT0S" else ""
     desc = "\n".join(x for x in [detail, f"来自群：{chat}" if chat else "", f"原定：{due}" if due else ""] if x)
     return (f"BEGIN:VEVENT\r\nUID:{uid}\r\nDTSTAMP:{stamp}\r\n{when}\r\nSUMMARY:{_ics_esc(title)}\r\n"
             f"DESCRIPTION:{_ics_esc(desc)}\r\nTRANSP:TRANSPARENT\r\n" + (f"LOCATION:{_ics_esc(chat)}\r\n" if chat else "") + "BEGIN:VALARM\r\n"
-            f"{trig_line}\r\nACTION:DISPLAY\r\nDESCRIPTION:待办提醒\r\nEND:VALARM\r\nEND:VEVENT\r\n")
+            f"{trig_line}\r\nACTION:DISPLAY\r\nDESCRIPTION:待办提醒\r\nEND:VALARM\r\n" + due_alarm + "END:VEVENT\r\n")
 
 
 def build_ics_many(events: list, remind_h: int = 1) -> str:
