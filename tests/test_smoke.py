@@ -2443,6 +2443,16 @@ def test_basic_auth_bruteforce_locks():
     assert c.get("/api/state", headers=good).status_code == 200
 
 
+def test_login_lock_has_retry_after():
+    h = {"x-forwarded-for": "8.8.4.4"}
+    app_mod._fails.clear()
+    for _ in range(8):
+        c.post("/api/login", json={"user": "me", "password": "no"}, headers=h)
+    r = c.post("/api/login", json={"user": "me", "password": "no"}, headers=h)
+    assert r.status_code == 429 and 0 < int(r.headers["retry-after"]) <= 600
+    app_mod._fails.clear()
+
+
 def test_backup_db_keeps_three(tmp_path, monkeypatch):
     import app as A, os
     monkeypatch.setattr(A, "DB", str(tmp_path / "q.db"), raising=False)
