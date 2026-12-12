@@ -4533,6 +4533,8 @@ def test_security_headers_913():
     r = c.get("/login")
     assert "frame-ancestors 'none'" in r.headers["Content-Security-Policy"]
     assert "camera=()" in r.headers["Permissions-Policy"]
+    assert r.headers["Cross-Origin-Opener-Policy"] == "same-origin"
+    assert r.headers["Cross-Origin-Resource-Policy"] == "same-origin"
 
 
 def test_logout_others_keeps_current_session():
