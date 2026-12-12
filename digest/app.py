@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.180"
+VERSION = "0.44.181"
 
 
 
@@ -3830,7 +3830,10 @@ def sw():
 
 @app.get("/manifest.json")
 def manifest():
-    return JSONResponse({"name": "群报", "short_name": "群报", "lang": "zh-CN", "id": "/", "scope": "/",
+    return JSONResponse(_MANIFEST, headers={"Cache-Control": "public, max-age=3600"})  # 内容固定，不必每次重建/重下
+
+
+_MANIFEST = ({"name": "群报", "short_name": "群报", "lang": "zh-CN", "id": "/", "scope": "/",
                          "description": "把被你静音的群消息整理成待办和通知", "display": "standalone", "display_override": ["standalone", "minimal-ui"], "dir": "ltr", "launch_handler": {"client_mode": ["navigate-existing", "auto"]}, "prefer_related_applications": False, "orientation": "portrait", "categories": ["productivity", "utilities"], "start_url": "/",
                          "background_color": "#F5F3EE", "theme_color": "#F5F3EE",
                          "shortcuts": [{"name": n, "short_name": n, "description": d, "url": u, "icons": [{"src": "/icon.png", "sizes": "512x512", "type": "image/png"}]} for n, d, u in (("问群报", "向群报提问今天的群消息", "/#view/ask"), ("搜索", "搜索群消息原文", "/#view/search"), ("原文", "查看各群原文", "/#view/msgs"), ("设置", "群报设置", "/#view/set"))],
