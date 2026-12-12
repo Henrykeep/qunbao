@@ -1262,7 +1262,8 @@ function updateProg(){
       toast(`已清掉 ${ks.length} 项逾期`,()=>ks.forEach(c=>{c.closest(".todo")._q=1;c.onclick()}))}}
   const cb=$("#calbar");
   if(cb){const nx=$$(".todo:not(.done)").filter(e=>+e.dataset.due>nowS()).length;  // 有截止、还没到的待办攒了几条：一个日历文件全加进去
-    cb.classList.toggle("on",nx>=2);cb.textContent=`${nx} 项有截止时间 · 全部加到日历`;cb.onclick=()=>{location.href="/api/ics/all"}}
+    cb.classList.toggle("on",nx>=2&&!viewId&&ST?.is_latest!==false);  // 接口永远取最新一期，看往期时不显示，免得数量对不上
+    cb.textContent=`${nx} 项有截止时间 · 全部加到日历`;cb.onclick=()=>{location.href="/api/ics/all"}}
   $("#prog-n").textContent=String(all-done);
   if(ST&&ST.is_latest!==false&&!viewId)setBadge(all-done);
   // 其余数字都跟着勾选实时重算，不等下一次刷新：待办数、48 小时内截止、没处理的 @我、今天新增
