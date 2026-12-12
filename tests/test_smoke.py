@@ -5648,4 +5648,4 @@ def test_inputs_disable_ios_autocorrect():
     html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert 'autocapitalize' in html and 'autocorrect' in html
     assert 'autocapitalize="off"' not in html  # 统一由脚本设置，不逐个写
-    assert 'enterKeyHint="done"' in html
+    assert 'enterKeyHint=i.closest(".tagbox")?"next":"done"' in html
