@@ -5698,3 +5698,14 @@ def test_ics_all():
         cx.execute("INSERT INTO digests(ts,hours,body) VALUES(?,?,?)", (A._now(), 24, __import__("json").dumps(body, ensure_ascii=False)))
     r = c.get("/api/ics/all", headers=AUTH)
     assert r.status_code == 200 and r.text.count("BEGIN:VEVENT") == 2 and "交表" in r.text and "过期" not in r.text
+
+
+def test_ics_alarm_follows_remind_hours():
+    from digest.ics import build_ics
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    now = datetime(2026, 10, 9, 8, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
+    dt = datetime(2026, 10, 10, 18, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
+    assert "TRIGGER:-PT3H" in build_ics("x", "2026-10-10 18:00", dt, now, remind_h=3)
+    assert "TRIGGER:PT0S" in build_ics("x", "2026-10-10 18:00", dt, now, remind_h=0)
+    assert "TRIGGER:PT9H" in build_ics("x", "随时", None, now, remind_h=3)
