@@ -817,6 +817,7 @@ for(const [ev,f] of [["mouseenter",toastHold],["focus",toastHold],["pointerdown"
 document.addEventListener("visibilitychange",()=>{if(TOAST.classList.contains("on"))document.hidden?toastHold():toastArm()});
 // 所有文字输入框统一关掉 iOS 自动大写/纠错/拼写线（Bark 地址、网址、关键词、人名被改写会悄悄失效）
 for(const i of $$("input:not([type=checkbox]):not([type=radio]):not([type=range])"))for(const [k,v] of [["autocomplete","off"],["autocapitalize","off"],["autocorrect","off"],["spellcheck","false"]])i.setAttribute(k,v);
+for(const i of $$("input:not([enterkeyhint])"))i.enterKeyHint="done";
 let _rejAt=0;addEventListener("unhandledrejection",ev=>{ev.preventDefault();if(nowS()*1e3-_rejAt>3000){_rejAt=nowS()*1e3;toast("操作没完成，请稍后再试")}});  // 兜底：任何漏掉 catch 的异步错误都给提示，不再静默
 /* 键盘快捷键：一张表管理；输入框内只响应 / 和 Esc */
 const typing=()=>{const a=document.activeElement;return /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable};
