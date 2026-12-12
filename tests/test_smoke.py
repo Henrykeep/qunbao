@@ -5868,3 +5868,8 @@ def test_ics_all_skips_muted_chats():
         assert "看得见的事" in r.text and "看不见的事" not in r.text
     finally:
         A.save_settings({"modes": st.get("modes", {})})
+
+
+def test_calbar_remembers_exported_batch():
+    html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert 'lsGet("qb_cal")!==sig' in html and 'lsSet("qb_cal",sig)' in html
