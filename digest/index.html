@@ -78,6 +78,9 @@ button,.tabs a{font:inherit;color:inherit;cursor:pointer;-webkit-user-select:non
 input,select,textarea{font:inherit;color:inherit;font-size:max(var(--fs-min),1rem)!important}
 svg{display:block}
 h1,h2,h3,p,.headline,.greet,.ttl,.t,.d,.lm,.msg,.st,.bub,blockquote{overflow-wrap:anywhere;word-break:break-word}
+/* 标题/正文换行不留孤字（最后一行只剩一两个字）；一条规则覆盖所有文本类 */
+h1,h2,h3,.headline,.greet,.ttl,.t{text-wrap:balance}
+p,.d,.lm,.msg,.st,.bub,blockquote{text-wrap:pretty}
 .wrap{max-width:640px;margin:0 auto;padding:0 var(--s5)}
 .view{display:none;padding-bottom:calc(var(--dockh) + var(--s6))}
 .view.on{display:block;animation:vin var(--dur) var(--ease)}
