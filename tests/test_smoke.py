@@ -5649,3 +5649,9 @@ def test_inputs_disable_ios_autocorrect():
     assert 'autocapitalize' in html and 'autocorrect' in html
     assert 'autocapitalize="off"' not in html  # 统一由脚本设置，不逐个写
     assert 'enterKeyHint=i.closest(".tagbox")?"next":"done"' in html
+
+
+def test_tag_items_capped():
+    import app as a
+    s = a.clean_settings({"keywords": ["x" * 100, "考试"]})
+    assert s["keywords"] == ["x" * a.TAG_MAX, "考试"]
