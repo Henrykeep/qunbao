@@ -817,7 +817,7 @@ for(const [ev,f] of [["mouseenter",toastHold],["focus",toastHold],["pointerdown"
 document.addEventListener("visibilitychange",()=>{if(TOAST.classList.contains("on"))document.hidden?toastHold():toastArm()});
 // 所有文字输入框统一关掉 iOS 自动大写/纠错/拼写线（Bark 地址、网址、关键词、人名被改写会悄悄失效）
 for(const i of $$("input:not([type=checkbox]):not([type=radio]):not([type=range])"))for(const [k,v] of [["autocomplete","off"],["autocapitalize","off"],["autocorrect","off"],["spellcheck","false"]])i.setAttribute(k,v);
-for(const i of $$(".inp"))i.maxLength=500;for(const i of $$("input[type=search]"))i.maxLength=100;for(const i of $$(".tagbox input"))i.maxLength=40;  // 与服务端限长一致（问题500/搜索100），超长在输入时就拦住而不是被悄悄截断
+for(const i of $$(".inp"))i.maxLength=500;for(const i of $$("input[type=search]"))i.maxLength=100;for(const i of $$(".tagbox input"))i.maxLength=200;  // 与服务端限长一致（问题500/搜索100），超长在输入时就拦住而不是被悄悄截断
 for(const i of $$("input:not([enterkeyhint])"))i.enterKeyHint=i.closest(".tagbox")?"next":"done";  // 标签输入框回车=添加并继续输入，用「下一项」而非会收键盘的「完成」
 for(const i of $$("input[placeholder]:not([aria-label])"))i.setAttribute("aria-label",i.placeholder);  // 读屏：只有占位符的输入框（提问/搜索/标签/Bark 地址）没有名字，用占位符作名字
 let _rejAt=0;addEventListener("unhandledrejection",ev=>{ev.preventDefault();if(nowS()*1e3-_rejAt>3000){_rejAt=nowS()*1e3;toast("操作没完成，请稍后再试")}});  // 兜底：任何漏掉 catch 的异步错误都给提示，不再静默
@@ -1932,7 +1932,8 @@ function tagbox(el){
     (SET[k]||[]).forEach((v,i)=>{const t=document.createElement("span");t.className="tg";t.innerHTML=`${esc(v)}<button aria-label="删除：${esc(v)}">${ICON.x}</button>`;
       t.querySelector("button").onclick=()=>{SET[k].splice(i,1);draw();saveSet()};el.insertBefore(t,inp)})};
   inp.onkeydown=e=>{if((e.key==="Enter"||e.key===","||e.key==="，")&&inp.value.trim()){e.preventDefault();
-    const v=inp.value.trim().replace(/[,，]$/,"");if(!(SET[k]||[]).includes(v)){SET[k]=[...(SET[k]||[]),v];draw();saveSet()}inp.value=""}
+    const vs=inp.value.split(/[,，、;；\n]+/).map(x=>x.trim().slice(0,40)).filter(Boolean),cur=SET[k]||[],add=[...new Set(vs)].filter(v=>!cur.includes(v));  // 一次粘贴「考试，作业、ddl」要拆成三个词，而不是一个永远匹配不上的长词
+    if(add.length){SET[k]=[...cur,...add];draw();saveSet()}inp.value=""}
     else if(e.key==="Backspace"&&!inp.value&&SET[k]?.length){SET[k].pop();draw();saveSet()}};
   inp.onblur=()=>{if(inp.value.trim())inp.onkeydown({key:"Enter",preventDefault(){}})};
   el.onclick=e=>{if(e.target===el)inp.focus()};
