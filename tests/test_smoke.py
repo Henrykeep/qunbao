@@ -5875,3 +5875,9 @@ def test_ics_all_skips_muted_chats():
 def test_calbar_remembers_exported_batch():
     html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert "sent.has(k)" in html and "lsSet(\"qb_cal\"," in html
+
+
+def test_manifest_maskable_icon():
+    r = c.get("/manifest.json").json()
+    assert any(i.get("purpose") == "maskable" for i in r["icons"])
+    assert c.get("/icon-maskable.png").headers["content-type"] == "image/png"
