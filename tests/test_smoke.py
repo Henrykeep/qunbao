@@ -5952,3 +5952,12 @@ def test_gzip_large_responses():
     assert r.status_code == 200 and r.headers.get("content-encoding") == "gzip"
     assert r.headers.get("x-robots-tag") and r.headers.get("cache-control")
     assert not c.get("/healthz", headers={"Accept-Encoding": "gzip"}).headers.get("content-encoding")
+
+
+def test_index_etag_304():
+    r = c.get("/", headers=AUTH)
+    tag = r.headers["etag"]
+    assert r.headers["cache-control"] == "no-cache"
+    r2 = c.get("/", headers={**AUTH, "If-None-Match": tag})
+    assert r2.status_code == 304
+    assert c.get("/", headers={"If-None-Match": tag}, follow_redirects=False).status_code == 303   # 没登录不能靠 ETag 绕过
