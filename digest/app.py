@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.121"
+VERSION = "0.44.122"
 
 
 
@@ -1078,7 +1078,7 @@ def kv_add(k, n=1):
     with db() as c:
         kv_set(k, kv_int(k, 0, c) + n, c)  # 计数器被写脏了：从 0 重新数，别让收消息的路径 500
 LLM_RETRY_WAIT = 2
-from ics import build_ics as ics_build  # noqa: E402
+from ics import build_ics as ics_build, build_ics_many  # noqa: E402
 from llm_errors import is_censored, llm_short, REJECT_CODES, LLM_FATAL_CODES  # noqa: E402
 from llm_errors import llm_err_text as _llm_err_text  # noqa: E402
 
@@ -3106,6 +3106,24 @@ async def todo(req: Request):
 def build_ics(title: str, due: str, detail: str = "", chat: str = "") -> str:
     now = _nowdt()
     return ics_build(title, due, parse_due(due, now), now, detail, chat)
+
+
+@app.get("/api/ics/all", dependencies=[Depends(auth)])
+def ics_all():
+    """最新一期里还没做完、截止时间还没到的待办，一个日历文件全部加进去。"""
+    now = _nowdt()
+    with db() as c:
+        d = latest_digest(c)
+    body = annotate_todos(body_of(d)) if d else {}
+    evs = []
+    for t in body.get("todos", []) or []:
+        dt = parse_due(t.get("due") or "", now) if not t.get("done") else None
+        if dt and dt > now:
+            evs.append((str(t.get("title") or "")[:200], str(t["due"])[:60], dt, now, str(t.get("detail") or "")[:500], str(t.get("chat") or "")[:80]))
+    if not evs:
+        raise HTTPException(404, "没有可加入日历的待办")
+    return Response(build_ics_many(evs), media_type="text/calendar; charset=utf-8",
+                    headers={"Content-Disposition": "inline; filename=todos.ics"})
 
 
 @app.get("/api/ics", dependencies=[Depends(auth)])
