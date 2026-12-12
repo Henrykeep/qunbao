@@ -46,8 +46,12 @@ def _vevent(title: str, due: str, dt, now, detail: str = "", chat: str = "", rem
 
 def build_ics_many(events: list, remind_h: int = 1) -> str:
     """events：[(title, due, dt, now, detail, chat)…]；一个日历文件含多条，iPhone 点一下全部加入。"""
-    return _ics_fold_all("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//qunbao//CN\r\n"
-                         + "".join(_vevent(*e, remind_h=remind_h) for e in events) + "END:VCALENDAR\r\n")
+    # 按截止时间先后排；标题+原定时间相同的（多个群发同一件事）UID 相同，日历只认一条，这里先去重，文件里不留重复块
+    seen, blocks = set(), []
+    for e in sorted(events, key=lambda e: (e[2] is None, e[2] and e[2].timestamp())):
+        if (e[0], e[1]) not in seen:
+            seen.add((e[0], e[1])); blocks.append(_vevent(*e, remind_h=remind_h))
+    return _ics_fold_all("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//qunbao//CN\r\n" + "".join(blocks) + "END:VCALENDAR\r\n")
 
 
 def build_ics(title: str, due: str, dt, now, detail: str = "", chat: str = "", remind_h: int = 1) -> str:
