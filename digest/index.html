@@ -1920,7 +1920,7 @@ function setSummary(){
   put("groups",`${SCHATS.length} 个群`+[["focus","重点"],["atonly","只看@我"],["off","不看"]].map(([k,n])=>cnt[k]?` · ${n} ${cnt[k]}`:"").join(""));
   put("kw",(s.keywords||[]).length?`${s.keywords.length} 个`:"未设置");
   const h2=+(s.digest_hour2??-1),qs=+(s.quiet_start??-1);
-  put("remind",`${hh(s.digest_hour)}${h2>=0?" · "+hh(h2):""} · ${qs<0||qs===+s.quiet_end?"免打扰关":`免打扰 ${pad(qs)}–${pad(s.quiet_end)}`}`);
+  put("remind",`${hh(s.digest_hour)}${h2>=0?" · "+hh(h2):""} · ${qs<0?"免打扰关":`免打扰 ${pad(qs)}–${pad(s.quiet_end)}`}`);
   const S=(SST&&SST.status)||{},on=o=>o?.online?"在线":o?.seen?"离线":"未接";
   const q=stallText(S);
   put("conn",`QQ ${on(S.qq)} · 微信 ${on(S.wx)}`+(q?` · ${q}`:""));
