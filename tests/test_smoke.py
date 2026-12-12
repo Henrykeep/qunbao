@@ -5771,3 +5771,16 @@ def test_ics_transparent():
     import ics
     now = datetime(2026, 12, 12, 10, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
     assert "TRANSP:TRANSPARENT" in ics.build_ics("交表", "周五", None, now)
+
+
+def test_ics_uid_uses_resolved_time():
+    import sys
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    sys.path.insert(0, "digest")
+    from ics import build_ics
+    tz = ZoneInfo("Asia/Shanghai")
+    a = build_ics("交作业", "明天", datetime(2026, 12, 13, 23, 59, tzinfo=tz), datetime(2026, 12, 12, 9, tzinfo=tz))
+    b = build_ics("交作业", "明天", datetime(2026, 12, 20, 23, 59, tzinfo=tz), datetime(2026, 12, 19, 9, tzinfo=tz))
+    uid = lambda t: [l for l in t.split("\r\n") if l.startswith("UID:")][0]
+    assert uid(a) != uid(b)
