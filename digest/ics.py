@@ -56,7 +56,7 @@ def _vevent(title: str, due: str, dt, now, detail: str = "", chat: str = "", rem
     due_alarm = "BEGIN:VALARM\r\nTRIGGER:PT0S\r\nACTION:DISPLAY\r\nDESCRIPTION:待办到期\r\nEND:VALARM\r\n" if dt and trig != "PT0S" else ""
     desc = "\n".join(x for x in [detail, f"来自群：{chat}" if chat else "", f"原定：{due}" if due else ""] if x)
     return (f"BEGIN:VEVENT\r\nUID:{uid}\r\nDTSTAMP:{stamp}\r\n{when}\r\nSUMMARY:{_ics_esc(title)}\r\n"
-            f"DESCRIPTION:{_ics_esc(desc)}\r\nTRANSP:TRANSPARENT\r\nCATEGORIES:群报\r\n" + (f"LOCATION:{_ics_esc(chat)}\r\n" if chat else "") + "BEGIN:VALARM\r\n"
+            f"DESCRIPTION:{_ics_esc(desc)}\r\nTRANSP:TRANSPARENT\r\nCATEGORIES:群报\r\nSTATUS:CONFIRMED\r\nLAST-MODIFIED:{stamp}\r\n" + (f"LOCATION:{_ics_esc(chat)}\r\n" if chat else "") + "BEGIN:VALARM\r\n"
             f"{trig_line}\r\nACTION:DISPLAY\r\nDESCRIPTION:待办提醒\r\nEND:VALARM\r\n" + due_alarm + "END:VEVENT\r\n")
 
 
