@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.171"
+VERSION = "0.44.172"
 
 
 
@@ -144,7 +144,11 @@ async def _sec_headers(request, call_next):
             and urlsplit(org).netloc != request.headers.get("host", "")
             and not request.url.path.startswith(("/onebot", "/ingest"))):
         return JSONResponse({"detail": "跨站请求已拒绝"}, status_code=403)   # 浏览器从别的网站发来的改动请求（CSRF 纵深防御，同源 Origin 才放行）
-    r = await call_next(request)
+    try:
+        r = await call_next(request)
+    except Exception:  # 未预料的错：记一行带路径的日志，回中文 JSON，并照样带上安全头/不缓存（框架默认的 500 是纯文本且绕过这些头）
+        _log.exception("未处理的错误 %s %s", request.method, request.url.path)
+        r = JSONResponse({"detail": "服务器出了点小问题，稍后再试"}, status_code=500)
     r.headers.setdefault("X-Content-Type-Options", "nosniff")
     r.headers.setdefault("Referrer-Policy", "no-referrer")
     r.headers.setdefault("X-Frame-Options", "DENY")
