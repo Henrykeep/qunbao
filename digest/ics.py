@@ -1,5 +1,6 @@
 """待办导出 .ics（RFC5545），纯函数，不依赖 app.py。"""
 import hashlib
+import re
 from datetime import timedelta
 from zoneinfo import ZoneInfo
 
@@ -28,7 +29,8 @@ def _vevent(title: str, due: str, dt, now, detail: str = "", chat: str = "", rem
     """一个 VEVENT 块（单条与批量导出共用）。dt：已解析的到期时间（None 则整天事件）；now：带时区的当前时间。"""
     # 提醒跟设置里「截止前几小时」走（0=到点响）；没写钟点的整天事件，从当天 0 点起算 9 小时 = 早上 9 点（原来 -1 小时落在前一天 23 点，早已过去，等于没响）
     # 只写了日期的截止（解析成 23:59）是整天事件：落在那一天而不是当晚 23:59 起的一小时，早上 9 点提醒
-    if dt and (dt.hour, dt.minute) == (23, 59):
+    # 但原文明写了钟点（「23:59」「24点前」「晚上11点」）就是真截止，按定时事件处理
+    if dt and (dt.hour, dt.minute) == (23, 59) and not re.search(r"\d\s*[:：点时]|[零一二三四五六七八九十两]\s*点", due or ""):
         d0, dt = dt.date(), None
     else:
         d0 = now.date()
