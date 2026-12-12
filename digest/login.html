@@ -89,6 +89,7 @@ document.getElementById("lg-date").textContent=`${d.getMonth()+1}月${d.getDate(
 const f=document.getElementById("f"),p=document.getElementById("p"),err=document.getElementById("err"),go=document.getElementById("go");
 document.getElementById("eye").onclick=e=>{const s=p.type==="password";p.type=s?"text":"password";e.target.textContent=s?"隐藏":"显示";p.focus()};
 const caps=e=>{if(e.getModifierState&&!go.disabled)err.textContent=e.getModifierState("CapsLock")&&p.type==="password"?"大写锁定已开启，密码区分大小写":""};
+f.addEventListener("input",()=>{if(!go.disabled)err.textContent=""});
 p.addEventListener("keydown",caps);p.addEventListener("keyup",caps);
 if(!p.value)setTimeout(()=>p.focus(),300);
 f.onsubmit=async e=>{
