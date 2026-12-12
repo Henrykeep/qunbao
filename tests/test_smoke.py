@@ -5887,3 +5887,10 @@ def test_prefers_contrast_tokens():
     html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert html.count("prefers-contrast:more") == 2 and "--faint:#58534B" in html
 
+
+
+def test_pages_have_noscript_hint():
+    import pathlib
+    root = pathlib.Path(__file__).resolve().parent.parent / "digest"
+    for name in ("index.html", "login.html"):
+        assert "<noscript>" in (root / name).read_text(encoding="utf-8")
