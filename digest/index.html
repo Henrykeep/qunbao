@@ -831,10 +831,10 @@ const pad=n=>String(n).padStart(2,"0");
 const hm=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const hh=h=>pad(h)+":00";
 const sameDay=(a,b)=>a.toDateString()===b.toDateString();
-const HR=3600, DAY=24*HR, SOON=48*HR, nowS=()=>Date.now()/1000, ms=sec=>sec*1000;  // 前端「当前秒级时间戳」与「一天的秒数」只在这里定义
+const MIN=60, HR=60*MIN, DAY=24*HR, SOON=48*HR, nowS=()=>Date.now()/1000, ms=sec=>sec*1000;  // 前端「当前秒级时间戳」与「一天的秒数」只在这里定义
 const tsDate=ts=>new Date(ts*1e3);  // 秒级时间戳转 Date 只在这里
 const nearDay=d=>sameDay(d,new Date())?"今天":sameDay(d,tsDate(nowS()-DAY))?"昨天":"";
-const ago=ts=>{if(!ts)return"—";const s=nowS()-ts,d=tsDate(ts);if(s<60)return"刚刚";if(s<HR)return`${s/60|0} 分钟前`;
+const ago=ts=>{if(!ts)return"—";const s=nowS()-ts,d=tsDate(ts);if(s<MIN)return"刚刚";if(s<HR)return`${s/MIN|0} 分钟前`;
   return`${nearDay(d)||mdate(d)} ${hm(d)}`};
 const dayLabel=ts=>{const d=tsDate(ts);return nearDay(d)||`${mdate(d)} ${wk(d)}`};
 const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
@@ -907,7 +907,7 @@ async function httpErrMsg(r){
   let d=(await r.json().catch(()=>({}))).detail;
   if(Array.isArray(d))d="填写的内容格式不对，请检查后再试";
   const w=r.status===429||r.status===423?+r.headers.get("Retry-After")||0:0;
-  if(w>0)return(r.status===423?"账号暂时被锁定，请":"操作太频繁，请")+(w>=60?Math.ceil(w/60)+" 分钟":w+" 秒")+"后再试";
+  if(w>0)return(r.status===423?"账号暂时被锁定，请":"操作太频繁，请")+(w>=MIN?Math.ceil(w/MIN)+" 分钟":w+" 秒")+"后再试";
   if(typeof d==="string"&&/[\u4e00-\u9fff]/.test(d))return d;
   return HTTP_MSG[r.status]||(r.status>=500?"服务器暂时没响应（"+r.status+"），请稍后重试":"请求没成功（"+r.status+"），刷新页面后再试");
 }
@@ -1057,7 +1057,7 @@ function homeHero(m){
   <button class="stat ${soon?"hot":""}" id="st-soon" data-go="todo"><div class="n">${soon}</div><div class="l">快到期或已逾期</div></button>
   <button class="stat" id="st-at" data-go="${ats.length?"at":"todo"}"><div class="n">0</div><div class="l">条 @我 没处理</div></button></div>`;
 }
-const span=a=>a<HR?Math.max(1,Math.round(a/60))+"分钟":a<DAY?Math.round(a/HR)+"小时":Math.round(a/DAY)+"天";  // 秒数 → 「N分钟/小时/天」，一处决定进位
+const span=a=>a<HR?Math.max(1,Math.round(a/MIN))+"分钟":a<DAY?Math.round(a/HR)+"小时":Math.round(a/DAY)+"天";  // 秒数 → 「N分钟/小时/天」，一处决定进位
 function leftTxt(ts,now,dn){// 截止前 48 小时内补「还剩 X」；已过期不论多久都补「已过 X」（拖了几天一眼看出），尚远的不显示
   if(!ts||dn)return "";const d=ts-now,a=Math.abs(d);if(d>0&&a>=SOON)return "";
   const x=span(a);
@@ -1309,7 +1309,7 @@ function renderPend(st){
 /* 待整理那句话说实情：在整理 / 失败等重试 / 等太久了，不再永远「正在自动整理」。
    后端兜底保证 30 秒内开始整理；数字超过 75 秒没变（后端旧版本或网络问题）也不再说「正在」 */
 let PEND_N=-1,PEND_T=0;
-const dur=s=>s<60?`${s|0} 秒`:`${s/60|0} 分钟`;
+const dur=s=>s<MIN?`${s|0} 秒`:`${s/MIN|0} 分钟`;
 function pendText(p,rel){  // 正常等待时带「几分钟前整理的」；失败/等太久时那句话已经够了，不再叠一层
   const n=p.msgs,now=nowS();
   if(n!==PEND_N){PEND_N=n;PEND_T=now}
