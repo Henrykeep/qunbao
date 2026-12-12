@@ -60,6 +60,9 @@ html{font-size:var(--fs-base)}
 html{background:var(--bg);overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
 html,body{max-width:100%;overscroll-behavior:none}
 html{accent-color:var(--accent);caret-color:var(--accent)}
+/* 所有不可用控件统一变淡、不响应按下态（以前只有 .btn 有，发送键/图标键/输入框禁用时看不出） */
+:is(button,input,select,textarea):disabled{opacity:.5;cursor:not-allowed}
+:is(button,.btn,.ib,.send):disabled:active{opacity:.5;transform:none;background:none}
 ::selection{background:color-mix(in srgb,var(--accent) 28%,transparent)}
 /* 滚动定位（回到未读/搜索命中/问答/设置锚点）避开顶部群聊标题栏和底部底栏，不再被它们盖住 */
 html{scroll-padding-top:calc(var(--hit) + var(--s5) + env(safe-area-inset-top));scroll-padding-bottom:calc(var(--dockh) + var(--s4))}
@@ -107,7 +110,6 @@ h2 .c{color:var(--faint);letter-spacing:0;font-weight:500}
 .btn.lg{min-height:var(--hit);font-size:var(--t-sm)}
 .btn.acc{color:var(--accent)}
 .btn.mute{color:var(--faint)}
-.btn:disabled{opacity:.5}
 .btn:active{opacity:.7}
 .more-btn{display:flex;margin:var(--s2) auto 0}
 /* 图标按钮：看起来小，点击区 40px */
