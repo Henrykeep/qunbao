@@ -791,7 +791,7 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
   </div>
 </div>
 <div class="offbar" id="offbar" role="status" hidden>网络已断开，正在显示上次缓存的内容</div>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script>
 function callsText(st){const t=+st.llm_tokens||0;return `${st.llm_calls||0} 次`+(t?` · ${t>=1e4?(t/1e4).toFixed(1)+" 万":t} token`:"")}
