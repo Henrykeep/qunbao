@@ -1,4 +1,4 @@
-const C="qunbao-v0.44.183",MAXC=40;
+const C="qunbao-v0.44.184",MAXC=40;
 /* 离线缓存只留最近 MAXC 条（消息按群/分页各一条，不限会越积越多） */
 const put=(r,res)=>caches.open(C).then(c=>c.put(r,res).then(()=>c.keys()).then(ks=>Promise.all(ks.slice(0,Math.max(0,ks.length-MAXC)).map(k=>c.delete(k)))));
 self.addEventListener("install",e=>{self.skipWaiting()});
