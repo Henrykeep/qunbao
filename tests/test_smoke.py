@@ -5817,3 +5817,12 @@ def test_ics_timed_due_gets_second_alarm_at_due():
     assert build_ics("x", "2026-10-10 18:00", dt, now, remind_h=1).count("BEGIN:VALARM") == 2
     assert build_ics("x", "2026-10-10 18:00", dt, now, remind_h=0).count("BEGIN:VALARM") == 1
     assert build_ics("x", "随时", None, now, remind_h=1).count("BEGIN:VALARM") == 1
+
+
+def test_ics_events_have_category():
+    import sys; sys.path.insert(0, "digest")
+    from ics import build_ics
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    now = datetime(2026, 12, 12, 8, tzinfo=ZoneInfo("Asia/Shanghai"))
+    assert "CATEGORIES:群报" in build_ics("交表", "", None, now)
