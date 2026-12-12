@@ -5661,3 +5661,11 @@ def test_tag_list_split_semicolon_and_cap():
     import app as a
     assert a.clean_settings({"keywords": "考试；作业;ddl，报名"})["keywords"] == ["考试", "作业", "ddl", "报名"]
     assert len(a.clean_settings({"vip": [str(i) for i in range(300)]})["vip"]) == a.TAG_CAP
+
+
+def test_bark_nokey_flagged_on_save():
+    r = c.post("/api/settings", headers=AUTH, json={"bark_url": "https://api.day.app"}).json()
+    assert r.get("bark_issue") == app_mod.BARK_NOKEY
+    r = c.post("/api/settings", headers=AUTH, json={"bark_url": "https://api.day.app/abcdefghij1234567890"}).json()
+    assert "bark_issue" not in r
+    c.post("/api/settings", headers=AUTH, json={"bark_url": ""})
