@@ -4491,8 +4491,8 @@ def test_div_role_button_keyboard_unified():
 
 def test_manifest_shortcuts():
     r = c.get("/manifest.json").json()
-    assert r["lang"] == "zh-CN" and [x["url"] for x in r["shortcuts"]] == ["/#view/msgs", "/#view/set"]
-    assert "#view\\/(home" in open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert r["lang"] == "zh-CN" and [x["url"] for x in r["shortcuts"]] == ["/#view/search", "/#view/msgs", "/#view/set"]
+    assert "#view\\/(home|msgs|set|search)" in open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
 
 
 def test_manifest_portrait():
