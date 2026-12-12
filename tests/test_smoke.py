@@ -5669,3 +5669,11 @@ def test_bark_nokey_flagged_on_save():
     r = c.post("/api/settings", headers=AUTH, json={"bark_url": "https://api.day.app/abcdefghij1234567890"}).json()
     assert "bark_issue" not in r
     c.post("/api/settings", headers=AUTH, json={"bark_url": ""})
+
+
+def test_second_digest_hour_same_as_first_is_off():
+    r = c.post("/api/settings", headers=AUTH, json={"digest_hour": 21, "digest_hour2": 21}).json()
+    assert r["digest_hour2"] == -1
+    r = c.post("/api/settings", headers=AUTH, json={"digest_hour2": 8}).json()
+    assert r["digest_hour2"] == 8
+    c.post("/api/settings", headers=AUTH, json={"digest_hour2": -1})
