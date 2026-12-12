@@ -48,6 +48,9 @@
   --accent:#E8664F; --amber:#E0A53C; --calm:#8FAA8B; --danger:#F0675C; --qq:#5B92E5; --wx:#2DBA65;
   --bubble:#1E1D1B; --mine:#33221D; --shadow:0 1px 2px rgba(0,0,0,.3);
 }}
+/* 系统开了「增强对比度」：次要文字/边线加深一档（只改变量，组件不用动） */
+@media (prefers-contrast:more){:root{--sub:#4A463F;--faint:#58534B;--line:#B8B2A6;--chip:#E2DDD2;--amber:#7F5106;--wx:#0F6E35;--qq:#2456A6}}
+@media (prefers-contrast:more) and (prefers-color-scheme:dark){:root{--sub:#D6D2C9;--faint:#BDB8AE;--line:#5A5650;--chip:#3A3733;--amber:#F0B954;--wx:#4FD283;--qq:#7FAAF0}}
 
 /* ================= 基础 ================= */
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
