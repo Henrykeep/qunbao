@@ -48,6 +48,7 @@ def _vevent(title: str, due: str, dt, now, detail: str = "", chat: str = "", rem
     trig_line = f"TRIGGER:{trig}"
     if not dt and d0 == now.date() and now.hour >= 9:
         trig_line = f"TRIGGER;VALUE=DATE-TIME:{utc(now + timedelta(minutes=30)):%Y%m%dT%H%M%SZ}"
+    # SEQUENCE 随导出时刻递增（分钟）：同一 UID 再导入时，苹果日历只认序号更大的为更新（比如逾期待办从定时事件改成整天事件）
     stamp = f"{utc(now):%Y%m%dT%H%M%SZ}"
     uid = hashlib.md5(f"{title}|{'undated' if undated else key or d0}".encode()).hexdigest() + "@qunbao"
     if dt:
@@ -60,7 +61,7 @@ def _vevent(title: str, due: str, dt, now, detail: str = "", chat: str = "", rem
     due_alarm = "BEGIN:VALARM\r\nTRIGGER:PT0S\r\nACTION:DISPLAY\r\nDESCRIPTION:待办到期\r\nEND:VALARM\r\n" if dt and trig != "PT0S" else ""
     desc = "\n".join(x for x in [detail, f"来自群：{chat}" if chat else "", f"原定：{due}" if due else ""] if x)
     return (f"BEGIN:VEVENT\r\nUID:{uid}\r\nDTSTAMP:{stamp}\r\n{when}\r\nSUMMARY:{_ics_esc(title)}\r\n"
-            f"DESCRIPTION:{_ics_esc(desc)}\r\nTRANSP:TRANSPARENT\r\nCATEGORIES:群报\r\nSTATUS:CONFIRMED\r\nLAST-MODIFIED:{stamp}\r\n" + (f"LOCATION:{_ics_esc(chat)}\r\n" if chat else "") + "BEGIN:VALARM\r\n"
+            f"DESCRIPTION:{_ics_esc(desc)}\r\nTRANSP:TRANSPARENT\r\nCATEGORIES:群报\r\nSTATUS:CONFIRMED\r\nLAST-MODIFIED:{stamp}\r\nSEQUENCE:{int(now.timestamp() // 60)}\r\n" + (f"LOCATION:{_ics_esc(chat)}\r\n" if chat else "") + "BEGIN:VALARM\r\n"
             f"{trig_line}\r\nACTION:DISPLAY\r\nDESCRIPTION:待办提醒\r\nEND:VALARM\r\n" + due_alarm + "END:VEVENT\r\n")
 
 
