@@ -48,7 +48,7 @@ def _vevent(title: str, due: str, dt, now, detail: str = "", chat: str = "", rem
         when = f"DTSTART;VALUE=DATE:{d0:%Y%m%d}\r\nDTEND;VALUE=DATE:{d0 + timedelta(days=1):%Y%m%d}"
     desc = "\n".join(x for x in [detail, f"来自群：{chat}" if chat else "", f"原定：{due}" if due else ""] if x)
     return (f"BEGIN:VEVENT\r\nUID:{uid}\r\nDTSTAMP:{stamp}\r\n{when}\r\nSUMMARY:{_ics_esc(title)}\r\n"
-            f"DESCRIPTION:{_ics_esc(desc)}\r\n" + (f"LOCATION:{_ics_esc(chat)}\r\n" if chat else "") + "BEGIN:VALARM\r\n"
+            f"DESCRIPTION:{_ics_esc(desc)}\r\nTRANSP:TRANSPARENT\r\n" + (f"LOCATION:{_ics_esc(chat)}\r\n" if chat else "") + "BEGIN:VALARM\r\n"
             f"TRIGGER:{trig}\r\nACTION:DISPLAY\r\nDESCRIPTION:待办提醒\r\nEND:VALARM\r\nEND:VEVENT\r\n")
 
 
