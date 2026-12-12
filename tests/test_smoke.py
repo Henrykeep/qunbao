@@ -5655,3 +5655,9 @@ def test_tag_items_capped():
     import app as a
     s = a.clean_settings({"keywords": ["x" * 100, "考试"]})
     assert s["keywords"] == ["x" * a.TAG_MAX, "考试"]
+
+
+def test_tag_list_split_semicolon_and_cap():
+    import app as a
+    assert a.clean_settings({"keywords": "考试；作业;ddl，报名"})["keywords"] == ["考试", "作业", "ddl", "报名"]
+    assert len(a.clean_settings({"vip": [str(i) for i in range(300)]})["vip"]) == a.TAG_CAP
