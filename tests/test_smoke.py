@@ -5935,3 +5935,13 @@ def test_all_responses_noindex():
     import app as A
     r = TestClient(A.app).get("/login")
     assert "noindex" in r.headers["x-robots-tag"]
+
+
+def test_default_errors_are_chinese():
+    from fastapi.testclient import TestClient
+    import app as A
+    client = TestClient(A.app)
+    r = client.get("/api/nope-xyz", headers=AUTH)
+    assert r.status_code == 404 and r.json()["detail"] == "没有这个页面或内容"
+    r = client.delete("/api/state", headers=AUTH)
+    assert r.status_code == 405 and "不支持" in r.json()["detail"]
