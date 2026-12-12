@@ -60,6 +60,7 @@ html{font-size:var(--fs-base)}
 html{background:var(--bg);overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
 html,body{max-width:100%;overscroll-behavior:none}
 html{accent-color:var(--accent);caret-color:var(--accent)}
+html{scrollbar-color:var(--line) transparent;scrollbar-width:thin}
 /* 所有不可用控件统一变淡、不响应按下态（以前只有 .btn 有，发送键/图标键/输入框禁用时看不出） */
 :is(button,input,select,textarea):disabled{opacity:.5;cursor:not-allowed}
 :is(button,.btn,.ib,.send):disabled:active{opacity:.5;transform:none;background:none}
