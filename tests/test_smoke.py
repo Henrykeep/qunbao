@@ -5635,3 +5635,10 @@ def test_held_at_marks_other_days():
 def test_toast_announces_atomically():
     h = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert 'id="toast" role="status" aria-live="polite" aria-atomic="true"' in h
+
+
+def test_toast_off_screen_not_focusable():
+    h = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    i = h.index("const toastOff=")
+    seg = h[i:h.index("\n", i)]
+    assert 'removeAttribute("tabindex")' in seg
