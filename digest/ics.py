@@ -40,8 +40,8 @@ def _vevent(title: str, due: str, dt, now, detail: str = "", chat: str = "", rem
         when = f"DTSTART;VALUE=DATE:{d0:%Y%m%d}\r\nDTEND;VALUE=DATE:{d0 + timedelta(days=1):%Y%m%d}"
     desc = "\n".join(x for x in [detail, f"来自群：{chat}" if chat else "", f"原定：{due}" if due else ""] if x)
     return (f"BEGIN:VEVENT\r\nUID:{uid}\r\nDTSTAMP:{stamp}\r\n{when}\r\nSUMMARY:{_ics_esc(title)}\r\n"
-            f"DESCRIPTION:{_ics_esc(desc)}\r\nBEGIN:VALARM\r\nTRIGGER:{trig}\r\nACTION:DISPLAY\r\n"
-            "DESCRIPTION:待办提醒\r\nEND:VALARM\r\nEND:VEVENT\r\n")
+            f"DESCRIPTION:{_ics_esc(desc)}\r\n" + (f"LOCATION:{_ics_esc(chat)}\r\n" if chat else "") + "BEGIN:VALARM\r\n"
+            f"TRIGGER:{trig}\r\nACTION:DISPLAY\r\nDESCRIPTION:待办提醒\r\nEND:VALARM\r\nEND:VEVENT\r\n")
 
 
 def build_ics_many(events: list, remind_h: int = 1) -> str:
@@ -51,7 +51,7 @@ def build_ics_many(events: list, remind_h: int = 1) -> str:
     for e in sorted(events, key=lambda e: (e[2] is None, e[2] and e[2].timestamp())):
         if (e[0], e[1]) not in seen:
             seen.add((e[0], e[1])); blocks.append(_vevent(*e, remind_h=remind_h))
-    return _ics_fold_all("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//qunbao//CN\r\n" + "".join(blocks) + "END:VCALENDAR\r\n")
+    return _ics_fold_all("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//qunbao//CN\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\n" + "".join(blocks) + "END:VCALENDAR\r\n")
 
 
 def build_ics(title: str, due: str, dt, now, detail: str = "", chat: str = "", remind_h: int = 1) -> str:
