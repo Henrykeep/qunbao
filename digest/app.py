@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.122"
+VERSION = "0.44.123"
 
 
 
@@ -3105,7 +3105,7 @@ async def todo(req: Request):
 
 def build_ics(title: str, due: str, detail: str = "", chat: str = "") -> str:
     now = _nowdt()
-    return ics_build(title, due, parse_due(due, now), now, detail, chat)
+    return ics_build(title, due, parse_due(due, now), now, detail, chat, int(settings().get("remind_hours") or 0))
 
 
 @app.get("/api/ics/all", dependencies=[Depends(auth)])
@@ -3122,7 +3122,7 @@ def ics_all():
             evs.append((str(t.get("title") or "")[:200], str(t["due"])[:60], dt, now, str(t.get("detail") or "")[:500], str(t.get("chat") or "")[:80]))
     if not evs:
         raise HTTPException(404, "没有可加入日历的待办")
-    return Response(build_ics_many(evs), media_type="text/calendar; charset=utf-8",
+    return Response(build_ics_many(evs, int(settings().get("remind_hours") or 0)), media_type="text/calendar; charset=utf-8",
                     headers={"Content-Disposition": "inline; filename=todos.ics"})
 
 
