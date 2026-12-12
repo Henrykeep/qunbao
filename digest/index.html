@@ -516,6 +516,7 @@ details.howto[open] summary svg{transform:rotate(180deg)}
 input:focus-visible,textarea:focus-visible{outline-offset:0}
 @media (forced-colors:active){.sw span{background:GrayText}.sw input:checked+span{background:Highlight}.sw span::after{background:Canvas;border:var(--bw) solid CanvasText}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.m.flash .bub{box-shadow:0 0 0 var(--s0) var(--amber)}}
+.gd.bad{color:var(--danger)}
 .gd-top{margin-top:var(--s3)}.ci2.qq{background:var(--qq)}.ci2.wx{background:var(--wx)}.row.last{border:0}
 .sr-copy{position:fixed;left:-9999px;top:0;opacity:0}
 </style>
@@ -1997,7 +1998,7 @@ $("#s-qs").onchange=e=>{SET.quiet_start=+e.target.value;saveSet()};
 $("#s-qe").onchange=e=>{SET.quiet_end=+e.target.value;saveSet()};
 $("#s-remind").onchange=e=>{SET.remind_hours=+e.target.value;saveSet()};
 $("#s-bark").oninput=e=>{SET.bark_url=e.target.value.trim();saveSet()};
-$("#s-bark").onchange=async e=>{try{const {modes,...rest}=SET;rest.bark_url=e.target.value.trim();SET=await api("/api/settings",rest);e.target.value=SET.bark_url||"";if(SET.bark_issue)toast(SET.bark_issue)}catch(x){toast("保存失败："+why(x))}};
+$("#s-bark").onchange=async e=>{try{const {modes,...rest}=SET;rest.bark_url=e.target.value.trim();SET=await api("/api/settings",rest);e.target.value=SET.bark_url||"";wpRender();if(SET.bark_issue)toast(SET.bark_issue)}catch(x){toast("保存失败："+why(x))}};
 $("#s-site").oninput=e=>{SET.site_url=e.target.value.trim();saveSet()};
 $("#s-pushat").onchange=e=>{tick();SET.push_at=e.target.checked;saveSet()};
 $("#s-keep").onchange=e=>{tick();SET.keep_days=+e.target.value;saveSet()};
@@ -2036,7 +2037,8 @@ function wpRender(){
   const ins=st==="insecure";row.hidden=ins;  // 没有 HTTPS 时网页通知用不了：整行藏起来，Bark 才是正经通知渠道
   const bg=$("#bark-gl"),bd=$("#bark-gd");
   if(bg)bg.textContent=ins?"通知：Bark":"备用：Bark";
-  if(bd)bd.textContent=ins?"手机收通知用 Bark：iPhone 在 App Store 装 Bark，把它给的地址粘到这里，点测试。新待办、@我、重要的人、截止提醒都会推到它。":"想让专注模式下也响，就装 Bark，把它的地址粘到这里。";
+  if(bd)bd.classList.toggle("bad",!!SET.bark_issue);
+  if(bd)bd.textContent=SET.bark_issue?SET.bark_issue:ins?"手机收通知用 Bark：iPhone 在 App Store 装 Bark，把它给的地址粘到这里，点测试。新待办、@我、重要的人、截止提醒都会推到它。":"想让专注模式下也响，就装 Bark，把它的地址粘到这里。";
   const desc=st==="on"?`这台设备会收到通知${WP.n>1?` · 共 ${WP.n} 台设备`:""} · <button class="plink" id="wp-off">关闭</button>`:esc(d);
   l.innerHTML=(st==="on"?'<i class="ok-dot"></i>':"")+esc(t)+`<small id="wp-d">${desc}</small>`;
   btn.hidden=!b;btn.textContent=WP.busy?"正在开启…":b;btn.disabled=WP.busy;btn.classList.toggle("ghost",st==="on");
