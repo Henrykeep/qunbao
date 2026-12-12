@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.114"
+VERSION = "0.44.115"
 
 
 
@@ -115,6 +115,8 @@ DEFAULTS = {
     "quiet_end": 7,            # 免打扰结束（小时）
     "auto_on": True,           # 有新消息自动整理（0.32 起按群近实时触发；旧的 auto_interval>0 迁移为开，0 为关）
 }
+TAG_MAX = 40  # 昵称/重要的人/关键词单项限长（设置页输入框同值）：整段粘贴的长文本不会变成一个永远匹配不上、还撑大提示词的「关键词」
+
 MODES = ("focus", "normal", "atonly", "off")
 MODE_NAME = {"focus": "重点盯", "normal": "正常", "atonly": "只看@我", "off": "不看"}
 
@@ -190,7 +192,7 @@ def clean_settings(s: dict) -> dict:
     for k in ("my_names", "vip", "keywords"):  # 名单类：脏值（字符串/null/空项/重复）收敛成干净的字符串列表，匹配逻辑才不会对着非列表迭代出错
         raw = s.get(k)
         raw = re.split(r"[,，、\n]", raw) if isinstance(raw, str) else (raw if isinstance(raw, list) else [])
-        s[k] = list(dict.fromkeys(x for x in (str(i).strip() for i in raw if i is not None) if x))[:200]
+        s[k] = list(dict.fromkeys(x for x in (str(i).strip()[:TAG_MAX] for i in raw if i is not None) if x))[:200]
     for k in ("allowed", "muted"):  # 旧字段：非列表（脏值）收敛为空，迁移代码迭代时才不会炸
         if not isinstance(s.get(k), list):
             s[k] = []
