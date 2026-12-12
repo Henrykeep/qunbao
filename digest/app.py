@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.176"
+VERSION = "0.44.177"
 
 
 
@@ -3735,7 +3735,12 @@ def index(req: Request, resp: Response):
     if not (_session_ok(req, resp) or _basic_ok(req)):
         return RedirectResponse("/login", 303)
     with open(os.path.join(HERE, "index.html"), encoding="utf-8") as f:
-        return f.read().replace("__SYN_FLAGS__", _jd(list(SEARCH_FLAGS)))  # 搜索快捷词清单只在服务端词表维护
+        html = f.read().replace("__SYN_FLAGS__", _jd(list(SEARCH_FLAGS)))  # 搜索快捷词清单只在服务端词表维护
+    tag = '"%s"' % hashlib.md5(html.encode()).hexdigest()[:16]   # 页面本体不含群消息（数据走 /api）：登录校验过后可用 ETag 复用，手机每次打开不必重下 200KB
+    hd = {"ETag": tag, "Cache-Control": "no-cache"}
+    if req.headers.get("if-none-match") == tag:
+        return Response(status_code=304, headers=hd)
+    return HTMLResponse(html, headers=hd)
 
 
 @app.get("/login", response_class=HTMLResponse)
