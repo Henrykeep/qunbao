@@ -1618,7 +1618,7 @@ async function openChat(chat,focus,src,msgId){
   chatName=chat;oldest=0;SENDERF="";cfreset();$("#msgs-list").hidden=true;$("#msgs-chat").hidden=false;
   await ensureChats();
   const c=fillChatHead(chat,src);chatSrc=src||c?.source||"";
-  if(!c&&!CHATS.length)setTimeout(async()=>{if(!await ensureChats())return;if(chatName===chat&&!$("#msgs-chat").hidden)fillChatHead(chat,src)},3000);  // 群列表没取到：几秒后补一次，标题和「模式」自己变对
+  if(!c&&!CHATS.length)setTimeout(async()=>{if(!await ensureChats())return;if(chatName===chat&&!$("#msgs-chat").hidden)fillChatHead(chat,src)},ms(3));  // 群列表没取到：几秒后补一次，标题和「模式」自己变对
   READ0=readGet(RK());
   const box=$("#cmsgs");box.classList.add("pos");box.innerHTML=skel("msg",4);
   const my=++chatSeq;NEWBELOW=0;window.scrollTo(0,0);
@@ -1797,7 +1797,7 @@ $("#cback").onclick=()=>{tick();closeChat()};
 /* ================= 设置 ================= */
 let SET=null,SUB=null,SST=null,SCHATS=[],SILENT=false;
 const saveSet=debounce(async()=>{
-  try{const {modes,...rest}=SET;SET=await api("/api/settings",rest);setSummary();if(SILENT){SILENT=false;return}const h=$("#savehint");h.textContent="已保存";h.classList.add("on");clearTimeout(h._t);h._t=setTimeout(()=>h.classList.remove("on"),1500)}
+  try{const {modes,...rest}=SET;SET=await api("/api/settings",rest);setSummary();if(SILENT){SILENT=false;return}const h=$("#savehint");h.textContent="已保存";h.classList.add("on");clearTimeout(h._t);h._t=setTimeout(()=>h.classList.remove("on"),ms(1.5))}
   catch(e){toast("保存失败："+why(e))}
 },500);
 /* 切到后台/关页时把还没发出去的设置改动立刻存掉（iOS 主屏应用常被直接挂起） */
@@ -1977,7 +1977,7 @@ $("#s-hour").onchange=e=>{SET.digest_hour=+e.target.value;saveSet()};
 $("#s-full").onclick=e=>{if(!confirm("完整重新整理最近 24 小时的消息？已完成和置顶的事项会保留。"))return;tick();busy(e.currentTarget,"整理中…",async()=>{
   try{const r=await api("/api/digest",{hours:24,full:true});const x=r.stats||{};toast(`完成：送模型 ${x.sent||0} 条 · 调用 ${x.calls||0} 次 · ${(+x.secs||0).toFixed(1)} 秒`);ST=null;$("#st-calls span").textContent=callsText(await api("/api/state"))}
   catch(err){toast("失败："+why(err))}})};
-$("#s-auto").onchange=e=>{tick();SET.auto_on=e.target.checked;saveSet();setTimeout(()=>pollRev(),600)};
+$("#s-auto").onchange=e=>{tick();SET.auto_on=e.target.checked;saveSet();setTimeout(()=>pollRev(),ms(.6))};
 $("#s-hour2").onchange=e=>{SET.digest_hour2=+e.target.value;saveSet()};
 $("#s-qs").onchange=e=>{SET.quiet_start=+e.target.value;saveSet()};
 $("#s-qe").onchange=e=>{SET.quiet_end=+e.target.value;saveSet()};
@@ -1998,7 +1998,7 @@ const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="M
 function isStd(){return !!(navigator.standalone||matchMedia("(display-mode: standalone)").matches)}
 const WP={key:null,sub:null,n:0,busy:false,ready:false};
 const u8=b=>{const s=atob((b+"=".repeat((4-b.length%4)%4)).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(s,c=>c.charCodeAt(0))};
-const swReady=()=>Promise.race([navigator.serviceWorker.ready,new Promise((_,j)=>setTimeout(()=>j(new Error("后台服务没准备好，稍后再试")),8000))]);
+const swReady=()=>Promise.race([navigator.serviceWorker.ready,new Promise((_,j)=>setTimeout(()=>j(new Error("后台服务没准备好，稍后再试")),ms(8)))]);
 function setBadge(n){badgeN=n;setTitle();if(navigator.setAppBadge)(n>0?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})}
 function wpState(){
   if(!window.isSecureContext)return"insecure";
