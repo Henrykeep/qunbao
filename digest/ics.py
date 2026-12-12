@@ -24,8 +24,10 @@ def _ics_fold_all(t: str) -> str:
     return "\r\n".join(_ics_fold(l) for l in t.split("\r\n")) 
 
 
-def _vevent(title: str, due: str, dt, now, detail: str = "", chat: str = "") -> str:
+def _vevent(title: str, due: str, dt, now, detail: str = "", chat: str = "", remind_h: int = 1) -> str:
     """一个 VEVENT 块（单条与批量导出共用）。dt：已解析的到期时间（None 则整天事件）；now：带时区的当前时间。"""
+    # 提醒跟设置里「截止前几小时」走（0=到点响）；没写钟点的整天事件，从当天 0 点起算 9 小时 = 早上 9 点（原来 -1 小时落在前一天 23 点，早已过去，等于没响）
+    trig = f"-PT{remind_h}H" if dt and remind_h > 0 else "PT0S" if dt else "PT9H"
     utc = lambda x: x.astimezone(ZoneInfo("UTC"))
     stamp = f"{utc(now):%Y%m%dT%H%M%SZ}"
     uid = hashlib.md5(f"{title}|{due}".encode()).hexdigest() + "@qunbao"
@@ -38,15 +40,15 @@ def _vevent(title: str, due: str, dt, now, detail: str = "", chat: str = "") -> 
         when = f"DTSTART;VALUE=DATE:{d0:%Y%m%d}\r\nDTEND;VALUE=DATE:{d0 + timedelta(days=1):%Y%m%d}"
     desc = "\n".join(x for x in [detail, f"来自群：{chat}" if chat else "", f"原定：{due}" if due else ""] if x)
     return (f"BEGIN:VEVENT\r\nUID:{uid}\r\nDTSTAMP:{stamp}\r\n{when}\r\nSUMMARY:{_ics_esc(title)}\r\n"
-            f"DESCRIPTION:{_ics_esc(desc)}\r\nBEGIN:VALARM\r\nTRIGGER:-PT1H\r\nACTION:DISPLAY\r\n"
+            f"DESCRIPTION:{_ics_esc(desc)}\r\nBEGIN:VALARM\r\nTRIGGER:{trig}\r\nACTION:DISPLAY\r\n"
             "DESCRIPTION:待办提醒\r\nEND:VALARM\r\nEND:VEVENT\r\n")
 
 
-def build_ics_many(events: list) -> str:
+def build_ics_many(events: list, remind_h: int = 1) -> str:
     """events：[(title, due, dt, now, detail, chat)…]；一个日历文件含多条，iPhone 点一下全部加入。"""
     return _ics_fold_all("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//qunbao//CN\r\n"
-                         + "".join(_vevent(*e) for e in events) + "END:VCALENDAR\r\n")
+                         + "".join(_vevent(*e, remind_h=remind_h) for e in events) + "END:VCALENDAR\r\n")
 
 
-def build_ics(title: str, due: str, dt, now, detail: str = "", chat: str = "") -> str:
-    return build_ics_many([(title, due, dt, now, detail, chat)])
+def build_ics(title: str, due: str, dt, now, detail: str = "", chat: str = "", remind_h: int = 1) -> str:
+    return build_ics_many([(title, due, dt, now, detail, chat)], remind_h)
