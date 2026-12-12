@@ -813,7 +813,7 @@ const toastArm=()=>{clearTimeout(TOAST._t);TOAST._t=setTimeout(()=>toastOff(),TO
 const toastHold=()=>clearTimeout(TOAST._t),toastResume=()=>{if(TOAST.classList.contains("on")&&!document.hidden)toastArm()};
 const toast=(t,undo)=>{TOAST.textContent=undo?t+" · 点此撤销":t;TOAST._u=undo||null;undo?(TOAST.setAttribute("role","button"),TOAST.tabIndex=0):(TOAST.setAttribute("role","status"),TOAST.removeAttribute("tabindex"));TOAST.classList.add("on");TOAST._d=ms(Math.min(12,Math.max(undo?6:0,2.3+t.length*.12)));toastArm()};
 TOAST.onclick=()=>toastOff(true);
-for(const [ev,f] of [["mouseenter",toastHold],["focus",toastHold],["mouseleave",toastResume],["blur",toastResume]])TOAST.addEventListener(ev,f);
+for(const [ev,f] of [["mouseenter",toastHold],["focus",toastHold],["pointerdown",toastHold],["mouseleave",toastResume],["blur",toastResume],["pointerup",toastResume],["pointercancel",toastResume]])TOAST.addEventListener(ev,f);
 document.addEventListener("visibilitychange",()=>{if(TOAST.classList.contains("on"))document.hidden?toastHold():toastArm()});
 let _rejAt=0;addEventListener("unhandledrejection",ev=>{ev.preventDefault();if(nowS()*1e3-_rejAt>3000){_rejAt=nowS()*1e3;toast("操作没完成，请稍后再试")}});  // 兜底：任何漏掉 catch 的异步错误都给提示，不再静默
 /* 键盘快捷键：一张表管理；输入框内只响应 / 和 Esc */
