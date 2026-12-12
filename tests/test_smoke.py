@@ -5945,3 +5945,10 @@ def test_default_errors_are_chinese():
     assert r.status_code == 404 and r.json()["detail"] == "没有这个页面或内容"
     r = client.delete("/api/state", headers=AUTH)
     assert r.status_code == 405 and "不支持" in r.json()["detail"]
+
+
+def test_gzip_large_responses():
+    r = c.get("/", headers={**AUTH, "Accept-Encoding": "gzip"})
+    assert r.status_code == 200 and r.headers.get("content-encoding") == "gzip"
+    assert r.headers.get("x-robots-tag") and r.headers.get("cache-control")
+    assert not c.get("/healthz", headers={"Accept-Encoding": "gzip"}).headers.get("content-encoding")
