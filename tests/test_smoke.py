@@ -5727,7 +5727,7 @@ def test_ics_location_is_chat():
     from zoneinfo import ZoneInfo
     n = datetime(2026, 12, 12, 9, tzinfo=ZoneInfo("Asia/Shanghai"))
     t = build_ics("交作业", "明天", n.replace(day=13), n, "", "计算机2班", 1)
-    assert "LOCATION:计算机2班" in t and "TRIGGER:-PT1H" in t and "METHOD:PUBLISH" in t
+    assert "LOCATION:计算机2班" in t and "TRIGGER:-PT1H" in t and "METHOD:PUBLISH" in t and "X-WR-CALNAME:群报待办" in t
     assert "LOCATION" not in build_ics("交作业", "明天", n.replace(day=13), n, "", "", 1)
 
 
