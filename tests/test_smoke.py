@@ -5967,3 +5967,10 @@ def test_index_etag_304():
     r = c.get("/", headers=AUTH)
     assert r.status_code == 200 and r.headers.get("etag")
     assert c.get("/", headers={**AUTH, "If-None-Match": r.headers["etag"]}).status_code == 304
+
+
+def test_page_render_cached_by_mtime():
+    from digest import app as A
+    h1, t1 = A._render("login.html", **{"{{DAYS}}": "7"})
+    h2, t2 = A._render("login.html", **{"{{DAYS}}": "7"})
+    assert h1 is h2 and t1 == t2
