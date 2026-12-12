@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.172"
+VERSION = "0.44.173"
 
 
 
@@ -272,6 +272,11 @@ def _locked(ip: str) -> bool:
     return _lock_wait(ip) > 0
 
 
+def _locked_exc(ip: str) -> HTTPException:
+    """锁定时统一回 429：中文提示 + 标准 Retry-After 秒数（脚本/反代据此退避，不再空撞）。"""
+    return HTTPException(429, _lock_msg(ip), headers={"Retry-After": str(_lock_wait(ip))})
+
+
 def _lock_msg(ip: str) -> str:
     """锁定提示带上还要等几分钟，不让人对着“10 分钟”干猜。"""
     return f"错太多次了，约 {-(-_lock_wait(ip) // 60)} 分钟后再试"
@@ -331,7 +336,7 @@ def _token_gate(req: Request, tok: str, want: str, ch: str) -> None:
     ip = _client_ip(req)
     if _locked(ip):
         _tok_note(ch, False)
-        raise HTTPException(429, _lock_msg(ip))
+        raise _locked_exc(ip)
     if not want or not _ceq(tok, want):
         _fail(ip)
         _tok_note(ch, False)
@@ -3730,7 +3735,7 @@ async def login(req: Request):
         raise HTTPException(500, "请先在 .env 里设置 WEB_PASS")
     ip, now = _client_ip(req), _clock()
     if _locked(ip):
-        raise HTTPException(429, _lock_msg(ip))
+        raise _locked_exc(ip)
     d = await json_obj(req)
     u, p = str(d.get("user") or WEB_USER), _s(d, "password")
     if not (_ceq(u, WEB_USER) and _ceq(p, WEB_PASS)):
