@@ -828,6 +828,7 @@ addEventListener("keydown",e=>{if(e.key==="Tab"){const sh=$(".sheet.on .panel");
 addEventListener("keydown",e=>{  // 键盘当按钮用：Enter/空格点 role=button 的元素；Ctrl/⌘+Z 撤销刚才的操作（点 toast）
   const t=e.target,ts=$("#toast");
   if((e.key==="Enter"||e.key===" ")&&t.matches&&t.matches("div[role=button][tabindex],#toast[role=button],.thumbs img[role=button]")&&!e.isComposing){e.preventDefault();t.click();return}
+  if(e.key==="Escape"&&t===ts&&ts.classList.contains("on")){ts._u=null;ts.classList.remove("on");ts.blur();return}  // 聚焦在提示条上按 Esc 直接收起（不撤销）
   if((e.ctrlKey||e.metaKey)&&e.key==="z"&&ts._u&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();ts.click()}
 });
 $("#toast").onclick=function(){const u=this._u;this._u=null;this.classList.remove("on");if(u)u()};
