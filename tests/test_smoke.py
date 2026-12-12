@@ -5719,3 +5719,13 @@ def test_ics_many_sorted_and_deduped():
     a, b = now + timedelta(days=3), now + timedelta(days=1)
     out = build_ics_many([("交表", "周二", a, now, "", "A群"), ("开会", "明天", b, now, "", ""), ("交表", "周二", a, now, "", "B群")])
     assert out.count("BEGIN:VEVENT") == 2 and out.index("开会") < out.index("交表")
+
+
+def test_ics_location_is_chat():
+    from ics import build_ics
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    n = datetime(2026, 12, 12, 9, tzinfo=ZoneInfo("Asia/Shanghai"))
+    t = build_ics("交作业", "明天", n.replace(day=13), n, "", "计算机2班", 1)
+    assert "LOCATION:计算机2班" in t and "TRIGGER:-PT1H" in t and "METHOD:PUBLISH" in t
+    assert "LOCATION" not in build_ics("交作业", "明天", n.replace(day=13), n, "", "", 1)
