@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.147"
+VERSION = "0.44.148"
 
 
 
@@ -3773,7 +3773,7 @@ def manifest():
     return JSONResponse({"name": "群报", "short_name": "群报", "lang": "zh-CN", "id": "/", "scope": "/",
                          "description": "把被你静音的群消息整理成待办和通知", "display": "standalone", "orientation": "portrait", "categories": ["productivity", "utilities"], "start_url": "/",
                          "background_color": "#F5F3EE", "theme_color": "#F5F3EE",
-                         "shortcuts": [{"name": "原文", "url": "/#view/msgs"}, {"name": "设置", "url": "/#view/set"}],
+                         "shortcuts": [{"name": "搜索", "url": "/#view/search"}, {"name": "原文", "url": "/#view/msgs"}, {"name": "设置", "url": "/#view/set"}],
                          "icons": [{"src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]})
 
 
