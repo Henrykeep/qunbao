@@ -5763,3 +5763,11 @@ def test_ics_explicit_2359_is_timed_event():
     assert "VALUE=DATE" in ics.build_ics("交表", "12月14日", dt, now)
     t = ics.build_ics("交表", "12月14日 23:59", dt, now)
     assert "VALUE=DATE" not in t and "DTSTART:20261214T155900Z" in t
+
+
+def test_ics_transparent():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import ics
+    now = datetime(2026, 12, 12, 10, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
+    assert "TRANSP:TRANSPARENT" in ics.build_ics("交表", "周五", None, now)
