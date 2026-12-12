@@ -5741,3 +5741,13 @@ def test_ics_date_only_due_is_all_day_on_that_date():
     assert "DTSTART;VALUE=DATE:20261218" in t and "DTEND;VALUE=DATE:20261219" in t and "TRIGGER:PT9H" in t
     t = build_ics("开会", "12月18日 23:00", datetime(2026, 12, 18, 23, 0, tzinfo=tz), n, "", "", 1)
     assert "DTSTART:" in t and "VALUE=DATE" not in t
+
+
+def test_ics_alarm_shortens_when_deadline_near():
+    from digest.ics import build_ics
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+    now = datetime(2026, 10, 9, 8, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
+    assert "TRIGGER:-PT29M" in build_ics("x", "今天", now + timedelta(minutes=30), now, remind_h=1)
+    assert "TRIGGER:-PT1H" in build_ics("x", "今天", now + timedelta(hours=5), now, remind_h=1)
+    assert "TRIGGER:PT0S" in build_ics("x", "今天", now + timedelta(seconds=30), now, remind_h=1)
