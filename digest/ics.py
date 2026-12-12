@@ -32,7 +32,9 @@ def _vevent(title: str, due: str, dt, now, detail: str = "", chat: str = "", rem
         d0, dt = dt.date(), None
     else:
         d0 = now.date()
-    trig = f"-PT{remind_h}H" if dt and remind_h > 0 else "PT0S" if dt else "PT9H"
+    # 离截止已不足设置的提前量（比如 30 分钟后到期、设了提前 1 小时），照原样提醒时刻早已过去、永远不响：缩短到「现在起还来得及」的最长提前量
+    lead = min(remind_h * 60, int((dt - now).total_seconds() // 60) - 1) if dt else 0
+    trig = ("-PT%dH" % remind_h if lead >= remind_h * 60 else "-PT%dM" % lead if lead > 0 else "PT0S") if dt and remind_h > 0 else "PT0S" if dt else "PT9H"
     utc = lambda x: x.astimezone(ZoneInfo("UTC"))
     stamp = f"{utc(now):%Y%m%dT%H%M%SZ}"
     uid = hashlib.md5(f"{title}|{due}".encode()).hexdigest() + "@qunbao"
