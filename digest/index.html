@@ -1087,7 +1087,7 @@ function todoCard(m,t,i){
     <div class="acts2"><button class="btn line lg go">去原文${ICON.arrow}</button><button class="btn line lg pinb">${pin?"取消置顶":"置顶"}</button><button class="btn line lg snz">${snzLbl(t.snz)}</button>${t.due?`<a class="btn line lg acc cal" href="/api/ics?${new URLSearchParams({title:t.title,due:t.due,detail:t.detail||"",chat:t.chat||""})}">加到日历</a>`:""}</div></div>${ICON.down.replace("<svg",'<svg class="more" aria-hidden="true"')}</div>`;
 }
 function todoSection(m){
-  const body=m.todos.length?m.todos.map((t,i)=>todoCard(m,t,i)).join(""):`<div class="empty"><div class="big">没有要你动手的事</div><span id="emptysub">${emptySub(m.st)}</span></div>`;
+  const body=m.todos.length?m.todos.map((t,i)=>todoCard(m,t,i)).join(""):emptyBox("没有要你动手的事",`<span id="emptysub">${emptySub(m.st)}</span>`);
   return `<section data-sec="todo">${secHead("要你做的",m.open.length)}<div class="diffline" hidden></div><div class="todos" id="todos">${body}</div><button class="donebar" id="donebar"></button><button class="donebar" id="latebar"></button></section>`;
 }
 const atRow=a=>`<div class="at lrow" role="button" tabindex="0" data-chat="${esc(a.chat)}" data-src="${esc(a.source)}" data-id="${a.id}">${avEl(a.sender)}
@@ -1279,7 +1279,7 @@ function sortTodos(animate){
 }
 let loadRetryT=0,loadFails=0;
 async function load(){clearTimeout(loadRetryT);skeleton();try{render(await api("/api/state"+(viewId?`?id=${viewId}`:`?hours=${hours}`)));loadFails=0;return true}
-  catch(e){loadFails++;const on=navigator.onLine,wait=Math.min(MIN,8*2**(loadFails-1));$("#main").removeAttribute("aria-busy");$("#main").innerHTML=`<div class="empty"><div class="big">${on?"连不上群报服务器":"没有网络"}</div>${on?`服务器可能正在重启，${wait} 秒后会自动重试；一直不行再检查服务器是否在运行。<br><small>${esc(why(e))}</small>`:"连上网络后会自动刷新。"}<br><button class="btn line sm more-btn" id="retry">重试</button></div>`;
+  catch(e){loadFails++;const on=navigator.onLine,wait=Math.min(MIN,8*2**(loadFails-1));$("#main").removeAttribute("aria-busy");$("#main").innerHTML=emptyBox(on?"连不上群报服务器":"没有网络",on?`服务器可能正在重启，${wait} 秒后会自动重试；一直不行再检查服务器是否在运行。<br><small>${esc(why(e))}</small>`:"连上网络后会自动刷新。",`<button class="btn line sm more-btn" id="retry">重试</button>`);
     $("#retry").onclick=()=>{tick();load()};
     if(on){clearTimeout(loadRetryT);loadRetryT=setTimeout(()=>{if($("#retry")&&!document.hidden)load()},ms(wait))}return false}}  // 页面承诺「自动重试」：8 秒后真的重试（失败页还在才重试）
 async function regen(){
