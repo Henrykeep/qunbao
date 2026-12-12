@@ -146,9 +146,9 @@ def test_digest_hours():
 
 
 def test_ics():
-    r = c.get("/api/ics", params={"title": "交表, 谢谢", "due": "2026-10-10 18:00", "chat": "班级群"}, headers=AUTH)
+    r = c.get("/api/ics", params={"title": "交表, 谢谢", "due": "2099-10-10 18:00", "chat": "班级群"}, headers=AUTH)
     assert r.status_code == 200 and "text/calendar" in r.headers["content-type"]
-    assert "BEGIN:VEVENT" in r.text and "DTSTART:20261010T100000Z" in r.text and "交表\\, 谢谢" in r.text
+    assert "BEGIN:VEVENT" in r.text and "DTSTART:20991010T100000Z" in r.text and "交表\\, 谢谢" in r.text
     assert "VALUE=DATE" in c.get("/api/ics", params={"title": "x", "due": "随时"}, headers=AUTH).text
     assert c.get("/api/ics", headers=AUTH).status_code == 400
 
@@ -5831,3 +5831,13 @@ def test_ics_events_have_category():
 def test_ics_status_modified():
     t = c.get("/api/ics", params={"title": "x", "due": "随时"}, headers=AUTH).text
     assert "STATUS:CONFIRMED" in t and "LAST-MODIFIED:" in t
+
+
+def test_ics_overdue_becomes_allday_today():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from ics import build_ics
+    tz = ZoneInfo("Asia/Shanghai")
+    now = datetime(2026, 12, 12, 20, 0, tzinfo=tz)
+    out = build_ics("交表", "昨天18点", datetime(2026, 12, 11, 18, 0, tzinfo=tz), now)
+    assert "DTSTART;VALUE=DATE:20261212" in out and "待办到期" not in out
