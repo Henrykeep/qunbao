@@ -63,6 +63,9 @@ html{accent-color:var(--accent);caret-color:var(--accent)}
 /* 所有不可用控件统一变淡、不响应按下态（以前只有 .btn 有，发送键/图标键/输入框禁用时看不出） */
 :is(button,input,select,textarea):disabled{opacity:.5;cursor:not-allowed}
 :is(button,.btn,.ib,.send):disabled:active{opacity:.5;transform:none;background:none}
+/* 键盘/外接键盘操作时所有可聚焦控件统一显示品牌色焦点环（以前只有开关有，Tab 到按钮/链接/卡片完全看不到焦点在哪）；触屏点按不触发 */
+:focus-visible{outline:var(--bw-l) solid var(--accent);outline-offset:var(--s0)}
+:is(input,textarea,select):focus-visible{outline-offset:0}
 ::selection{background:color-mix(in srgb,var(--accent) 28%,transparent)}
 /* 滚动定位（回到未读/搜索命中/问答/设置锚点）避开顶部群聊标题栏和底部底栏，不再被它们盖住 */
 html{scroll-padding-top:calc(var(--hit) + var(--s5) + env(safe-area-inset-top));scroll-padding-bottom:calc(var(--dockh) + var(--s4))}
