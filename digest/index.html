@@ -1337,7 +1337,7 @@ function swapHead(T,rest){
   const n=cand[0];setHead(n?n.title+(n.due?"，"+n.due:""):"群里没什么要你管的");
 }
 /* 刚勾完：一定要拉一次最新数据（正在轮询就排在它后面），不能因为撞上轮询被跳过 */
-function forceQuiet(){if(polling){setTimeout(forceQuiet,400);return}refreshQuiet()}
+function forceQuiet(){if(polling){setTimeout(forceQuiet,ms(.4));return}refreshQuiet()}
 let polling=false;
 async function refreshQuiet(){
   if(document.hidden||curView!=="home"||viewId||polling||$("#regen").classList.contains("spin"))return;
@@ -1373,7 +1373,7 @@ async function pollRev(){
 }
 /* 平时 8 秒一次；有待整理的新消息或正在整理时 2.5 秒一次（整理完马上看到），后台不轮询 */
 (function loop(){const working=ST&&((ST.pending&&ST.pending.msgs)||(ST.auto&&ST.auto.state==="running"));
-  pollRev().finally(()=>setTimeout(loop,document.hidden?30000:working?2500:8000))})();
+  pollRev().finally(()=>setTimeout(loop,ms(document.hidden?30:working?2.5:8)))})();
 setInterval(()=>{if(document.hidden)return;tickLeft();if(curView==="home")updLabel();pollChat()},20000);  // 唯一的前台定时刷新：倒计时文字 + 首页状态行 + 群聊新消息
 
 /* 往期 */
