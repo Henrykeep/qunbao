@@ -5896,3 +5896,13 @@ def test_pages_have_noscript_hint():
     root = pathlib.Path(__file__).resolve().parent.parent / "digest"
     for name in ("index.html", "login.html"):
         assert "<noscript>" in (root / name).read_text(encoding="utf-8")
+
+
+def test_cross_origin_write_rejected():
+    from fastapi.testclient import TestClient
+    import app as A
+    c = TestClient(A.app)
+    r = c.post("/api/login", json={"user": "me", "password": "x"}, headers={"Origin": "http://evil.example"})
+    assert r.status_code == 403
+    r = c.post("/api/login", json={"user": "me", "password": "x"}, headers={"Origin": "http://testserver"})
+    assert r.status_code != 403
