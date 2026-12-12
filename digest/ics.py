@@ -27,6 +27,11 @@ def _ics_fold_all(t: str) -> str:
 def _vevent(title: str, due: str, dt, now, detail: str = "", chat: str = "", remind_h: int = 1) -> str:
     """一个 VEVENT 块（单条与批量导出共用）。dt：已解析的到期时间（None 则整天事件）；now：带时区的当前时间。"""
     # 提醒跟设置里「截止前几小时」走（0=到点响）；没写钟点的整天事件，从当天 0 点起算 9 小时 = 早上 9 点（原来 -1 小时落在前一天 23 点，早已过去，等于没响）
+    # 只写了日期的截止（解析成 23:59）是整天事件：落在那一天而不是当晚 23:59 起的一小时，早上 9 点提醒
+    if dt and (dt.hour, dt.minute) == (23, 59):
+        d0, dt = dt.date(), None
+    else:
+        d0 = now.date()
     trig = f"-PT{remind_h}H" if dt and remind_h > 0 else "PT0S" if dt else "PT9H"
     utc = lambda x: x.astimezone(ZoneInfo("UTC"))
     stamp = f"{utc(now):%Y%m%dT%H%M%SZ}"
@@ -36,7 +41,6 @@ def _vevent(title: str, due: str, dt, now, detail: str = "", chat: str = "", rem
         e = s + timedelta(hours=1)
         when = f"DTSTART:{s:%Y%m%dT%H%M%SZ}\r\nDTEND:{e:%Y%m%dT%H%M%SZ}"
     else:
-        d0 = now.date()
         when = f"DTSTART;VALUE=DATE:{d0:%Y%m%d}\r\nDTEND;VALUE=DATE:{d0 + timedelta(days=1):%Y%m%d}"
     desc = "\n".join(x for x in [detail, f"来自群：{chat}" if chat else "", f"原定：{due}" if due else ""] if x)
     return (f"BEGIN:VEVENT\r\nUID:{uid}\r\nDTSTAMP:{stamp}\r\n{when}\r\nSUMMARY:{_ics_esc(title)}\r\n"
