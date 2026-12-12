@@ -5751,3 +5751,15 @@ def test_ics_alarm_shortens_when_deadline_near():
     assert "TRIGGER:-PT29M" in build_ics("x", "今天", now + timedelta(minutes=30), now, remind_h=1)
     assert "TRIGGER:-PT1H" in build_ics("x", "今天", now + timedelta(hours=5), now, remind_h=1)
     assert "TRIGGER:PT0S" in build_ics("x", "今天", now + timedelta(seconds=30), now, remind_h=1)
+
+
+def test_ics_explicit_2359_is_timed_event():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import ics
+    tz = ZoneInfo("Asia/Shanghai")
+    now = datetime(2026, 12, 12, 10, 0, tzinfo=tz)
+    dt = datetime(2026, 12, 14, 23, 59, tzinfo=tz)
+    assert "VALUE=DATE" in ics.build_ics("交表", "12月14日", dt, now)
+    t = ics.build_ics("交表", "12月14日 23:59", dt, now)
+    assert "VALUE=DATE" not in t and "DTSTART:20261214T155900Z" in t
