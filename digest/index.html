@@ -65,6 +65,9 @@ html{scroll-padding-top:calc(var(--hit) + var(--s5) + env(safe-area-inset-top));
 body{overflow-x:clip}body.noscroll{overflow:hidden}
 body{font-family:var(--sans);font-size:var(--t-md);color:var(--ink);background:var(--bg);line-height:1.55;font-variant-numeric:tabular-nums;
   -webkit-font-smoothing:antialiased;padding-top:env(safe-area-inset-top)}
+/* 横屏 iPhone 刘海/圆角：正文和固定的底栏、断网条都避开左右安全区（viewport-fit=cover 下否则内容会钻到刘海下） */
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+.dock{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 button,.tabs a{font:inherit;color:inherit;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 /* iOS 输入框字号 <16px 会在聚焦时自动放大页面，放大后页面能左右拖动 */
 input,select,textarea{font:inherit;color:inherit;font-size:max(var(--fs-min),1rem)!important}
@@ -163,7 +166,7 @@ mark.cur{background:var(--amber);color:var(--on)}
 .toast{position:fixed;left:50%;top:calc(var(--s3h) + env(safe-area-inset-top));z-index:var(--z-toast);transform:translate(-50%,-90px);max-width:90vw;padding:var(--s2h) var(--s4);border-radius:var(--r-pill);
   background:var(--ink);color:var(--bg);font-size:var(--t-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:transform var(--dur-slow) var(--ease)}
 .toast.on{transform:translate(-50%,0)}
-.offbar{position:fixed;top:0;left:0;right:0;z-index:var(--z-top);padding:calc(var(--s1h) + env(safe-area-inset-top)) var(--s3) var(--s1h);text-align:center;font-size:var(--t-xs);background:var(--warn-bg);color:var(--on);letter-spacing:var(--ls-s)}
+.offbar{position:fixed;top:0;left:0;right:0;z-index:var(--z-top);padding:calc(var(--s1h) + env(safe-area-inset-top)) max(var(--s3),env(safe-area-inset-right)) var(--s1h) max(var(--s3),env(safe-area-inset-left));text-align:center;font-size:var(--t-xs);background:var(--warn-bg);color:var(--on);letter-spacing:var(--ls-s)}
 .plink{font:inherit;border:0;background:none;padding:0;color:var(--accent);text-decoration:underline;text-underline-offset:var(--s0);cursor:pointer}
 .spin svg{animation:spin var(--dur-spin) linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
