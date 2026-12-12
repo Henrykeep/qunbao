@@ -2116,7 +2116,7 @@ function routeHash(h,live){
   if(m){const src=H2SRC[m[1]]||decodeURIComponent(m[1]);openChat(decodeURIComponent(m[2]),null,src);return}
   const mt=h.match(/^#todo\/(\d+)$/);
   if(mt){if(curView!=="home")showView("home");else if(live)refreshQuiet();focusTodo(mt[1]);return}
-  const mv=h.match(/^#view\/(home|msgs|set)$/);if(mv){showView(mv[1]);return}
+  const mv=h.match(/^#view\/(home|msgs|set|search)$/);if(mv){const sr=mv[1]==="search";showView(sr?"msgs":mv[1]);if(sr)setTimeout(()=>$("#sq")?.focus(),ms(.1));return}  // search：桌面图标长按「搜索」直达原文页并聚焦搜索框
   const m2=h.match(/^#set\/(\w+)$/);if(m2&&$("#sub-"+m2[1])){showView("set");openSub(m2[1])}
 }
 /* 推送点开「新待办」：滚到那件待办、展开、高亮一下；已经勾完成/过期就提示 */
