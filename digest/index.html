@@ -991,8 +991,8 @@ function skeleton(){  // 和真实首页同样的骨架：一行小字、两行�
 }
 // 悄悄断流（手机转发被杀/NapCat 掉线）：有通道显示在线却很久没消息。凌晨本来就安静，早 9 点前要静默 12 小时才算；首页和设置页共用
 function stallText(S){
-  const q=S.last_msg_age_min;if(!S.online||q==null||q<(nowHr()<9?720:360))return"";
-  return`已 ${q>=2880?Math.floor(q/1440)+" 天":Math.floor(q/60)+" 小时"}没收到消息`;
+  const q=S.last_msg_age_min;if(!S.online||q==null||q*MIN<(nowHr()<9?12:6)*HR)return"";
+  return`已 ${q*MIN>=2*DAY?Math.floor(q*MIN/DAY)+" 天":Math.floor(q*MIN/HR)+" 小时"}没收到消息`;
 }
 function renderStatus(st){
   const s=st.status||{},l=$("#live");
