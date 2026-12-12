@@ -5684,3 +5684,17 @@ def test_second_digest_hour_same_as_first_is_off():
 def test_quiet_same_hour_collapses_to_off():
     s = app_mod.save_settings({"quiet_start": 23, "quiet_end": 23})
     assert s["quiet_start"] == -1
+
+
+def test_ics_all():
+    from datetime import timedelta
+    from digest import app as A
+    assert c.get("/api/ics/all").status_code in (401, 403)
+    now = A._nowdt()
+    soon = (now + timedelta(days=2)).strftime("%Y-%m-%d 18:00")
+    body = {"headline": "h", "todos": [{"title": "交表", "due": soon, "chat": "班级群"}, {"title": "读书", "due": soon, "chat": "x"},
+                                         {"title": "过期", "due": "2020-01-01 10:00", "chat": "y"}, {"title": "无期限", "due": "", "chat": "z"}]}
+    with A.db() as cx:
+        cx.execute("INSERT INTO digests(ts,hours,body) VALUES(?,?,?)", (A._now(), 24, __import__("json").dumps(body, ensure_ascii=False)))
+    r = c.get("/api/ics/all", headers=AUTH)
+    assert r.status_code == 200 and r.text.count("BEGIN:VEVENT") == 2 and "交表" in r.text and "过期" not in r.text
