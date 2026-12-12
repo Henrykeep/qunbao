@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.138"
+VERSION = "0.44.139"
 
 
 
@@ -3115,14 +3115,17 @@ def ics_all():
     with db() as c:
         d = latest_digest(c)
     body = annotate_todos(body_of(d)) if d else {}
+    st = settings()
     evs = []
     for t in body.get("todos", []) or []:
+        if not in_digest(t.get("source") or "QQ", t.get("chat") or "", st):  # 首页不显示的（「不看/只看@我」的群）也不进日历，否则数量对不上
+            continue
         dt = parse_due(t.get("due") or "", now) if not t.get("done") else None
         if dt and dt > now:
             evs.append((str(t.get("title") or "")[:200], str(t["due"])[:60], dt, now, str(t.get("detail") or "")[:500], str(t.get("chat") or "")[:80]))
     if not evs:
         raise HTTPException(404, "没有可加入日历的待办")
-    return Response(build_ics_many(evs, int(settings().get("remind_hours") or 0)), media_type="text/calendar; charset=utf-8",
+    return Response(build_ics_many(evs, int(st.get("remind_hours") or 0)), media_type="text/calendar; charset=utf-8",
                     headers={"Content-Disposition": "inline; filename=todos.ics"})
 
 
