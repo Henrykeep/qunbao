@@ -5806,3 +5806,14 @@ def test_ics_allday_today_after_nine_rings_soon():
     assert "TRIGGER;VALUE=DATE-TIME:20261212T023000Z" in build_ics("x", "随时", None, now)
     now = datetime(2026, 12, 12, 8, 0, tzinfo=tz)
     assert "TRIGGER:PT9H" in build_ics("x", "随时", None, now)
+
+
+def test_ics_timed_due_gets_second_alarm_at_due():
+    from digest.ics import build_ics
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    now = datetime(2026, 10, 9, 8, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
+    dt = datetime(2026, 10, 10, 18, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
+    assert build_ics("x", "2026-10-10 18:00", dt, now, remind_h=1).count("BEGIN:VALARM") == 2
+    assert build_ics("x", "2026-10-10 18:00", dt, now, remind_h=0).count("BEGIN:VALARM") == 1
+    assert build_ics("x", "随时", None, now, remind_h=1).count("BEGIN:VALARM") == 1
