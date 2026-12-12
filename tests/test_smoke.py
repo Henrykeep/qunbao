@@ -5630,3 +5630,8 @@ def test_held_at_marks_other_days():
     assert A._held_at(n) == A._dt(n).strftime("%H:%M") + " "
     assert A._held_at(n - 86400).startswith("昨天 ")
     assert A._held_at(n - 3 * 86400)[2] == "-"
+
+
+def test_toast_announces_atomically():
+    h = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert 'id="toast" role="status" aria-live="polite" aria-atomic="true"' in h
