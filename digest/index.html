@@ -59,6 +59,8 @@ html{font-size:var(--fs-base)}
 @supports (font:-apple-system-body){html{font:-apple-system-body}}
 html{background:var(--bg);overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
 html,body{max-width:100%;overscroll-behavior:none}
+/* 滚动定位（回到未读/搜索命中/问答/设置锚点）避开顶部群聊标题栏和底部底栏，不再被它们盖住 */
+html{scroll-padding-top:calc(var(--hit) + var(--s5) + env(safe-area-inset-top));scroll-padding-bottom:calc(var(--dockh) + var(--s4))}
 /* 只在 html 上 hidden（传给视口）；body 用 clip：body 设 hidden 会变成滚动容器，导致 position:sticky 失效（标题栏滚走） */
 body{overflow-x:clip}body.noscroll{overflow:hidden}
 body{font-family:var(--sans);font-size:var(--t-md);color:var(--ink);background:var(--bg);line-height:1.55;font-variant-numeric:tabular-nums;
