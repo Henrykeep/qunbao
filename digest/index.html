@@ -806,11 +806,15 @@ function setDate(){const n=new Date();$("#today").textContent=mdate(n);$("#week"
 setDate();
 const nowHr=()=>new Date().getHours();
 const greet=()=>{const hr=nowHr();return hr<5?"夜深了":hr<11?"早上好":hr<13?"中午好":hr<18?"下午好":"晚上好"};
-const toast=(t,undo)=>{const e=$("#toast");e.textContent=undo?t+" · 点此撤销":t;e._u=undo||null;undo?(e.setAttribute("role","button"),e.tabIndex=0):(e.setAttribute("role","status"),e.removeAttribute("tabindex"));e.classList.add("on");e._d=ms(Math.min(12,Math.max(undo?6:0,2.3+t.length*.12)));toastArm()};
-const toastArm=()=>{const e=$("#toast");clearTimeout(e._t);e._t=setTimeout(()=>{e.classList.remove("on");e._u=null},e._d)};  // 悬停/聚焦时暂停计时，移开后重新给完整时长（桌面/键盘用户来得及点「撤销」）
-$("#toast").addEventListener("mouseenter",()=>clearTimeout($("#toast")._t));$("#toast").addEventListener("mouseleave",()=>{if($("#toast").classList.contains("on"))toastArm()});
-document.addEventListener("visibilitychange",()=>{const e=$("#toast");if(!e.classList.contains("on"))return;document.hidden?clearTimeout(e._t):toastArm()});  // 切走页面（如去看微信）期间不计时，回来还来得及撤销
-$("#toast").addEventListener("focus",()=>clearTimeout($("#toast")._t));$("#toast").addEventListener("blur",()=>{if($("#toast").classList.contains("on"))toastArm()});
+// 提示条（含「点此撤销」）：显示/计时/收起/撤销都在这一处。悬停、聚焦、切到后台时暂停计时，回来给完整时长。
+const TOAST=$("#toast");
+const toastOff=(undo)=>{const u=TOAST._u;TOAST._u=null;clearTimeout(TOAST._t);TOAST.classList.remove("on");if(undo&&u)u()};
+const toastArm=()=>{clearTimeout(TOAST._t);TOAST._t=setTimeout(()=>toastOff(),TOAST._d)};
+const toastHold=()=>clearTimeout(TOAST._t),toastResume=()=>{if(TOAST.classList.contains("on")&&!document.hidden)toastArm()};
+const toast=(t,undo)=>{TOAST.textContent=undo?t+" · 点此撤销":t;TOAST._u=undo||null;undo?(TOAST.setAttribute("role","button"),TOAST.tabIndex=0):(TOAST.setAttribute("role","status"),TOAST.removeAttribute("tabindex"));TOAST.classList.add("on");TOAST._d=ms(Math.min(12,Math.max(undo?6:0,2.3+t.length*.12)));toastArm()};
+TOAST.onclick=()=>toastOff(true);
+for(const [ev,f] of [["mouseenter",toastHold],["focus",toastHold],["mouseleave",toastResume],["blur",toastResume]])TOAST.addEventListener(ev,f);
+document.addEventListener("visibilitychange",()=>{if(TOAST.classList.contains("on"))document.hidden?toastHold():toastArm()});
 let _rejAt=0;addEventListener("unhandledrejection",ev=>{ev.preventDefault();if(nowS()*1e3-_rejAt>3000){_rejAt=nowS()*1e3;toast("操作没完成，请稍后再试")}});  // 兜底：任何漏掉 catch 的异步错误都给提示，不再静默
 /* 键盘快捷键：一张表管理；输入框内只响应 / 和 Esc */
 const typing=()=>{const a=document.activeElement;return /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable};
@@ -823,15 +827,14 @@ const KEYS={1:()=>go(TABS[0]),2:()=>go(TABS[1]),3:()=>go(TABS[2]),p:()=>tabStep(
 /* 别名表：同一动作的多个按键只在此登记，不再各写一个函数 */
 for(const[t,ks]of Object.entries({g:"0`",2:"mov",3:",ec",p:["[","<","-","h","ArrowLeft"],n:["]",">","=","l","ArrowRight"],t:["Home","^"],b:["End","$"],j:[" ","PageDown","ArrowDown"],k:["PageUp","ArrowUp","w"],"/":"sfq",a:"i",Backspace:["x","z","Delete"],r:["."]}))for(const k of ks)KEYS[k===" "?"Space":k]=KEYS[t];
 
-addEventListener("keydown",e=>{if(e.key==="Tab"){const sh=$(".sheet.on .panel");if(sh){const f=[...sh.querySelectorAll('button,a[href],input,textarea,select,[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&x.offsetParent);if(f.length){const i=f.indexOf(document.activeElement),last=f.length-1;if(i<0||(e.shiftKey?i===0:i===last)){e.preventDefault();f[e.shiftKey?last:0].focus()}}return}}if((e.metaKey||e.ctrlKey)&&!e.altKey&&e.key.toLowerCase()==="k"){e.preventDefault();if(document.activeElement&&document.activeElement.id==="sq")document.activeElement.blur();else KEYS["/"]();return}if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;RPT=e.repeat;if(e.repeat&&!"jkdu ".includes(e.key)&&!/^Page/.test(e.key))return;const k=e.key==="G"?"End":e.key===" "?(e.shiftKey?"k":"Space"):e.key.length===1?e.key.toLowerCase():e.key;if(KEYS[k]&&!typing()&&!$(".sheet.on")&&!(e.key===" "&&(/^(BUTTON|A|SUMMARY)$/.test(document.activeElement.tagName)||document.activeElement.getAttribute("role")==="button"))){e.preventDefault();KEYS[k]();return}if(e.key==="Escape"&&typing()&&$(".sheet.on")){document.activeElement.blur();$$(".sheet.on").forEach(sheetOff);return}if(e.key==="Escape"&&typing()){const i=document.activeElement;if(i.id==="sq"&&i.value){i.value="";i.dispatchEvent(new Event("input"))}else i.blur();return}if(e.key==="Escape"&&$("#imgbox:not([hidden])")){imgOff();return}if(e.key==="Escape"&&$(".sheet.on")){$$(".sheet.on").forEach(sheetOff);return}if(e.key==="Escape"){const t=$("#toast");t._u=null;t.classList.remove("on");if(curView!==TABS[0])KEYS.g()}});
+addEventListener("keydown",e=>{if(e.key==="Tab"){const sh=$(".sheet.on .panel");if(sh){const f=[...sh.querySelectorAll('button,a[href],input,textarea,select,[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&x.offsetParent);if(f.length){const i=f.indexOf(document.activeElement),last=f.length-1;if(i<0||(e.shiftKey?i===0:i===last)){e.preventDefault();f[e.shiftKey?last:0].focus()}}return}}if((e.metaKey||e.ctrlKey)&&!e.altKey&&e.key.toLowerCase()==="k"){e.preventDefault();if(document.activeElement&&document.activeElement.id==="sq")document.activeElement.blur();else KEYS["/"]();return}if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;RPT=e.repeat;if(e.repeat&&!"jkdu ".includes(e.key)&&!/^Page/.test(e.key))return;const k=e.key==="G"?"End":e.key===" "?(e.shiftKey?"k":"Space"):e.key.length===1?e.key.toLowerCase():e.key;if(KEYS[k]&&!typing()&&!$(".sheet.on")&&!(e.key===" "&&(/^(BUTTON|A|SUMMARY)$/.test(document.activeElement.tagName)||document.activeElement.getAttribute("role")==="button"))){e.preventDefault();KEYS[k]();return}if(e.key==="Escape"&&typing()&&$(".sheet.on")){document.activeElement.blur();$$(".sheet.on").forEach(sheetOff);return}if(e.key==="Escape"&&typing()){const i=document.activeElement;if(i.id==="sq"&&i.value){i.value="";i.dispatchEvent(new Event("input"))}else i.blur();return}if(e.key==="Escape"&&$("#imgbox:not([hidden])")){imgOff();return}if(e.key==="Escape"&&$(".sheet.on")){$$(".sheet.on").forEach(sheetOff);return}if(e.key==="Escape"){toastOff();if(curView!==TABS[0])KEYS.g()}});
 // 所有 div 形态的 role=button（首页各群卡片/@我/值得知道/搜索结果/撤销提示）统一：聚焦后回车或空格即点击
 addEventListener("keydown",e=>{  // 键盘当按钮用：Enter/空格点 role=button 的元素；Ctrl/⌘+Z 撤销刚才的操作（点 toast）
-  const t=e.target,ts=$("#toast");
+  const t=e.target;
   if((e.key==="Enter"||e.key===" ")&&t.matches&&t.matches("div[role=button][tabindex],#toast[role=button],.thumbs img[role=button]")&&!e.isComposing){e.preventDefault();t.click();return}
-  if(e.key==="Escape"&&t===ts&&ts.classList.contains("on")){ts._u=null;ts.classList.remove("on");ts.blur();return}  // 聚焦在提示条上按 Esc 直接收起（不撤销）
-  if((e.ctrlKey||e.metaKey)&&e.key==="z"&&ts._u&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();ts.click()}
+  if(e.key==="Escape"&&t===TOAST&&TOAST.classList.contains("on")){toastOff();TOAST.blur();return}  // 聚焦在提示条上按 Esc 直接收起（不撤销）
+  if((e.ctrlKey||e.metaKey)&&e.key==="z"&&TOAST._u&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();toastOff(true)}
 });
-$("#toast").onclick=function(){const u=this._u;this._u=null;this.classList.remove("on");if(u)u()};
 const pad=n=>String(n).padStart(2,"0");
 const hm=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const hh=h=>pad(h)+":00";
