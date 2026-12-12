@@ -5852,3 +5852,19 @@ def test_ics_sequence():
     b = build_ics("交表", "", None, datetime(2026, 12, 12, 8, 5, tzinfo=z))
     sq = lambda x: int(x.split("SEQUENCE:")[1].split("\r")[0])
     assert sq(b) == sq(a) + 5
+
+
+def test_ics_all_skips_muted_chats():
+    from datetime import timedelta
+    from digest import app as A
+    soon = (A._nowdt() + timedelta(days=2)).strftime("%Y-%m-%d 18:00")
+    body = {"headline": "h", "todos": [{"title": "看不见的事", "due": soon, "chat": "静音群", "source": "QQ"}, {"title": "看得见的事", "due": soon, "chat": "班级群", "source": "QQ"}]}
+    with A.db() as cx:
+        cx.execute("INSERT INTO digests(ts,hours,body) VALUES(?,?,?)", (A._now() + 5, 24, __import__("json").dumps(body, ensure_ascii=False)))
+    st = A.settings()
+    A.save_settings({"modes": {**st.get("modes", {}), "QQ|静音群": "off"}})
+    try:
+        r = c.get("/api/ics/all", headers=AUTH)
+        assert "看得见的事" in r.text and "看不见的事" not in r.text
+    finally:
+        A.save_settings({"modes": st.get("modes", {})})
