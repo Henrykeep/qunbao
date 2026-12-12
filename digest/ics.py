@@ -37,6 +37,10 @@ def _vevent(title: str, due: str, dt, now, detail: str = "", chat: str = "", rem
     else:
         d0 = now.date()
     # 离截止已不足设置的提前量（比如 30 分钟后到期、设了提前 1 小时），照原样提醒时刻早已过去、永远不响：缩短到「现在起还来得及」的最长提前量
+    # 已经逾期的待办（截止时刻早过了）：定时事件落在过去、提醒永远不响，在日历里还看不见；改成今天的整天事件，UID 仍按原截止时刻，同一条再导入不会重复
+    key = dt
+    if dt and dt <= now:
+        d0, dt = now.date(), None
     lead = min(remind_h * 60, int((dt - now).total_seconds() // 60) - 1) if dt else 0
     trig = ("-PT%dH" % remind_h if lead >= remind_h * 60 else "-PT%dM" % lead if lead > 0 else "PT0S") if dt and remind_h > 0 else "PT0S" if dt else "PT9H"
     utc = lambda x: x.astimezone(ZoneInfo("UTC"))
@@ -45,7 +49,7 @@ def _vevent(title: str, due: str, dt, now, detail: str = "", chat: str = "", rem
     if not dt and d0 == now.date() and now.hour >= 9:
         trig_line = f"TRIGGER;VALUE=DATE-TIME:{utc(now + timedelta(minutes=30)):%Y%m%dT%H%M%SZ}"
     stamp = f"{utc(now):%Y%m%dT%H%M%SZ}"
-    uid = hashlib.md5(f"{title}|{'undated' if undated else dt or d0}".encode()).hexdigest() + "@qunbao"
+    uid = hashlib.md5(f"{title}|{'undated' if undated else key or d0}".encode()).hexdigest() + "@qunbao"
     if dt:
         s = utc(dt)
         e = s + timedelta(hours=1)
