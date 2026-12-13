@@ -131,8 +131,9 @@ def parse_due(text: str, now: datetime) -> datetime | None:
         elif re.search(r"(?:周|星期)(?:内|末前|日前)|周内|下(?:个)?(?:周|星期)(?![一二三四五六日天])", t):  # 「本周内」「周内」「下周」：取那周日
             base = (now - timedelta(days=now.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
             day = base + timedelta(days=6 + (7 if re.search(r"下(?:个)?(?:周|星期)", t) else 0))
-        elif re.fullmatch(r"\s*(今天|今晚)?\s*(凌晨|早上|上午|中午|下午|晚上|晚)?\s*\d{1,2}\s*([:：]\d{2}|点半?)\s*(前|之前)?\s*", t):
-            day = now.replace(hour=0, minute=0, second=0, microsecond=0)  # 只给了钟点：就是今天
+        elif re.fullmatch(r"\s*(今天|今晚)?\s*(凌晨|早上|上午|中午|下午|晚上|晚)?\s*\d{1,2}\s*([:：]\d{2}|点半?)\s*(前|之前)?\s*", t) \
+                or re.search(r"(?:凌晨|早上|上午|中午|下午|晚上)\s*\d{1,2}\s*(?:[:：]\d{2}|点半?)\s*(?:前|之前)", t):
+            day = now.replace(hour=0, minute=0, second=0, microsecond=0)  # 只给了钟点（「下午4点前提交」带后文也算）：就是今天
     if day is None and re.search(r"下班|放学|午饭|午休|晚饭|晚自习|下课|早自习|早读", t):  # 只说了「下班前」：今天
         day = now.replace(hour=0, minute=0, second=0, microsecond=0)
     if day is None:
