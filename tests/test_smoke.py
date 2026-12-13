@@ -6079,3 +6079,11 @@ def test_reminder_when_wording(monkeypatch):
         due = (now + timedelta(minutes=mins)).strftime("%Y-%m-%d %H:%M")
         asyncio.run(app_mod._fire_due_reminder({"id": 1, "title": "交表", "due": due, "chat": "g"}, now.replace(tzinfo=app_mod.TZ) if False else now, 3, {}))
         assert sent and sent[0].startswith(want), (mins, sent)
+
+
+def test_activity_marks_quiet_hours():
+    from quiet import quiet_hours
+    assert quiet_hours({"quiet_start": -1, "quiet_end": 7}) == []
+    assert quiet_hours({"quiet_start": 23, "quiet_end": 2}) == [0, 1, 23]
+    assert quiet_hours({"quiet_start": 1, "quiet_end": 3}) == [1, 2]
+    assert isinstance(c.get("/api/activity", headers=AUTH).json()["quiet"], list)
