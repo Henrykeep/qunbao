@@ -309,3 +309,13 @@ def test_logout_removes_this_devices_push_sub(clean):
     assert s.post("/api/login", json={"user": "me", "password": "pw"}).status_code == 200
     assert s.post("/api/logout?endpoint=" + EP + "1").status_code == 200  # 退出时注销这台设备
     assert app_mod.push_sub_count() == 1
+
+
+def test_push_sub_rejects_bad_keys():
+    from fastapi.testclient import TestClient
+    import app as A
+    c = TestClient(A.app)
+    s = sub(9)
+    for bad in ({"p256dh": "short", "auth": s["keys"]["auth"]}, {"p256dh": s["keys"]["p256dh"], "auth": "!!"},
+                {"p256dh": s["keys"]["p256dh"], "auth": "x" * 40}):
+        assert c.post("/api/push/sub", headers=AUTH, json={"endpoint": s["endpoint"], "keys": bad}).status_code == 400
