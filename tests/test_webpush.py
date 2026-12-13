@@ -71,6 +71,8 @@ def test_vapid_key_works_with_pywebpush():
 
 def test_subscription_store_and_delete(clean):
     assert c.post("/api/push/sub", headers=AUTH, json={"endpoint": "http://x", "keys": {}}).status_code == 400
+    for bad in ("https://127.0.0.1/x", "https://localhost/x", "https://10.0.0.5/x", "https://[::1]/x", "https://svc.internal/x", "https://u@a.com/x"):
+        assert c.post("/api/push/sub", headers=AUTH, json={"endpoint": bad, "keys": sub(1)["keys"]}).status_code == 400, bad
     assert c.post("/api/push/sub", headers=AUTH, json=sub(1)).json()["subs"] == 1
     assert c.post("/api/push/sub", headers=AUTH, json=sub(2)).json()["subs"] == 2      # 多设备
     assert c.post("/api/push/sub", headers=AUTH, json=sub(1)).json()["subs"] == 2      # 同一设备覆盖，不重复
