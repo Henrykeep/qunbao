@@ -6057,3 +6057,8 @@ def test_prune_db_corrupt_message(monkeypatch):
     monkeypatch.setattr(app_mod, "backup_db", boom)
     probs = app_mod.prune_db()
     assert any("疑似损坏" in p and "restore.py" in p for p in probs)
+
+
+def test_dur_zh():
+    from app import dur_zh
+    assert [dur_zh(m) for m in (45, 119, 120, 2879, 2880, 4400)] == ["45 分钟", "119 分钟", "2 小时", "47 小时", "2 天", "3 天"]
