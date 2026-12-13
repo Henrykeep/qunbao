@@ -883,7 +883,8 @@ const sv=(el,k,v)=>v==null?el.style.removeProperty(k):el.style.setProperty(k,v);
 const avEl=(n,c="av",x="")=>`<div class="${c}" style="--c:${avc(n)}">${first(n)}${x}</div>`;
 const first=s=>esc([...String(s||"?")].find(c=>!/[\s·@]/.test(c))||"?");
 const tick=()=>navigator.vibrate&&navigator.vibrate(8);
-const sure=q=>new Promise(ok=>{const d=document.createElement("dialog");d.className="ask";d.setAttribute("aria-label",q);  // 所有「确定吗」二次确认只在这里：站内对话框，异步返回 true/false
+const sure=q=>new Promise(ok=>{if(!HTMLDialogElement.prototype.showModal)return ok(confirm(q));  // 老 iOS 没有 <dialog>：退回系统确认框，不能让按钮点了没反应
+  const d=document.createElement("dialog");d.className="ask";d.setAttribute("aria-label",q);  // 所有「确定吗」二次确认只在这里：站内对话框，异步返回 true/false
   const p=document.createElement("p");p.textContent=q;const r=document.createElement("div");r.className="row";
   const b=(t,c,v)=>{const e=document.createElement("button");e.className="btn "+c;e.textContent=t;e.onclick=()=>{d.close(v)};return e};
   r.append(b("取消","ghost","0"),b("确定","line on","1"));d.append(p,r);d.onclick=e=>{if(e.target===d)d.close("0")};d.onclose=()=>{ok(d.returnValue==="1");d.remove()};
