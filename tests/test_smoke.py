@@ -6013,3 +6013,12 @@ def test_webpush_topic_collapses_same_tag(monkeypatch):
     from digest import webpush as w
     w._wp_send({}, '{"tag":"g|1"}', "k"); w._wp_send({}, '{"tag":"g|1"}', "k"); w._wp_send({}, '{"tag":""}', "k")
     assert got[0]["Topic"] == got[1]["Topic"] and 0 < len(got[0]["Topic"]) <= 32 and "Topic" not in got[2]
+
+
+def test_parse_due_holidays():
+    from datetime import datetime
+    import todo_match as t
+    now = datetime(2026, 12, 13, 23)
+    for s, want in (("春节前交", (2027, 2, 6)), ("除夕前", (2027, 2, 5)), ("中秋节前", (2027, 9, 15)), ("五一前交", (2027, 5, 1)), ("清明前", (2027, 4, 5))):
+        d = t.parse_due(s, now)
+        assert d and (d.year, d.month, d.day) == want, s
