@@ -1394,30 +1394,30 @@ function swapHead(T,rest){
   const n=cand[0];setHead(n?n.title+(n.due?"，"+n.due:""):"群里没什么要你管的");
 }
 /* 刚勾完：一定要拉一次最新数据（正在轮询就排在它后面），不能因为撞上轮询被跳过 */
-function forceQuiet(){if(polling){setTimeout(forceQuiet,ms(.4));return}refreshQuiet()}
-let polling=false;
-async function refreshQuiet(){
-  if(document.hidden||curView!=="home"||viewId||polling||$("#regen").classList.contains("spin"))return;
+/* 后台轮询统一防重入：上一次没跑完就不再叠一次，失败静默（下个周期自会重试）；.busy 供外部等它跑完 */
+const solo=fn=>{const f=async(...a)=>{if(f.busy)return;f.busy=true;try{await fn(...a)}catch(e){}finally{f.busy=false}};f.busy=false;return f};
+function forceQuiet(){if(refreshQuiet.busy){setTimeout(forceQuiet,ms(.4));return}refreshQuiet()}
+const refreshQuiet=solo(async()=>{
+  if(document.hidden||curView!=="home"||viewId||$("#regen").classList.contains("spin"))return;
   if($(".snzmenu")||$(".sheet.on")){updLabel();return}
-  polling=true;
-  try{const st=await api("/api/state?hours="+hours);
+  {const st=await api("/api/state?hours="+hours);
     if(!ST||st.rev!==ST.rev||(!ST.digest&&st.digest)){
       const y=window.scrollY,fold=$("#todos")?.classList.contains("fold");
       render(st,true);if(fold===false){$("#todos")?.classList.remove("fold");updateProg()}
       if(Math.abs(window.scrollY-y)>2)window.scrollTo(0,y);
     }else{Object.assign(ST,{status:st.status,is_latest:st.is_latest,auto:st.auto,auto_on:st.auto_on,pending:st.pending,checked_ts:st.checked_ts,updated_ts:st.updated_ts});renderStatus(ST);renderPend(ST);setDate();updLabel()}
-  }catch(e){}finally{polling=false}
-}
+  }
+});
 /* 每 8 秒拉一次极轻的 /api/rev：版本号变了才拉整页数据并局部更新；状态文案随时刷新 */
-let revBusy=false,MREV=0;
+let MREV=0;
 /* 底栏「原文」小点：任何没静音的群有新消息或 @我 没看，就亮；与群列表小点同一口径，进群看过就灭 */
 let badgeN=0,msgOn=false;
 const setTitle=()=>{document.title=(badgeN>0?'('+badgeN+') ':'')+(msgOn?'• ':'')+'群报'};  // 括号数=待办，圆点=原文有新消息，与底栏标签一致
 const updMsgDot=()=>{if(!CHATS.length)return;msgOn=CHATS.some(c=>c.mode!=="off"&&(hasNew(c)||unreadAts(c)));$("#msgdot").classList.toggle("on",msgOn);setTitle()};
 async function quietChats(){try{CHATS=await api("/api/chats");updMsgDot()}catch(e){}}
-async function pollRev(){
-  if(document.hidden||revBusy||!navigator.onLine)return;revBusy=true;await null;
-  try{const r=await api("/api/rev");
+const pollRev=solo(async()=>{
+  if(document.hidden||!navigator.onLine)return;await null;
+  {const r=await api("/api/rev");
     if(ST){Object.assign(ST,{auto:r.auto,pending:r.pending,updated_ts:r.updated_ts});if(curView==="home"){renderPend(ST);updLabel()}}
     if(curView==="home"&&ST&&r.rev!==ST.rev)await refreshQuiet();
     if(r.mrev!==MREV){
@@ -1426,8 +1426,8 @@ async function pollRev(){
       else if(MREV&&!$("#sq").value.trim())loadChats();
     }
     MREV=r.mrev;
-  }catch(e){}finally{revBusy=false}
-}
+  }
+});
 /* 平时 8 秒一次；有待整理的新消息或正在整理时 2.5 秒一次（整理完马上看到），后台不轮询 */
 (function loop(){const working=ST&&((ST.pending&&ST.pending.msgs)||(ST.auto&&ST.auto.state==="running"));
   pollRev().finally(()=>setTimeout(loop,ms(document.hidden?30:working?2.5:8)))})();
@@ -1760,21 +1760,19 @@ $("#toatme").onclick=()=>{const a=atBelow();if(a.length){tick();pinMsg(a[0],true
 $("#tolatestmsg").onclick=()=>{tick();if(NXC){openChat(NXC.chat,null,NXC.source);return}window.scrollTo({top:document.documentElement.scrollHeight,behavior:SMOOTH()})};
 window.addEventListener("scroll",debounce(updToLatest,120),{passive:true});
 /* 群聊打开时每 20 秒只拉新消息并追加；用户不在底部就不跳 */
-let POLLING=false;
 async function ensureChats(){if(!CHATS.length){try{CHATS=await api("/api/chats")}catch(e){return false}}return CHATS.length>0}  // 群列表没拿到就补取一次，打开群聊和几秒后重试共用
-async function pollChat(){
-  if(POLLING||document.hidden||curView!=="msgs"||$("#msgs-chat").hidden||!chatName||!CHATTAIL.id)return;
-  POLLING=true;
+const pollChat=solo(async()=>{
+  if(document.hidden||curView!=="msgs"||$("#msgs-chat").hidden||!chatName||!CHATTAIL.id)return;
   const name=chatName,src=chatSrc;
-  try{const ms=await api(`/api/messages?chat=${encodeURIComponent(name)}&after=${CHATTAIL.id}&limit=200${src?`&source=${encodeURIComponent(src)}`:""}`);
+  {const ms=await api(`/api/messages?chat=${encodeURIComponent(name)}&after=${CHATTAIL.id}&limit=200${src?`&source=${encodeURIComponent(src)}`:""}`);
     if(!ms.length||name!==chatName)return;
     const stick=atBottom(),r=msgHtml(ms,CHATTAIL);CHATTAIL=r.st;
     $("#cmsgs").insertAdjacentHTML("beforeend",r.h);if(SENDERF)applySF();
     if($("#cfq").value.trim())cfind("quiet");  // 正在查找时新进来的消息也高亮、计入匹配数，但不抢走当前位置
     readSet(RK(),CHATTAIL.id);
     if(stick)window.scrollTo(0,document.documentElement.scrollHeight);else{NEWBELOW+=ms.length;updToLatest()}
-  }catch(e){}finally{POLLING=false}
-}
+  }
+});
 // 图片链接过期：先找服务器换个新链接（QQ 上图片还在，只是链接里的 key 过期了），换不了才显示失效
 function imgGone(i){const n=+(i.dataset.try||0);const u=i.dataset.orig||i.src;
   const gone=()=>{const d=document.createElement("span");d.className="imgx";d.textContent="图片已失效";i.replaceWith(d)};
