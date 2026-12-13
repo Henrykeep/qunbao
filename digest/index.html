@@ -1391,7 +1391,7 @@ function renderPend(st){
 /* 待整理那句话说实情：在整理 / 失败等重试 / 等太久了，不再永远「正在自动整理」。
    后端兜底保证 30 秒内开始整理；数字超过 75 秒没变（后端旧版本或网络问题）也不再说「正在」 */
 let PEND_N=-1,PEND_T=0;
-const dur=s=>s<MIN?`${s|0} 秒`:`${s/MIN|0} 分钟`;
+const dur=s=>s<MIN?`${s|0} 秒`:s<2*HR?`${s/MIN|0} 分钟`:s<2*DAY?`${s/HR|0} 小时`:`${s/DAY|0} 天`;  // 与后端 dur_zh 同口径：「已等 150 分钟」改写「2 小时」
 function pendText(p,rel){  // 正常等待时带「几分钟前整理的」；失败/等太久时那句话已经够了，不再叠一层
   const n=p.msgs,now=nowS();
   if(n!==PEND_N){PEND_N=n;PEND_T=now}
