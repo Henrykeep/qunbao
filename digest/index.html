@@ -887,6 +887,7 @@ const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}, lsDel=k=>{try{loc
 const why=e=>e&&e.message||"网络不太好";
 const failT=(p,e)=>toast(p+"："+why(e));  // 操作失败统一提示「没XX：原因」
 const busy=async(b,label,fn)=>{if(b.disabled)return;const t=b.textContent;b.disabled=true;b.textContent=label;try{return await fn()}catch(e){failT("没成功",e)}finally{b.disabled=false;b.textContent=t}};
+const dismissTip=(k,sel,v=1)=>{lsSet(k,v);$(sel)?.remove()};  // 首页提示卡「不再提示」统一：记住本机偏好并移除卡片
 const doneKey=t=>t.key||t.title+"|"+t.chat;
 const SRC={"QQ":"s-qq","微信":"s-wx"};
 const srcTag=src=>src?`<span class="tag ${SRC[src]||""}">${esc(src)}</span>`:"";
@@ -1230,11 +1231,11 @@ function pushTip(){
 }
 function bindTip(){
   once($("#pushgo"),b=>b.addEventListener("click",()=>{tick();wpEnable()}));
-  once($("#pushx"),b=>b.addEventListener("click",()=>{lsSet("qb_push_tip_off",1);$("#pushtip")?.remove()}));
+  once($("#pushx"),b=>b.addEventListener("click",()=>{dismissTip("qb_push_tip_off","#pushtip")}));
   once($("#tipgo"),b=>b.addEventListener("click",()=>{tick();go("set");openSub("groups")}));
   once($("#expgo"),b=>b.addEventListener("click",()=>{tick();lsSet("qb_exp_seen",ST.expired_recent.ts);go("set");openSub("about")}));
-  once($("#expx"),b=>b.addEventListener("click",()=>{lsSet("qb_exp_seen",ST.expired_recent.ts);$("#exptip")?.remove()}));
-  once($("#tipx"),b=>b.addEventListener("click",()=>{lsSet("qb_tip_off",1);$("#tipcard")?.remove();api("/api/settings",{modes_tip_done:true}).catch(()=>{})}));
+  once($("#expx"),b=>b.addEventListener("click",()=>{dismissTip("qb_exp_seen","#exptip",ST.expired_recent.ts)}));
+  once($("#tipx"),b=>b.addEventListener("click",()=>{dismissTip("qb_tip_off","#tipcard");api("/api/settings",{modes_tip_done:true}).catch(()=>{})}));
 }
 function once(el,fn){if(el&&!el._b){el._b=1;fn(el)}}
 /* 局部更新：只替换变了的区块；待办按 key 对齐，没变的卡片原样保留（展开状态、动画都不动），新出现的轻轻高亮 */
@@ -2105,7 +2106,7 @@ async function wpEnable(){
     let sub=await reg.pushManager.getSubscription();
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(WP.key)});
     WP.n=(await api("/api/push/sub",sub.toJSON())).subs;WP.sub=sub;
-    lsSet("qb_push_tip_off",1);$("#pushtip")?.remove();
+    dismissTip("qb_push_tip_off","#pushtip");
     WP.busy=false;wpRender();wpTest(true);
   }catch(e){failT("没开成",e)}finally{WP.busy=false;wpRender()}
 }
