@@ -6040,3 +6040,12 @@ def test_parse_due_morning_study_and_before_noon():
     assert parse_due("明天中午前", n) == datetime(2026, 12, 15, 12, 0)
     assert parse_due("明天中午", n) == datetime(2026, 12, 15, 12, 0)
     assert parse_due("明儿下午", n) == datetime(2026, 12, 15, 18, 0)
+
+
+def test_parse_due_early_and_two_days():
+    from todo_match import parse_due
+    from datetime import datetime
+    n = datetime(2026, 12, 14, 1, 0)
+    assert parse_due("后天一早", n) == datetime(2026, 12, 16, 8, 0)
+    assert parse_due("今明两天", n) == datetime(2026, 12, 15, 23, 59)
+    assert parse_due("明后天", n) == datetime(2026, 12, 15, 23, 59)
