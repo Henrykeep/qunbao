@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.272"
+VERSION = "0.44.273"
 
 
 
@@ -469,7 +469,7 @@ def _held_get() -> list:
     return [x for x in h if isinstance(x, (list, tuple)) and len(x) >= 2] if isinstance(h, list) else []
 
 
-from quiet import in_quiet, remind_start  # noqa: E402 (0.34.53 拆出)
+from quiet import in_quiet, quiet_hours, remind_start  # noqa: E402 (0.34.53 拆出)
 
 
 def _held_put(held: list, cap: int = 50):
@@ -3193,7 +3193,7 @@ def activity_stats(days: int = 7, source: str = "", now: int = 0):
         for r in c.execute("SELECT chat, COUNT(*) AS n FROM msgs WHERE ts>=? AND (?='' OR source=?) GROUP BY chat", (since, source, source)):
             groups[r["chat"]] = r["n"]
     top = sorted(groups.items(), key=lambda x: -x[1])[:5]
-    return {"days": days, "hours": hours, "total": sum(hours), "top": [{"chat": k, "n": v} for k, v in top]}
+    return {"days": days, "hours": hours, "total": sum(hours), "quiet": quiet_hours(settings()), "top": [{"chat": k, "n": v} for k, v in top]}
 
 
 @app.get("/api/activity", dependencies=[Depends(auth)])
