@@ -33,8 +33,9 @@ def clean(monkeypatch):
     app_mod.save_settings({"bark_url": "", "quiet_start": -1, "push_digest": True, "push_at": True})
     sent = []
 
-    def fake_send(s, data, priv):
+    def fake_send(s, data, priv, urgency="high"):
         d = json.loads(data)
+        fake_send.urgency = urgency
         sent.append((s["endpoint"], d))
         code = fake_send.codes.get(s["endpoint"])
         if code:
@@ -326,3 +327,16 @@ def test_fit_payload_under_limit():
     d = webpush._fit({"title": "群" * 50, "body": "长" * 5000, "url": "/"})
     assert len(d.encode()) <= webpush.MAX_PAYLOAD
     assert webpush._fit({"title": "t", "body": "b"}) == '{"title": "t", "body": "b"}'
+
+
+def test_urgency_follows_level(clean):
+    """普通提醒用 normal 紧急度（省电），只有紧急的才用 high。"""
+    sent, fake = clean
+    import webpush
+    s = sub(9)
+    with app_mod.db() as c:
+        c.execute("INSERT OR REPLACE INTO push_subs(endpoint,p256dh,auth,ua,ts,ok_ts,fails) VALUES(?,?,?,?,?,0,0)",
+                  (s["endpoint"], s["keys"]["p256dh"], s["keys"]["auth"], "", 1))
+    for u, want in ((False, "normal"), (True, "high")):
+        asyncio.run(webpush.webpush_all({"title": "t", "body": "b"}, urgent=u))
+        assert fake.urgency == want
