@@ -64,6 +64,9 @@ def _wp_status(ex) -> int:
     return int(getattr(r, "status_code", 0) or 0) if r is not None else 0
 
 
+MAX_FAILS = 30  # 连续失败这么多次才删：偶发网络错误不会误删好订阅（成功一次就清零）
+
+
 async def webpush_all(payload: dict, endpoint: str = "") -> int:
     """给所有订阅的设备（或指定的那一台）发一条，返回成功台数。失效的订阅自动删除。"""
     with db() as c:
@@ -97,6 +100,7 @@ async def webpush_all(payload: dict, endpoint: str = "") -> int:
         c.executemany("DELETE FROM push_subs WHERE endpoint=?", by("gone"))
         c.executemany("UPDATE push_subs SET ok_ts=?, fails=0 WHERE endpoint=?", [(now, *e) for e in by("ok")])
         c.executemany("UPDATE push_subs SET fails=fails+1 WHERE endpoint=?", by("err"))
+        c.execute("DELETE FROM push_subs WHERE fails>=?", (MAX_FAILS,))  # 一直发不出去的订阅（密钥对不上等）别永远留着
     if "noimp" in res:
         log.warning("Web Push 需要 pywebpush：pip install pywebpush")
     return res.count("ok")
