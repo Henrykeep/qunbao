@@ -44,3 +44,11 @@ def test_dot_date_with_time_or_year():
     assert parse_due("12.20 18:00", nd) == datetime(2026, 12, 20, 18, 0)
     assert parse_due("2026.12.25前", nd) == datetime(2026, 12, 25, 23, 59)
     assert parse_due("v1.5发布", nd) is None
+
+
+def test_due_clock_before_with_trailing_text():
+    from datetime import datetime
+    n = datetime(2026, 12, 14, 2, 0)
+    assert parse_due("下午4点前提交", n) == datetime(2026, 12, 14, 16, 0)
+    assert parse_due("晚上8点前交表", n) == datetime(2026, 12, 14, 20, 0)
+    assert parse_due("下午3点开会", n) is None
