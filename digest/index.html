@@ -1580,7 +1580,7 @@ async function loadAct(){
   try{const a=await api("/api/activity");
   if(!a.total){el.innerHTML='<div class="row"><span class="rl">还没有足够的消息</span></div>';return}
   const mx=Math.max(...a.hours,1),pk=a.hours.indexOf(mx);
-  el.innerHTML=`<div class="act"><div class="bars">${a.hours.map((n,h)=>`<i${n===mx?' class="pk"':''} title="${h}点 ${n}条" style="--h:${Math.round(n/mx*100)}%"></i>`).join("")}</div><div class="ax"><span>0时</span><span>12时</span><span>23时</span></div><div class="tp">消息最集中在 ${pk} 点（${mx} 条）<br>最吵：${a.top.map(t=>`${esc(t.chat)} ${t.n}`).join(" · ")}</div></div>`}catch(e){failBox(el,"活跃时段加载失败",e,loadAct)}
+  el.innerHTML=`<div class="act"><div class="bars">${a.hours.map((n,h)=>`<i${n===mx?' class="pk"':''} title="${h}点 ${n}条" style="--h:${Math.round(n/mx*100)}%"></i>`).join("")}</div><div class="ax"><span>0时</span><span>12时</span><span>23时</span></div><div class="tp">近 ${a.days} 天，消息最集中在 ${pk} 点（${mx} 条）<br>最吵：${a.top.map(t=>`${esc(t.chat)} ${t.n}`).join(" · ")}</div></div>`}catch(e){failBox(el,"活跃时段加载失败",e,loadAct)}
 }
 function renderChats(){
   renderSrcs();updMsgDot();
