@@ -956,8 +956,7 @@ const tmo=ms=>window.AbortSignal&&AbortSignal.timeout?AbortSignal.timeout(ms):un
 const probe=(path,o={})=>fetch(path,{...o,signal:tmo(20000)}).catch(()=>null);  // 要自己看状态码的请求（探一下/退出）：带超时，网断了返回 null 而不是一直转圈
 async function api(path,body,method){  // method 省略：有 body 为 POST，否则 GET；DELETE 等显式传
   const o=body!==undefined?{method:method||"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{};
-  o.signal=tmo(path.startsWith("/api/ask")?120000:40000);
-  const send=()=>fetch(path,o);
+  const send=()=>fetch(path,{...o,signal:tmo(path.startsWith("/api/ask")?120000:40000)});  // 每次发送都新开计时：重试复用旧信号会因已超时而瞬间失败
   let r=await send().catch(e=>e);
   if(body===undefined&&(r instanceof Error||RETRY_HTTP.includes(r.status))){const ra=r instanceof Error?0:+r.headers.get("Retry-After")||0;await new Promise(f=>setTimeout(f,Math.min(5000,Math.max(800,ms(ra)))));r=await send().catch(e=>e)}  // 读取类请求遇到瞬时网络抖动/网关错误/限流：自动重试一次
   if(r instanceof Error)throw new Error(navigator.onLine===false?"手机现在没有网络，联网后再试":r.name==="TimeoutError"?(body!==undefined&&!path.startsWith("/api/ask")?"服务器没及时回复，刚才的操作可能已生效，请刷新确认后再决定是否重试":"服务器响应太慢，请稍后重试"):"连不上服务器，请检查网络后重试");
