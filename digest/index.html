@@ -885,7 +885,8 @@ const lsJson=(k,d)=>{try{const v=JSON.parse(lsGet(k));return Array.isArray(d)&&!
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}, lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};  // 隐私模式/存满会抛错：本地偏好写不进去不能打断主流程
 // 按钮忙碌态统一：执行期间禁用并换文案，结束恢复；执行中再点直接忽略
 const why=e=>e&&e.message||"网络不太好";
-const busy=async(b,label,fn)=>{if(b.disabled)return;const t=b.textContent;b.disabled=true;b.textContent=label;try{return await fn()}catch(e){toast("没成功："+why(e))}finally{b.disabled=false;b.textContent=t}};
+const failT=(p,e)=>toast(p+"："+why(e));  // 操作失败统一提示「没XX：原因」
+const busy=async(b,label,fn)=>{if(b.disabled)return;const t=b.textContent;b.disabled=true;b.textContent=label;try{return await fn()}catch(e){failT("没成功",e)}finally{b.disabled=false;b.textContent=t}};
 const doneKey=t=>t.key||t.title+"|"+t.chat;
 const SRC={"QQ":"s-qq","微信":"s-wx"};
 const srcTag=src=>src?`<span class="tag ${SRC[src]||""}">${esc(src)}</span>`:"";
@@ -1024,7 +1025,7 @@ function setSeg(h,save=true){
 $$("#seg button").forEach(b=>b.onclick=()=>{if(+b.dataset.h===hours&&!viewId)return;setSeg(+b.dataset.h);tick();viewId=null;showRange()});
 // 切时间范围只是换个范围看已经整理好的东西：直接取，不重新整理
 function renderQuiet(st){const m=$("#main");m.classList.add("quiet");render(st);setTimeout(()=>m.classList.remove("quiet"),ms(.05))}  // 无入场动画地重绘首页：范围切换/整理完成共用
-async function showRange(){try{renderQuiet(await api("/api/state?hours="+hours))}catch(e){toast("没取到："+why(e))}}
+async function showRange(){try{renderQuiet(await api("/api/state?hours="+hours))}catch(e){failT("没取到",e)}}
 
 function skeleton(){  // 和真实首页同样的骨架：一行小字、两行头条、三格数字、三张卡
   $("#main").setAttribute("aria-busy","true");$("#main").innerHTML=skel("cap")+skel("h")+skel("h2")+skel("box")+skel("card",3);
@@ -1173,7 +1174,7 @@ function snzOpts(due,on){
 }
 function bindTodo(el,m){
   const T=m.todos[+el.dataset.i]||{},who={key:el.dataset.k,title:T.title||"",chat:T.chat||"",due:T.due||""};
-  const fail=e=>toast("没保存上："+why(e));
+  const fail=e=>failT("没保存上",e);
   const chk=el.querySelector(".check");
   chk.onclick=()=>{
     const on=!el.classList.contains("done");el.classList.toggle("done",on);el.classList.remove("open");el.querySelector(".snzmenu")?.remove();
@@ -1194,7 +1195,7 @@ function bindTodo(el,m){
     el.querySelector(".acts2").after(sm);
     sm.onclick=ev=>{const b=ev.target.closest("button");if(!b)return;ev.stopPropagation();sm.remove();if(!b.dataset.h)return;tick();
       const h=isNaN(b.dataset.h)?b.dataset.h:+b.dataset.h;
-      api("/api/todo/snooze",{...who,hours:h}).then(r=>{T.snz=r.until;el.querySelector(".snz").textContent=snzLbl(r.until);toast(r.warn||r.msg||"已设好提醒")}).catch(e=>toast("没设上："+why(e)))};
+      api("/api/todo/snooze",{...who,hours:h}).then(r=>{T.snz=r.until;el.querySelector(".snz").textContent=snzLbl(r.until);toast(r.warn||r.msg||"已设好提醒")}).catch(e=>failT("没设上",e))};
   });
   el.querySelector(".pinb")?.addEventListener("click",e=>{
     e.stopPropagation();const on=!el.classList.contains("pinned");el.classList.toggle("pinned",on);
@@ -1523,7 +1524,7 @@ function modeSheet(src,chat){
       toast(pinned?"已取消置顶":"已置顶");
       if(curView==="msgs"&&$("#msgs-chat").hidden)renderChats();
       if(curView==="home"){ST=null;refreshQuiet()}
-    }catch(e){toast("没改成："+why(e))}};
+    }catch(e){failT("没改成",e)}};
   $$("#modeopts .modeopt[data-m]").forEach(b=>b.onclick=async()=>{tick();const m=b.dataset.m;sheetOff(sh);
     try{await api("/api/chat_mode",{chats:[{source:src,chat}],mode:m});
       CHATS.forEach(c=>{if(c.chat===chat&&c.source===src){c.mode=m;c.muted=m==="off"}});
@@ -1532,7 +1533,7 @@ function modeSheet(src,chat){
       if(curView==="msgs"&&$("#msgs-chat").hidden)renderChats();
       if(curView==="home"){ST=null;refreshQuiet()}
       if(SUB==="groups")loadGroups();
-    }catch(e){toast("没改成："+why(e))}});
+    }catch(e){failT("没改成",e)}});
 }
 
 /* ================= 原文 ================= */
@@ -1613,7 +1614,7 @@ const search=debounce(async q=>{
       $$(".sres").forEach(r=>{r.onclick=e=>e.target.closest("a.ulk")||(rsSave(q),openChat(r.dataset.chat,r.dataset.q,r.dataset.src));});
       const mb=$("#smore");if(mb)mb.onclick=()=>busy(mb,"载入中…",async()=>{
         try{const old=Math.min(...rs.map(m=>m.id)),nx=await api(url(old));if(my!==searchSeq)return;
-          more=nx.length>=SPAGE;rs=rs.concat(nx.reverse());draw();toast(nx.length?`又载入 ${nx.length} 条，已按群归类`:"没有更早的了")}catch(e){toast("没取到："+why(e))}})};
+          more=nx.length>=SPAGE;rs=rs.concat(nx.reverse());draw();toast(nx.length?`又载入 ${nx.length} 条，已按群归类`:"没有更早的了")}catch(e){failT("没取到",e)}})};
     rs=rs.reverse();draw();
     if(rs.length&&rsPend===q)rsSave(q);
   }catch(e){if(my!==searchSeq)return;
@@ -1911,7 +1912,7 @@ function drawGroups(){
     gi.onclick=open;gi.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}};
     r.querySelector("input").onchange=e=>{tick();e.target.checked?GSEL.add(k):GSEL.delete(k);drawBatch()};
     r.querySelector("select").onchange=async e=>{tick();const sel=e.target,m=sel.value,old=sel.className;sel.className=m;
-      try{await api("/api/chat_mode",{chats:[pair(k)],mode:m});const c=SCHATS.find(x=>x.source+"|"+x.chat===k);if(c)c.mode=m;CHATS=[];setSummary();drawModeChips();toast(`改为${MODE[m][0]}`)}catch(err){sel.value=old;sel.className=old;toast("没改成："+why(err))}};
+      try{await api("/api/chat_mode",{chats:[pair(k)],mode:m});const c=SCHATS.find(x=>x.source+"|"+x.chat===k);if(c)c.mode=m;CHATS=[];setSummary();drawModeChips();toast(`改为${MODE[m][0]}`)}catch(err){sel.value=old;sel.className=old;failT("没改成",err)}};
   });
   drawBatch();
   function drawBatch(){const b=$("#g-batch");b.hidden=!GSEL.size&&PK.length<2;
@@ -2020,11 +2021,11 @@ async function loadExpired(){
   try{const R=await api("/api/expired"),L=R.items;const on=L.length>0;["#exp-gl","#expbox","#exp-gd"].forEach(i=>{$(i).hidden=!on});
     $("#expbox").innerHTML=L.map((x,i)=>`<div class="row"><span class="rl">${esc(x.title)}<small>${esc(x.chat)} · ${ago(x.ts)}收起</small></span><button class="btn ghost" data-i="${i}">恢复</button></div>`).join("")+(L.length>1?`<div class="row"><span class="rl"><small>共 ${R.total} 条</small></span><button class="btn ghost" id="exp-all">全部恢复</button></div>`:"");
     const ea=$("#exp-all");if(ea)ea.onclick=()=>R.total>=5&&!confirm(`把 ${R.total} 条没截止的待办全放回首页？`)?0:busy(ea,"恢复中…",async()=>{
-      try{const r=await api("/api/expired/restore",{});toast(`已放回首页 ${r.n} 条`)}catch(e){toast("没恢复完："+why(e))}
+      try{const r=await api("/api/expired/restore",{});toast(`已放回首页 ${r.n} 条`)}catch(e){failT("没恢复完",e)}
       loadExpired()});
     $$("#expbox button[data-i]").forEach(b=>b.onclick=()=>busy(b,"恢复中…",async()=>{
       try{await api("/api/todo",{key:L[+b.dataset.i].key,done:false});toast("已放回首页")}
-      catch(e){toast("没恢复上："+why(e));return}
+      catch(e){failT("没恢复上",e);return}
       loadExpired()}))}  // 重新拉一遍：「共 N 条」「全部恢复」跟着变，不再留旧数
   catch(e){}
 }
@@ -2109,7 +2110,7 @@ async function wpEnable(){
     WP.n=(await api("/api/push/sub",sub.toJSON())).subs;WP.sub=sub;
     lsSet("qb_push_tip_off",1);$("#pushtip")?.remove();
     WP.busy=false;wpRender();wpTest(true);
-  }catch(e){toast("没开成："+why(e))}finally{WP.busy=false;wpRender()}
+  }catch(e){failT("没开成",e)}finally{WP.busy=false;wpRender()}
 }
 async function wpTest(first){
   if(!WP.sub)return;
@@ -2124,7 +2125,7 @@ async function wpOff(){
       if(r.status===401){toLogin();return}
       if(!r.ok)throw new Error("服务器返回 "+r.status);await sub.unsubscribe()}
     WP.sub=null;WP.n=Math.max(0,WP.n-1);wpRender();toast("已关闭这台设备的通知")
-  }catch(e){wpRender();toast("没关成，通知仍开着："+why(e))}
+  }catch(e){wpRender();failT("没关成，通知仍开着",e)}
 }
 $("#wp-btn").onclick=e=>{tick();if($("#wp-btn").dataset.st==="on")busy(e.currentTarget,"发送中",()=>wpTest());else busy(e.currentTarget,"开启中…",wpEnable)};
 
