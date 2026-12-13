@@ -1,4 +1,4 @@
-const C="qunbao-v0.44.202",MAXC=40;
+const C="qunbao-v0.44.203",MAXC=40;
 /* 离线缓存只留最近 MAXC 条（消息按群/分页各一条，不限会越积越多） */
 const put=(r,res)=>caches.open(C).then(c=>c.put(r,res).then(()=>c.keys()).then(ks=>Promise.all(ks.slice(0,Math.max(0,ks.length-MAXC)).map(k=>c.delete(k)))));
 /* 连不上服务器时返回的缓存副本打上标记，页面据此提示「显示的是旧内容」（手机有网但服务器挂了也算） */
@@ -9,7 +9,8 @@ self.addEventListener("fetch",e=>{
   const r=e.request,u=new URL(r.url);
   if(r.method!=="GET"||u.origin!==location.origin)return;
   if(!(u.pathname==="/"||u.pathname==="/icon.png"||u.pathname==="/manifest.json"||u.pathname.startsWith("/api/state")||u.pathname.startsWith("/api/digest")||u.pathname.startsWith("/api/messages")||u.pathname==="/api/chats"||u.pathname==="/api/chat_brief"))return;
-  e.respondWith(fetch(r).then(res=>{if(res.ok&&res.status===200){e.waitUntil(put(r,res.clone()))}return res}).catch(()=>caches.match(r).then(m=>m?stale(m):new Response("离线且无缓存",{status:503}))));
+  const back=res=>caches.match(r).then(m=>m?stale(m):res||new Response("离线且无缓存",{status:503}));  // 没网/服务器重启（网关返回 5xx）都退回缓存副本，没有缓存才原样给错误
+  e.respondWith(fetch(r).then(res=>{if(res.ok&&res.status===200){e.waitUntil(put(r,res.clone()))}return res.status>=500?back(res):res}).catch(()=>back()));
 });
 /* Web Push：服务器发来的通知。iOS 要求每条推送都必须弹出通知，不能静默 */
 self.addEventListener("push",e=>{
