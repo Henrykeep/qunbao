@@ -86,20 +86,24 @@ def test_gone_subscriptions_removed(clean):
     sent, fake = clean
     for i in (1, 2, 3, 4):
         c.post("/api/push/sub", headers=AUTH, json=sub(i))
-    fake.codes = {EP + "1": 410, EP + "2": 404, EP + "3": 500}
+    fake.codes = {EP + "1": 410, EP + "2": 404, EP + "3": 403}
     n = asyncio.run(app_mod.webpush_all({"title": "t", "body": "b", "url": "/"}))
     assert n == 1 and len(sent) == 4
     with app_mod.db() as cc:
         left = {r["endpoint"]: r["fails"] for r in cc.execute("SELECT * FROM push_subs")}
-    assert left == {EP + "3": 1, EP + "4": 0}       # 404/410 自动删除；临时 500 只记一次失败
+    assert left == {EP + "3": 1, EP + "4": 0}       # 404/410 自动删除；403（密钥不对）记一次失败
 
 
 def test_chronically_failing_subscription_dropped(clean):
     sent, fake = clean
     c.post("/api/push/sub", headers=AUTH, json=sub(1))
-    fake.codes = {EP + "1": 500}
     with app_mod.db() as cc:
         cc.execute("UPDATE push_subs SET fails=?", (app_mod._wp.MAX_FAILS - 1,))
+    for code in (500, 429):                         # 推送服务宕机/限流不算订阅的错，不能删
+        fake.codes = {EP + "1": code}
+        asyncio.run(app_mod.webpush_all({"title": "t", "body": "b", "url": "/"}))
+        assert app_mod.push_sub_count() == 1
+    fake.codes = {EP + "1": 403}
     asyncio.run(app_mod.webpush_all({"title": "t", "body": "b", "url": "/"}))
     assert app_mod.push_sub_count() == 0
 
