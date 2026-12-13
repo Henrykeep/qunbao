@@ -1851,8 +1851,9 @@ $("#cback").onclick=()=>{tick();closeChat()};
 
 /* ================= 设置 ================= */
 let SET=null,SUB=null,SST=null,SCHATS=[],SILENT=false;
+const putSet=async(patch={})=>{const {modes,...rest}=SET;return SET=await api("/api/settings",{...rest,...patch})};  // 设置整体回写唯一出口：modes 由服务器管，不回传
 const saveSet=debounce(async()=>{
-  try{const {modes,...rest}=SET;SET=await api("/api/settings",rest);setSummary();if(SILENT){SILENT=false;return}const h=$("#savehint");h.textContent="已保存";h.classList.add("on");clearTimeout(h._t);h._t=setTimeout(()=>h.classList.remove("on"),ms(1.5))}
+  try{await putSet();setSummary();if(SILENT){SILENT=false;return}const h=$("#savehint");h.textContent="已保存";h.classList.add("on");clearTimeout(h._t);h._t=setTimeout(()=>h.classList.remove("on"),ms(1.5))}
   catch(e){toast("保存失败："+why(e))}
 },500);
 /* 切到后台/关页时把还没发出去的设置改动立刻存掉（iOS 主屏应用常被直接挂起） */
@@ -2039,7 +2040,7 @@ $("#s-qs").onchange=e=>{SET.quiet_start=+e.target.value;saveSet()};
 $("#s-qe").onchange=e=>{SET.quiet_end=+e.target.value;saveSet()};
 $("#s-remind").onchange=e=>{SET.remind_hours=+e.target.value;saveSet()};
 $("#s-bark").oninput=e=>{SET.bark_url=e.target.value.trim();saveSet()};
-$("#s-bark").onchange=async e=>{try{const {modes,...rest}=SET;rest.bark_url=e.target.value.trim();SET=await api("/api/settings",rest);e.target.value=SET.bark_url||"";wpRender();if(SET.bark_issue)toast(SET.bark_issue)}catch(x){toast("保存失败："+why(x))}};
+$("#s-bark").onchange=async e=>{try{await putSet({bark_url:e.target.value.trim()});e.target.value=SET.bark_url||"";wpRender();if(SET.bark_issue)toast(SET.bark_issue)}catch(x){toast("保存失败："+why(x))}};
 $("#s-site").oninput=e=>{SET.site_url=e.target.value.trim();saveSet()};
 $("#s-pushat").onchange=e=>{tick();SET.push_at=e.target.checked;saveSet()};
 $("#s-keep").onchange=e=>{tick();SET.keep_days=+e.target.value;saveSet()};
@@ -2047,7 +2048,7 @@ $("#s-wk").onchange=e=>{tick();SET.weekly_digest=e.target.checked;saveSet()};
 $("#s-pushdg").onchange=e=>{tick();SET.push_digest=e.target.checked;saveSet()};
 $("#wx-copy").onclick=async()=>{tick();const t=$("#wx-url").textContent;
   try{if(!await copyText(t))throw 0;toast("已复制接收地址")}catch(e){const r=document.createRange();r.selectNodeContents($("#wx-url"));getSelection().removeAllRanges();getSelection().addRange(r);toast("已选中，长按复制")}};
-$("#s-test").onclick=e=>{tick();busy(e.currentTarget,"发送中",async()=>{try{SET=await api("/api/settings",SET);await api("/api/push/test",{channel:"bark"});toast("已发送，看看手机")}catch(x){toast(why(x))}})};
+$("#s-test").onclick=e=>{tick();busy(e.currentTarget,"发送中",async()=>{try{await putSet();await api("/api/push/test",{channel:"bark"});toast("已发送，看看手机")}catch(x){toast(why(x))}})};
 
 /* ---------- 网页通知（Web Push）：iPhone 从主屏幕打开群报后可收原生通知 ---------- */
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
