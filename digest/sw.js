@@ -1,4 +1,4 @@
-const C="qunbao-v0.44.208",MAXC=40;
+const C="qunbao-v0.44.209",MAXC=40;
 /* 离线缓存只留最近 MAXC 条（消息按群/分页各一条，不限会越积越多） */
 /* 核心页（首页壳/状态/摘要/群列表）永远不被挤掉：逛了很多群后断网，首页和今日仍在；只淘汰最旧的群消息分页 */
 const CORE=p=>p==="/"||p==="/icon.png"||p==="/manifest.json"||p.startsWith("/api/state")||p.startsWith("/api/digest")||p==="/api/chats";
@@ -42,4 +42,14 @@ self.addEventListener("notificationclick",e=>{
     if(w){w.postMessage({type:"qb-nav",url});return w.focus().catch(()=>{})}
     return self.clients.openWindow(url);
   }));
+});
+/* 浏览器换了推送订阅（过期/被系统轮换）：用同一把公钥重订并交给服务器，旧订阅自然失效，不用用户重新开通知 */
+self.addEventListener("pushsubscriptionchange",e=>{
+  e.waitUntil((async()=>{
+    const old=e.oldSubscription,key=old&&old.options&&old.options.applicationServerKey;
+    const sub=e.newSubscription||(key&&await self.registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key}));
+    if(!sub)return;
+    await fetch("/api/push/sub",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({sub:sub.toJSON()})});
+    if(old&&old.endpoint&&old.endpoint!==sub.endpoint)await fetch("/api/push/sub",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({remove:true,sub:{endpoint:old.endpoint}})});
+  })().catch(()=>{}));
 });
