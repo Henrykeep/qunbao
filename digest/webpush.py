@@ -52,11 +52,11 @@ def vapid_keys() -> tuple[str, str]:
     return _vapid_saved() or (priv, pub)
 
 
-def _wp_send(sub: dict, data: str, priv: str):
+def _wp_send(sub: dict, data: str, priv: str, urgency: str = "high"):
     """真正发一条 Web Push（同步，放线程里跑）。测试里替换掉它。"""
     from pywebpush import webpush
     return webpush(sub, data, vapid_private_key=priv, vapid_claims={"sub": VAPID_SUB}, ttl=86400, timeout=10,
-                   headers={"Urgency": "high"})
+                   headers={"Urgency": urgency})
 
 
 def _wp_status(ex) -> int:
@@ -81,7 +81,7 @@ def _fit(payload: dict) -> str:
     return data
 
 
-async def webpush_all(payload: dict, endpoint: str = "") -> int:
+async def webpush_all(payload: dict, endpoint: str = "", urgent: bool = True) -> int:
     """给所有订阅的设备（或指定的那一台）发一条，返回成功台数。失效的订阅自动删除。"""
     with db() as c:
         subs = c.execute("SELECT endpoint, p256dh, auth FROM push_subs" + (" WHERE endpoint=?" if endpoint else ""),
@@ -97,7 +97,8 @@ async def webpush_all(payload: dict, endpoint: str = "") -> int:
 
     def one(r):
         try:
-            _wp_send({"endpoint": r["endpoint"], "keys": {"p256dh": r["p256dh"], "auth": r["auth"]}}, data, priv)
+            _wp_send({"endpoint": r["endpoint"], "keys": {"p256dh": r["p256dh"], "auth": r["auth"]}}, data, priv,
+                     "high" if urgent else "normal")
             return "ok"
         except ImportError:
             return "noimp"
