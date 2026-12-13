@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.260"
+VERSION = "0.44.261"
 
 
 
@@ -2596,11 +2596,17 @@ async def sys_alert(flag, key, bad, ok):
         kv_set(flag + "_n", "1" if night else "")
 
 
+def dur_zh(m):
+    """分钟数说成人话：不到 2 小时写分钟，不到 2 天写小时，再长写天（提醒标题共用，「50 小时」不再让人自己换算）。"""
+    m = int(m)
+    return "%d 分钟" % m if m < 120 else "%d 小时" % (m // 60) if m < 2880 else "%d 天" % (m // 1440)
+
+
 async def stall_alert():
     """悄悄断流（手机转发被杀/NapCat 掉线）时提醒；每次断流只提醒一回。"""
     age = stall_minutes()
     await sys_alert("stall_alert", "sys-stall",
-                    None if age is None else ("群报：已 %d 小时没收到消息" % (age // 60), "QQ/微信显示在线，但一直没有新消息。检查转发手机的后台权限，或 NapCat 是否还登录着。"),
+                    None if age is None else ("群报：已 %s没收到消息" % dur_zh(age), "QQ/微信显示在线，但一直没有新消息。检查转发手机的后台权限，或 NapCat 是否还登录着。"),
                     ("群报：消息恢复了", "又收到新消息了，转发已恢复正常。断流期间的消息可能漏收，重要的群建议翻一下原文。"))
 
 
@@ -2620,7 +2626,7 @@ async def offline_alert():
     """NapCat 掉线（容器挂了/QQ 被踢下线）时提醒：断流提醒只管「显示在线却没消息」，通道已离线时以前谁也不会通知你。"""
     m = qq_offline_minutes()
     await sys_alert("offline_alert", "sys-offline",
-                    None if m is None else ("群报：QQ 通道掉线了（%s）" % (("%d 分钟" % m) if m < 120 else ("%d 小时" % (m // 60))), "NapCat 的心跳停了，QQ 群消息现在收不到。检查 NapCat 容器是否在跑、QQ 是否被踢下线。"),
+                    None if m is None else ("群报：QQ 通道掉线了（%s）" % dur_zh(m), "NapCat 的心跳停了，QQ 群消息现在收不到。检查 NapCat 容器是否在跑、QQ 是否被踢下线。"),
                     ("群报：QQ 通道恢复了", "NapCat 心跳回来了。掉线期间的 QQ 群消息可能漏收。"))
 
 
@@ -2646,7 +2652,7 @@ async def wx_alert():
     """微信那路手机转发被杀/通知权限丢了时提醒：整体断流提醒只在所有通道都没消息时才响，QQ 一直有消息就盖住了微信的沉默。"""
     h = wx_silent_hours()
     await sys_alert("wx_alert", "sys-wx",
-                    None if h is None else ("群报：微信已 %d 小时没收到消息" % h, "QQ 还在正常收，只有微信这路停了。检查备用安卓机的转发 App：后台权限、通知读取权限、是否被系统杀掉。"),
+                    None if h is None else ("群报：微信已 %s没收到消息" % dur_zh(h * 60), "QQ 还在正常收，只有微信这路停了。检查备用安卓机的转发 App：后台权限、通知读取权限、是否被系统杀掉。"),
                     ("群报：微信消息恢复了", "又收到微信消息了。停转发期间的微信群消息漏收了，重要的群建议在微信里翻一下。"))
 
 
@@ -2678,7 +2684,7 @@ async def pend_alert():
         if rows and d.get("oldest", 0) >= PEND_STUCK_MIN * 60:
             stuck = (d["msgs"], d["oldest"] // 60)
     await sys_alert("pend_alert", "sys-pend",
-                    None if stuck is None else ("群报：%d 条消息 %s没整理" % (stuck[0], ("%d 分钟" % stuck[1]) if stuck[1] < 120 else ("%d 小时" % (stuck[1] // 60))), "自动整理好像卡住了，消息先存着没丢。看一眼服务是否在跑、模型接口是否可达；首页状态行也会写原因。"),
+                    None if stuck is None else ("群报：%d 条消息 %s没整理" % (stuck[0], dur_zh(stuck[1])), "自动整理好像卡住了，消息先存着没丢。看一眼服务是否在跑、模型接口是否可达；首页状态行也会写原因。"),
                     ("群报：积压整理完了", "待整理的消息已经清空，自动整理恢复正常。"))
 
 
