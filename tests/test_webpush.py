@@ -279,3 +279,17 @@ def test_real_pywebpush_encrypts_and_410_cleanup():
         srv.shutdown()
         with app_mod.db() as cc:
             cc.execute("DELETE FROM push_subs")
+
+
+
+def test_logout_removes_this_devices_push_sub(clean):
+    from fastapi.testclient import TestClient
+    c.post("/api/push/sub", headers=AUTH, json=sub(1))
+    c.post("/api/push/sub", headers=AUTH, json=sub(2))
+    anon = TestClient(app_mod.app)
+    anon.post("/api/logout?endpoint=" + EP + "1")  # 没会话：不能借退出接口删别人的订阅
+    assert app_mod.push_sub_count() == 2
+    s = TestClient(app_mod.app)
+    assert s.post("/api/login", json={"user": "me", "password": "pw"}).status_code == 200
+    assert s.post("/api/logout?endpoint=" + EP + "1").status_code == 200  # 退出时注销这台设备
+    assert app_mod.push_sub_count() == 1
