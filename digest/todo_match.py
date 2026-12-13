@@ -42,7 +42,7 @@ def parse_due(text: str, now: datetime) -> datetime | None:
         if not m.group(1) and day.date() < now.date() - timedelta(days=30):
             day = day.replace(year=y + 1)
     else:
-        for w, n in (("大后天", 3), ("后天", 2), ("明天", 1), ("明儿", 1), ("明早", 1), ("明晚", 1), ("今天", 0), ("今日", 0), ("当天", 0), ("当日", 0), ("今晚", 0), ("今早", 0)):
+        for w, n in (("大后天", 3), ("今明", 1), ("明后天", 1), ("后天", 2), ("明天", 1), ("明儿", 1), ("明早", 1), ("明晚", 1), ("今天", 0), ("今日", 0), ("当天", 0), ("当日", 0), ("今晚", 0), ("今早", 0)):
             if w in t:
                 day = (now + timedelta(days=n)).replace(hour=0, minute=0, second=0, microsecond=0)
                 break
@@ -139,11 +139,11 @@ def parse_due(text: str, now: datetime) -> datetime | None:
         return None
     hh, mm = 23, 59
     if not re.search(r"\d{1,2}\s*[:：点时]", t):  # 只说了上午/早上/中午，没给钟点
-        if re.search(r"早自习|早读", t):
+        if re.search(r"早自习|早读|一早|清早", t):  # 「后天一早」「大清早」= 早上 8 点（以前「一早」算成 12 点）
             hh, mm = 8, 0
         elif "凌晨" in t:  # 「后天凌晨」是那天一早，不是深夜 23:59
             hh, mm = 6, 0
-        elif re.search(r"上午|早上|早晨|明早|今早|一早|中午|午前", t):
+        elif re.search(r"上午|早上|早晨|明早|今早|中午|午前", t):
             hh, mm = 12, 0
         elif re.search(r"下午", t):
             hh, mm = 18, 0
