@@ -888,8 +888,8 @@ const first=s=>esc([...String(s||"?")].find(c=>!/[\s·@]/.test(c))||"?");
 const tick=()=>navigator.vibrate&&navigator.vibrate(8);
 let asking=null;  // 正在显示的确认框：连点两下按钮不会叠出两层对话框，第二次直接共用同一个答案
 const sure=(q,yes="确定")=>asking||(asking=new Promise(ok=>{if(!HTMLDialogElement.prototype.showModal)return ok(confirm(q))  // 老 iOS 没有 <dialog>：退回系统确认框，不能让按钮点了没反应
-  const d=document.createElement("dialog");d.className="ask";d.setAttribute("aria-label",q);d.setAttribute("role","alertdialog");  // 所有「确定吗」二次确认只在这里：站内对话框，异步返回 true/false
-  const p=document.createElement("p");p.textContent=q;const r=document.createElement("div");r.className="row";
+  const d=document.createElement("dialog");d.className="ask";d.setAttribute("role","alertdialog");  // 所有「确定吗」二次确认只在这里：站内对话框，异步返回 true/false
+  const p=document.createElement("p");p.textContent=q;p.id="ask-q";d.setAttribute("aria-labelledby","ask-q");const r=document.createElement("div");r.className="row";
   const b=(t,c,v)=>{const e=document.createElement("button");e.className="btn "+c;e.textContent=t;e.onclick=()=>{d.close(v)};return e};
   r.append(b("取消","ghost","0"),b(yes,"danger","1"));d.append(p,r);d.onclick=e=>{if(e.target===d)d.close("0")};d.onclose=()=>{ok(d.returnValue==="1");d.remove()};
   document.body.append(d);d.showModal();r.firstChild.focus()})).finally(()=>{asking=null});  // 默认焦点落在「取消」：误按回车/空格不会直接执行危险操作
