@@ -577,7 +577,7 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
     <div class="search" id="sbox">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <input id="sq" type="search" placeholder="搜索消息、发送人" enterkeyhint="search">
-      <button class="clr" id="sclr" aria-label="清除"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></i></button>
+      <button class="clr" id="sclr" aria-label="清除"><i><b data-ic="x"></b></i></button>
     </div>
     <div class="srcs" id="srcs"></div>
     <div class="srecent" id="srecent"></div>
@@ -690,7 +690,7 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
     </div>
     <div class="gl">接入 QQ</div>
     <div class="group card">
-      <details class="howto" id="qq-how"><summary>怎么接（4 步）<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <details class="howto" id="qq-how"><summary>怎么接（4 步）<b data-ic="down"></b></summary>
         <ol class="steps">
           <li>服务器上 <code>docker compose up -d</code> 会同时启动 NapCat，<code>docker logs napcat</code> 里有登录二维码。</li>
           <li>用<b>QQ 小号</b>扫码登录，把小号拉进你想看的群。</li>
@@ -703,7 +703,7 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
     <div class="group card">
       <div class="row last"><span class="rl">接收地址<small>填进通知转发 App 的 Webhook，口令已包含在里面</small></span></div>
       <div class="urlbox"><code id="wx-url">—</code><button class="btn ghost" id="wx-copy">复制</button></div>
-      <details class="howto" id="wx-how"><summary>怎么接（5 步）<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <details class="howto" id="wx-how"><summary>怎么接（5 步）<b data-ic="down"></b></summary>
         <ol class="steps">
           <li><b>准备一台旧安卓手机</b>，登录微信小号，把小号拉进你想看的群。</li>
           <li>这台手机的微信里：<b>设置 → 消息通知</b>，打开「通知显示消息详情」；要看的群<b>不要</b>开消息免打扰，否则没有通知可转。</li>
@@ -767,14 +767,14 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
     </div>
     <form id="askf">
       <input class="inp" id="q" placeholder="问问群报…" enterkeyhint="send">
-      <button class="send" aria-label="发送"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      <button class="send" aria-label="发送"><b data-ic="up"></b></button>
     </form>
   </div>
   <div class="askbox" id="chatask">
     <div class="suggest" id="csug"><button class="btn line sm" data-q="今天聊了啥">今天聊了啥</button><button class="btn line sm" data-q="有要我做的吗">有要我做的吗</button><button class="btn line sm" data-unread="1">我没看的这段讲了啥</button></div>
     <form id="caskf">
       <input class="inp" id="cq" placeholder="问问这个群…" enterkeyhint="send">
-      <button class="send" aria-label="发送"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      <button class="send" aria-label="发送"><b data-ic="up"></b></button>
     </form>
   </div>
   <nav class="tabs" aria-label="主导航">
@@ -788,11 +788,11 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
 <div class="sheet" id="askSheet"><div class="scrim"></div>
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="askttl">
     <div class="ph"><div class="grab"></div><div class="prow"><span class="ttl" id="askttl">问 群 报</span><button class="btn line sm" id="askclr">清空</button>
-      <button class="x" data-close aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
+      <button class="x" data-close aria-label="关闭"><b data-ic="x"></b></button></div></div>
     <div class="pbody" id="thread"><div class="inner" id="ti"></div></div>
     <div class="pfoot"><form id="askf2">
       <input class="inp" id="q2" placeholder="接着问…" enterkeyhint="send">
-      <button class="send" aria-label="发送"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      <button class="send" aria-label="发送"><b data-ic="up"></b></button>
     </form></div>
   </div>
 </div>
@@ -801,7 +801,7 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
 <div class="sheet" id="histSheet"><div class="scrim"></div>
   <div class="panel short" role="dialog" aria-modal="true" aria-labelledby="histttl">
     <div class="ph"><div class="grab"></div><div class="prow"><span class="ttl" id="histttl">往 期 群 报</span>
-      <button class="x" data-close aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
+      <button class="x" data-close aria-label="关闭"><b data-ic="x"></b></button></div></div>
     <div class="pbody"><div class="inner" id="hist"></div></div>
   </div>
 </div>
@@ -809,7 +809,7 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
 <div class="sheet" id="modeSheet"><div class="scrim"></div>
   <div class="panel auto" role="dialog" aria-modal="true" aria-labelledby="modettl">
     <div class="ph"><div class="grab"></div><div class="prow"><span class="ttl" id="modettl">怎 么 盯</span>
-      <button class="x" data-close aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
+      <button class="x" data-close aria-label="关闭"><b data-ic="x"></b></button></div></div>
     <div class="pbody"><div class="inner" id="modeopts"></div></div>
   </div>
 </div>
@@ -914,12 +914,14 @@ const ICON={
   chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
   down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
   arrow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
   x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   warn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.5"/></svg>',
   copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
   bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/><path d="M3 3l18 18"/></svg>',
 };
 
+document.querySelectorAll('[data-ic]').forEach(e=>e.outerHTML=ICON[e.dataset.ic]);  // 静态 HTML 里的图标统一从 ICON 取
 const RETRY_HTTP=[408,429,502,503,504];  // 瞬时错误：读取类请求自动重试一次
 const HTTP_MSG={  // 只列有专门说法的；其余 4xx 统一落到「刷新页面后再试」，5xx 落到「稍后重试」
 
