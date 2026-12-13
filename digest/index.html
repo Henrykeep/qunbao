@@ -106,6 +106,7 @@ h2 .c{color:var(--faint);letter-spacing:0;font-weight:500}
 .btn.ghost{background:var(--chip);color:var(--ink)}
 .btn.line{background:var(--card);border-color:var(--line);color:var(--sub)}
 .btn.line.cmode[data-m="focus"]{color:var(--amber)}
+.btn.danger{background:var(--danger);border-color:var(--danger);color:var(--bg)}  /* 二次确认里会产生后果的那一键 */
 .btn.line.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .btn.sm{min-height:var(--ctl-sm);padding:0 var(--s3);font-size:var(--t-xs)}
 .btn.lg{min-height:var(--hit);font-size:var(--t-sm)}
@@ -889,7 +890,7 @@ const sure=(q,yes="确定")=>new Promise(ok=>{if(!HTMLDialogElement.prototype.sh
   const d=document.createElement("dialog");d.className="ask";d.setAttribute("aria-label",q);  // 所有「确定吗」二次确认只在这里：站内对话框，异步返回 true/false
   const p=document.createElement("p");p.textContent=q;const r=document.createElement("div");r.className="row";
   const b=(t,c,v)=>{const e=document.createElement("button");e.className="btn "+c;e.textContent=t;e.onclick=()=>{d.close(v)};return e};
-  r.append(b("取消","ghost","0"),b(yes,"line on","1"));d.append(p,r);d.onclick=e=>{if(e.target===d)d.close("0")};d.onclose=()=>{ok(d.returnValue==="1");d.remove()};
+  r.append(b("取消","ghost","0"),b(yes,"danger","1"));d.append(p,r);d.onclick=e=>{if(e.target===d)d.close("0")};d.onclose=()=>{ok(d.returnValue==="1");d.remove()};
   document.body.append(d);d.showModal()});
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsJson=(k,d)=>{try{const v=JSON.parse(lsGet(k));return Array.isArray(d)&&!Array.isArray(v)?d:(v??d)}catch(e){return d}};  // 值损坏也不抛错
