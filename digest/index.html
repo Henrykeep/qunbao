@@ -882,7 +882,7 @@ const first=s=>esc([...String(s||"?")].find(c=>!/[\s·@]/.test(c))||"?");
 const tick=()=>navigator.vibrate&&navigator.vibrate(8);
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsJson=(k,d)=>{try{const v=JSON.parse(lsGet(k));return Array.isArray(d)&&!Array.isArray(v)?d:(v??d)}catch(e){return d}};  // 值损坏也不抛错
-const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}, lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};  // 隐私模式/存满会抛错：本地偏好写不进去不能打断主流程
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}, lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}}, lsPut=(k,v)=>lsSet(k,JSON.stringify(v));  // 隐私模式/存满会抛错：本地偏好写不进去不能打断主流程
 // 按钮忙碌态统一：执行期间禁用并换文案，结束恢复；执行中再点直接忽略
 const why=e=>e&&e.message||"网络不太好";
 const failT=(p,e)=>toast(p+"："+why(e));  // 操作失败统一提示「没XX：原因」
@@ -1458,7 +1458,7 @@ function md(s){
 let ASKSCOPE={chat:"",source:""};
 const AK=()=>"qb_ask:"+(ASKSCOPE.chat?(ASKSCOPE.source||"")+"|"+ASKSCOPE.chat:"*");
 const histLoad=()=>lsJson(AK(),[]);
-const histSave=h=>lsSet(AK(),JSON.stringify(h.slice(-8)));  // 每个范围保留最近 4 轮
+const histSave=h=>lsPut(AK(),h.slice(-8));  // 每个范围保留最近 4 轮
 function qaHtml(q,a,cites){return `<div class="qq">${esc(q)}</div><div class="aa">${mdCite(a,cites)}<div class="acts"><button class="btn ghost sm cp">${ICON.copy}复制</button></div></div>`}
 async function copyText(t){ // 无 HTTPS 时 navigator.clipboard 不存在，回退 execCommand
   try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);return true}}catch(e){}
@@ -1622,12 +1622,12 @@ const search=debounce(async q=>{
 },250);
 // 最近搜索：点开某条结果才算一次有效搜索；搜索框为空时在来源筛选下给快捷药丸，点一下重搜
 const RS_KEY="qb_recent_q", rsList=()=>lsJson(RS_KEY,[]).filter(x=>typeof x==="string").slice(0,6);
-const rsSave=q=>{q=(q||"").trim();if(q)synUse(q);if(q)lsSet(RS_KEY,JSON.stringify([q,...rsList().filter(x=>x.toLowerCase()!==q.toLowerCase())].slice(0,6)))};
+const rsSave=q=>{q=(q||"").trim();if(q)synUse(q);if(q)lsPut(RS_KEY,[q,...rsList().filter(x=>x.toLowerCase()!==q.toLowerCase())].slice(0,6))};
 // 搜索语法快捷词：搜索框为空时常驻在最近搜索下面，点一下把词填进搜索框（带冒号的留着光标等你接着输入）
 // 常驻只放最常用的几个，其余「有XX」收在「更多」里，免得搜索页一进来就是一墙药丸
 const SYN_RANGE=["今天","本周","近7天"], SU_KEY="qb_syn_use";
 // 用过的「有XX」按次数记下来：常驻位放你最常用的两个（没用过 = 有截止），「更多」里也按常用排前面——每个人关心的群消息不一样
-const synUse=q=>{const u=lsJson(SU_KEY,{});(q.match(/\S+/g)||[]).forEach(w=>{w=w.replace(/^-/,"");if(SYN_FLAGS.includes(w))u[w]=(u[w]||0)+1});lsSet(SU_KEY,JSON.stringify(u))};
+const synUse=q=>{const u=lsJson(SU_KEY,{});(q.match(/\S+/g)||[]).forEach(w=>{w=w.replace(/^-/,"");if(SYN_FLAGS.includes(w))u[w]=(u[w]||0)+1});lsPut(SU_KEY,u)};
 const synFlags=()=>{const u=lsJson(SU_KEY,{});return SYN_FLAGS.map((w,i)=>[w,i]).sort((a,b)=>(u[b[0]]||0)-(u[a[0]]||0)||a[1]-b[1]).map(x=>x[0])};
 const synHot=()=>{const u=lsJson(SU_KEY,{}),f=synFlags().filter(w=>u[w]).slice(0,2);return ["@我",...(f.length?f:["有截止"]),...SYN_RANGE,"群:","发言人:"]};
 const SM_KEY="qb_syn_more";let synMore=lsGet(SM_KEY)==="1"; // 展开过「更多」就记住，下次进搜索页不用再点
@@ -1867,7 +1867,7 @@ async function loadGroups(){
     const sk="qb_sugg_skip",skipped=new Set(lsJson(sk,[])),sid=x=>x.source+"|"+x.chat;
     for(let i=sugg.length-1;i>=0;i--)if(skipped.has(sid(sugg[i])))sugg.splice(i,1);
     sb.innerHTML=sugg.length?`<div class="sugg"><b>这 ${sugg.length} 个群很吵，但没什么要紧事</b><div class="sl">${sugg.slice(0,3).map(x=>esc(x.chat.length>12?x.chat.slice(0,12)+"…":x.chat)).join("、")}${sugg.length>3?` 等 ${sugg.length} 个`:""}。${[...new Set(sugg.map(x=>x.why))].map(w=>`${sugg.filter(x=>x.why===w).length} 个${w}`).join("，")}。</div><div class="sacts"><button class="btn" id="g-sapply">全部设为只看@我</button><button class="btn ghost" id="g-sskip">不用了</button></div></div>`:"";
-    $("#g-sskip")?.addEventListener("click",()=>{lsSet(sk,JSON.stringify([...skipped,...sugg.map(sid)]));sb.innerHTML=""});
+    $("#g-sskip")?.addEventListener("click",()=>{lsPut(sk,[...skipped,...sugg.map(sid)]);sb.innerHTML=""});
     $("#g-sapply")?.addEventListener("click",e=>busy(e.currentTarget,"设置中…",async()=>{tick();await api("/api/chat_mode",{chats:sugg.map(x=>({source:x.source,chat:x.chat})),mode:"atonly"});toast(`${sugg.length} 个群改为只看@我`);loadGroups()}));
     drawGroups();
   }catch(e){failBox($("#g-list"),"群列表加载失败",e,loadGroups)}  // 以前只弹一下 toast，设置里的群列表留空白
