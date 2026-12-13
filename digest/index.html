@@ -106,7 +106,7 @@ h2 .c{color:var(--faint);letter-spacing:0;font-weight:500}
 .btn.ghost{background:var(--chip);color:var(--ink)}
 .btn.line{background:var(--card);border-color:var(--line);color:var(--sub)}
 .btn.line.cmode[data-m="focus"]{color:var(--amber)}
-.btn.danger{background:var(--danger);border-color:var(--danger);color:var(--bg)}  /* 二次确认里会产生后果的那一键 */
+.btn.danger{background:var(--danger);border-color:var(--danger);color:var(--bg)}  /* 二次确认里会产生后果的那一键；可随时撤回的（全部恢复/重新整理）用默认实心，不吓人 */
 .btn.line.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .btn.sm{min-height:var(--ctl-sm);padding:0 var(--s3);font-size:var(--t-xs)}
 .btn.lg{min-height:var(--hit);font-size:var(--t-sm)}
@@ -887,11 +887,11 @@ const avEl=(n,c="av",x="")=>`<div class="${c}" style="--c:${avc(n)}">${first(n)}
 const first=s=>esc([...String(s||"?")].find(c=>!/[\s·@]/.test(c))||"?");
 const tick=()=>navigator.vibrate&&navigator.vibrate(8);
 let asking=null,askQ="";  // 正在显示的确认框：连点两下同一个按钮共用同一个答案；问的是另一件事则排队等前一个关掉，不会把别的问题的答案当成自己的
-const sure=(q,yes="确定")=>asking&&askQ===q?asking:asking?asking.then(()=>sure(q,yes)):(askQ=q,asking=new Promise(ok=>{if(!HTMLDialogElement.prototype.showModal)return ok(confirm(q))  // 老 iOS 没有 <dialog>：退回系统确认框，不能让按钮点了没反应
+const sure=(q,yes="确定",safe=0)=>asking&&askQ===q?asking:asking?asking.then(()=>sure(q,yes,safe)):(askQ=q,asking=new Promise(ok=>{if(!HTMLDialogElement.prototype.showModal)return ok(confirm(q))  // 老 iOS 没有 <dialog>：退回系统确认框，不能让按钮点了没反应
   const d=document.createElement("dialog");d.className="ask";d.setAttribute("role","alertdialog");  // 所有「确定吗」二次确认只在这里：站内对话框，异步返回 true/false
   const p=document.createElement("p");p.textContent=q;p.id="ask-q";d.setAttribute("aria-labelledby","ask-q");const r=document.createElement("div");r.className="row";
-  const b=(t,c,v)=>{const e=document.createElement("button");e.className="btn "+c;e.textContent=t;e.onclick=()=>{d.close(v)};return e};
-  r.append(b("取消","ghost","0"),b(yes,"danger","1"));d.append(p,r);d.onclick=e=>{if(e.target===d)d.close("0")};d.onclose=()=>{ok(d.returnValue==="1");d.remove()};
+  const b=(t,c,v)=>{const e=document.createElement("button");e.className=("btn "+c).trim();e.textContent=t;e.onclick=()=>{d.close(v)};return e};
+  r.append(b("取消","ghost","0"),b(yes,safe?"":"danger","1"));d.append(p,r);d.onclick=e=>{if(e.target===d)d.close("0")};d.onclose=()=>{ok(d.returnValue==="1");d.remove()};
   document.body.append(d);d.showModal();r.firstChild.focus()})).finally(()=>{asking=null;askQ=""});  // 默认焦点落在「取消」：误按回车/空格不会直接执行危险操作
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsJson=(k,d)=>{try{const v=JSON.parse(lsGet(k));return Array.isArray(d)&&!Array.isArray(v)?d:(v??d)}catch(e){return d}};  // 值损坏也不抛错
@@ -2044,7 +2044,7 @@ fill("#s-hour",hs.map(([h,l])=>[h,"每天 "+l]),s.digest_hour);fill("#s-hour2",[
 async function loadExpired(){
   try{const R=await api("/api/expired"),L=R.items;const on=L.length>0;["#exp-gl","#expbox","#exp-gd"].forEach(i=>{$(i).hidden=!on});
     $("#expbox").innerHTML=L.map((x,i)=>`<div class="row"><span class="rl">${esc(x.title)}<small>${esc(x.chat)} · ${ago(x.ts)}收起</small></span><button class="btn ghost" data-i="${i}">恢复</button></div>`).join("")+(L.length>1?`<div class="row"><span class="rl"><small>共 ${R.total} 条</small></span><button class="btn ghost" id="exp-all">全部恢复</button></div>`:"");
-    const ea=$("#exp-all");if(ea)ea.onclick=async()=>R.total>=5&&!await sure(`把 ${R.total} 条没截止的待办全放回首页？`,"全部恢复")?0:busy(ea,"恢复中…",async()=>{
+    const ea=$("#exp-all");if(ea)ea.onclick=async()=>R.total>=5&&!await sure(`把 ${R.total} 条没截止的待办全放回首页？`,"全部恢复",1)?0:busy(ea,"恢复中…",async()=>{
       try{const r=await api("/api/expired/restore",{});toast(`已放回首页 ${r.n} 条`)}catch(e){failT("没恢复完",e)}
       loadExpired()});
     $$("#expbox button[data-i]").forEach(b=>b.onclick=()=>busy(b,"恢复中…",async()=>{
@@ -2056,7 +2056,7 @@ async function loadExpired(){
 $("#s-profile").oninput=e=>{SET.profile=e.target.value;saveSet()};
 $("#s-defmode").onchange=e=>{tick();SET.default_mode=e.target.value;saveSet()};
 $("#s-hour").onchange=e=>{SET.digest_hour=+e.target.value;saveSet()};
-$("#s-full").onclick=async e=>{const el=e.currentTarget;if(!await sure("完整重新整理最近 24 小时的消息？已完成和置顶的事项会保留。","重新整理"))return;tick();busy(el,"整理中…",async()=>{
+$("#s-full").onclick=async e=>{const el=e.currentTarget;if(!await sure("完整重新整理最近 24 小时的消息？已完成和置顶的事项会保留。","重新整理",1))return;tick();busy(el,"整理中…",async()=>{
   try{const r=await api("/api/digest",{hours:24,full:true});const x=r.stats||{};toast(`完成：送模型 ${x.sent||0} 条 · 调用 ${x.calls||0} 次 · ${(+x.secs||0).toFixed(1)} 秒`);ST=null;$("#st-calls span").textContent=callsText(await api("/api/state"))}
   catch(err){toast("失败："+why(err))}})};
 $("#s-auto").onchange=e=>{tick();SET.auto_on=e.target.checked;saveSet();setTimeout(()=>pollRev(),ms(.6))};
