@@ -1413,9 +1413,9 @@ const refreshQuiet=solo(async()=>{
   if($(".snzmenu")||$(".sheet.on")){updLabel();return}
   {const st=await api("/api/state?hours="+hours);
     if(!ST||st.rev!==ST.rev||(!ST.digest&&st.digest)){
-      const y=window.scrollY,fold=$("#todos")?.classList.contains("fold");
+      const y=scrollY,fold=$("#todos")?.classList.contains("fold");
       render(st,true);if(fold===false){$("#todos")?.classList.remove("fold");updateProg()}
-      if(Math.abs(window.scrollY-y)>2)window.scrollTo(0,y);
+      if(Math.abs(scrollY-y)>2)scrl(y);
     }else{Object.assign(ST,{status:st.status,is_latest:st.is_latest,auto:st.auto,auto_on:st.auto_on,pending:st.pending,checked_ts:st.checked_ts,updated_ts:st.updated_ts});renderStatus(ST);renderPend(ST);setDate();updLabel()}
   }
 });
@@ -1511,7 +1511,7 @@ dock.addEventListener("input",e=>{if(askIn(e))dock.classList.toggle("filled",!!e
 dock.addEventListener("focusout",e=>{if(askIn(e))setTimeout(()=>{if(!document.activeElement.classList.contains("inp"))dock.classList.remove("typing","filled")},ms(.2))});  // 延后：点快捷问题时输入框可能先失焦，不能让它在点击前消失
 /* 键盘弹起时，底栏跟着可视区域上移，不被键盘挡住 */
 if(window.visualViewport){const vv=visualViewport,fix=()=>{const a=document.activeElement,kb=a&&/^(INPUT|TEXTAREA)$/.test(a.tagName);  // 只在键盘弹出时挪；滚动时 Safari 工具栏伸缩不算键盘
-    const off=kb?Math.max(0,window.innerHeight-vv.height-vv.offsetTop):0;sv(document.documentElement,"--kb",off>40?off:0)};
+    const off=kb?Math.max(0,innerHeight-vv.height-vv.offsetTop):0;sv(document.documentElement,"--kb",off>40?off:0)};
   vv.addEventListener("resize",fix);document.addEventListener("focusin",fix);document.addEventListener("focusout",()=>setTimeout(fix,ms(.06)))}
 
 /* ---------- 群档位菜单（今日「各群在聊」⋯/长按、群聊标题栏、原文列表左滑/长按） ---------- */
@@ -1681,7 +1681,7 @@ function showChatView(){
 async function openChat(chat,focus,src,msgId){
   const prev=curView,top=NAV[NAV.length-1],h0=chatHash(src||"",chat);
   if(top&&top.t==="chat")history.replaceState({qb:NAV.length},"",h0);  // 群里跳到另一个群：替换，不叠
-  else{const pv=$("#msgs-chat").hidden?prev:"msgs",sy=window.scrollY;navPush({t:"chat",prev:pv,sy,close:()=>closeChatUI(pv,sy)},h0)}
+  else{const pv=$("#msgs-chat").hidden?prev:"msgs",sy=scrollY;navPush({t:"chat",prev:pv,sy,close:()=>closeChatUI(pv,sy)},h0)}
   showChatView();
   chatName=chat;oldest=0;SENDERF="";cfreset();$("#msgs-list").hidden=true;$("#msgs-chat").hidden=false;
   await ensureChats();
@@ -1753,16 +1753,16 @@ function fillChatHead(chat,src){  // 群聊页顶部标题+档位按钮，只有
   setCmode(c?(c.mode||"normal"):"");return c}
 function setCmode(m){const b=$("#cmode");b.dataset.m=m||"";b.textContent=m?(MODE[m]?.[0]||"正常"):"模式"}  // 群列表没取到时不知道真实档位：显示「模式」，别假装是「正常」
 $("#cmode").onclick=()=>{tick();modeSheet(chatSrc,chatName)};
-const atBottom=()=>window.innerHeight+window.scrollY>=DOCH()-80;
+const atBottom=()=>innerHeight+scrollY>=DOCH()-80;
 let NEWBELOW=0;
 /* 读到底了：下面还有别的群亮着新消息，浮动按钮变成「下一群：群名 →」，一路点下去把所有群过一遍（@我 的群优先） */
 function nextUnread(){return CHATS.filter(c=>hasNew(c)&&!(c.chat===chatName&&(c.source||"")===chatSrc)).sort((a,b)=>unreadAts(b)-unreadAts(a)||b.last_ts-a.last_ts)[0]}
 function updToLatest(){updAtme();updRead();const b=$("#tolatestmsg"),inChat=chatOpen();if(atBottom())NEWBELOW=0;
   const nx=inChat&&atBottom()&&!NEWBELOW?nextUnread():null;b.dataset.nx=nx?"1":"";NXC=nx||null;
   b.textContent=nx?`下一群：${nx.chat.length>10?nx.chat.slice(0,10)+"…":nx.chat} →`:NEWBELOW?`↓ ${NEWBELOW} 条新消息`:"↓ 最新";
-  b.hidden=!inChat||(!nx&&(atBottom()||(!NEWBELOW&&DOCH()<window.innerHeight*1.6)))}
+  b.hidden=!inChat||(!nx&&(atBottom()||(!NEWBELOW&&DOCH()<innerHeight*1.6)))}
 /* 还没滚到的 @我：群里几百条消息里最怕漏掉被点名的那条；有就在「最新」上面再出一个按钮，一点跳到下一条 */
-const atBelow=()=>$$("#cmsgs .m.atme").filter(e=>e.getBoundingClientRect().top>window.innerHeight-60);
+const atBelow=()=>$$("#cmsgs .m.atme").filter(e=>e.getBoundingClientRect().top>innerHeight-60);
 function updAtme(){const b=$("#toatme"),a=chatOpen()?atBelow():[];b.hidden=!a.length;if(a.length)b.textContent=`@我 ${a.length} 条 ↓`}
 const readLine=()=>$("#cmsgs .readline");
 function updRead(){const b=$("#toread"),l=chatOpen()?readLine():null;b.hidden=!l||l.getBoundingClientRect().bottom>=0}  // 分隔线已滚出屏幕上方才亮：进群先到最新，想补看再一点回去
@@ -1812,7 +1812,7 @@ function renderMsgs(ms,prepend){
   if(!prepend)window._rlDone=!!(READ0&&ms.length&&Math.min(...ms.map(m=>m.id))>READ0);  // 第一条都比已读新：分隔线在更早的地方，不画
   const r=msgHtml(ms,{day:"",sender:"",ts:0,id:0});h+=r.h;if(!prepend)CHATTAIL=r.st;
   const box=$("#cmsgs");
-  if(prepend){$("#older")?.remove();const hBefore=document.body.scrollHeight;box.insertAdjacentHTML("afterbegin",h);window.scrollBy(0,document.body.scrollHeight-hBefore)}
+  if(prepend){$("#older")?.remove();const hBefore=DOCH();box.insertAdjacentHTML("afterbegin",h);scrollBy(0,DOCH()-hBefore)}
   else box.innerHTML=h;
   if(SENDERF)applySF();
   $("#older")?.addEventListener("click",e=>busy(e.currentTarget,"加载中…",async()=>{const ms2=await api(`/api/messages?chat=${encodeURIComponent(chatName)}&before=${oldest}&limit=120${chatSrc?`&source=${encodeURIComponent(chatSrc)}`:""}`);
@@ -1856,7 +1856,7 @@ $("#imgbox").onclick=imgOff;
 $("#cmsgs").addEventListener("click",e=>{const t=e.target;if(t.tagName==="IMG"&&t.closest(".thumbs")){$("#imgbox img").src=t.src;IMGFROM=t;$("#imgbox").hidden=false}});
 function closeChatUI(prev,sy){chatSeq++;chatName=null;$("#msgs-chat").hidden=true;$("#msgs-list").hidden=false;$("#brief").hidden=true;$("#dock").classList.remove("chat");$("#tolatestmsg").hidden=true;
   // 回到进群前的位置，不跳回顶部（右滑时露出来的也是这个位置，松手不闪）
-  if(prev&&prev!=="msgs"&&curView==="msgs"){showView(prev);window.scrollTo(0,sy||0);return}window.scrollTo(0,sy||0);loadChats()}
+  if(prev&&prev!=="msgs"&&curView==="msgs"){showView(prev);scrl(sy||0);return}scrl(sy||0);loadChats()}
 function closeChat(){const l=navTop("chat");if(!l||!navClose(l))closeChatUI()}
 $("#cback").onclick=()=>{tick();closeChat()};
 
@@ -1940,14 +1940,14 @@ $("#g-q").addEventListener("input",debounce(drawGroups,150));
 /* 二级页：点一行进入，左上角返回（也支持浏览器返回手势） */
 function openSub(n){
   if(SUB){const l=navTop("sub");if(l)navClose(l);else closeSubUI()}
-  const sy=window.scrollY;SUB=n;$("#set-main").hidden=true;$$("#v-set .sub").forEach(e=>e.hidden=e.id!=="sub-"+n);toTop();
+  const sy=scrollY;SUB=n;$("#set-main").hidden=true;$$("#v-set .sub").forEach(e=>e.hidden=e.id!=="sub-"+n);toTop();
   navPush({t:"sub",sy,close:()=>closeSubUI(sy)},"#set/"+n);
   if(n==="groups")loadGroups();
   if(n==="about")loadAct();
 }
 function closeSubUI(sy){
   if(!SUB)return;const was=SUB;SUB=null;$$("#v-set .sub").forEach(e=>e.hidden=true);$("#set-main").hidden=false;setSummary();
-  const row=$(`.row.nav[data-sub="${was}"]`);window.scrollTo(0,sy!=null?sy:row&&curView==="set"?Math.max(0,pageTop(row)-200):0);
+  const row=$(`.row.nav[data-sub="${was}"]`);scrl(sy!=null?sy:row&&curView==="set"?Math.max(0,pageTop(row)-200):0);
 }
 function closeSub(){const l=navTop("sub");if(!l||!navClose(l))closeSubUI()}
 $$(".row.nav").forEach(b=>b.onclick=()=>{tick();openSub(b.dataset.sub)});
