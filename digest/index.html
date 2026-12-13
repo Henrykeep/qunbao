@@ -844,6 +844,7 @@ const KEYHELP=["快捷键：1今日 2原文 3设置","[ ] 切页","/ 搜索","a 
 const SCR=f=>()=>scrollBy({top:innerHeight*f,behavior:SMOOTH()});
 const REFRESH=async()=>{toast("刷新中…");const ok=await(curView==="msgs"?loadChats():curView==="set"?loadSettings():load());toast(ok===false?"没刷新成功，页面上有重试":"已刷新")};
 const DOCH=()=>document.documentElement.scrollHeight;
+const pageTop=e=>e.getBoundingClientRect().top+scrollY;
 const toEnd=sm=>scrollTo({top:DOCH(),behavior:sm?SMOOTH():"auto"});
 const SMOOTH=()=>matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth";
 const reveal=(el,block="center",smooth=true)=>el.scrollIntoView({block,behavior:smooth?SMOOTH():"auto"});  // 滚到可见只在这里（尊重减少动态效果）
@@ -1163,7 +1164,7 @@ function bindHome(m){
   once($("#morelinks"),b=>b.addEventListener("click",e=>{$("#links").classList.add("all");e.currentTarget.remove()}));
   bindAts();
   $$(".stat[data-go]").forEach(b=>{if(b._b)return;b._b=1;b.onclick=()=>{tick();const sec=$(`[data-sec="${b.dataset.go}"]`)||$('[data-sec="todo"]');
-    if(sec)window.scrollTo({top:sec.getBoundingClientRect().top+window.scrollY-12,behavior:SMOOTH()})}});
+    if(sec)window.scrollTo({top:pageTop(sec)-12,behavior:SMOOTH()})}});
   $$(".g").forEach(b=>{if(b._b)return;b._b=1;
     b.onclick=e=>{if(e.target.closest(".gm")){e.stopPropagation();modeSheet(b.dataset.src,b.dataset.chat);return}tick();openChat(b.dataset.chat,null,b.dataset.src)};
     longPress(b,()=>modeSheet(b.dataset.src,b.dataset.chat));
@@ -1944,7 +1945,7 @@ function openSub(n){
 }
 function closeSubUI(sy){
   if(!SUB)return;const was=SUB;SUB=null;$$("#v-set .sub").forEach(e=>e.hidden=true);$("#set-main").hidden=false;setSummary();
-  const row=$(`.row.nav[data-sub="${was}"]`);window.scrollTo(0,sy!=null?sy:row&&curView==="set"?Math.max(0,row.getBoundingClientRect().top+window.scrollY-200):0);
+  const row=$(`.row.nav[data-sub="${was}"]`);window.scrollTo(0,sy!=null?sy:row&&curView==="set"?Math.max(0,pageTop(row)-200):0);
 }
 function closeSub(){const l=navTop("sub");if(!l||!navClose(l))closeSubUI()}
 $$(".row.nav").forEach(b=>b.onclick=()=>{tick();openSub(b.dataset.sub)});
@@ -2184,8 +2185,8 @@ if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("messag
     if(e.touches.length!==1||!NAV.length){g=null;return}const t=e.touches[0];if(t.clientX>24){g=null;return}
     const l=NAV[NAV.length-1];g={l,...els(l),x0:t.clientX,y0:t.clientY,on:false,lx:t.clientX,lt:e.timeStamp,vx:0,dx:0};
     // 露出的下层要和松手后真实的样子一模一样：同样的左右边距、同样的滚动位置，否则松手那一下会「跳」
-    if(g.un&&g.mv){const r=g.mv.getBoundingClientRect(),top=r.top+window.scrollY,sy=l.sy||0,full=g.un.classList.contains("view");
-      const vw=g.mv.closest(".view");g.pos={top:(full&&vw?vw.getBoundingClientRect().top+window.scrollY:top)-sy,left:full?0:r.left,width:full?innerWidth:r.width,h:innerHeight+sy}}
+    if(g.un&&g.mv){const r=g.mv.getBoundingClientRect(),top=pageTop(g.mv),sy=l.sy||0,full=g.un.classList.contains("view");
+      const vw=g.mv.closest(".view");g.pos={top:(full&&vw?pageTop(vw):top)-sy,left:full?0:r.left,width:full?innerWidth:r.width,h:innerHeight+sy}}
   },{passive:true,capture:true});
   document.addEventListener("touchmove",e=>{
     if(!g)return;const t=e.touches[0],dx=t.clientX-g.x0,dy=t.clientY-g.y0;
