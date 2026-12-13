@@ -48,3 +48,12 @@ def test_parse_due_relative_hours():
     assert parse_due("半小时内", now) == datetime(2026, 12, 10, 21, 30)
     assert parse_due("三个小时后", now) == datetime(2026, 12, 11, 0, 0)
     assert parse_due("30分钟内", now) == datetime(2026, 12, 10, 21, 30)
+
+
+def test_parse_due_chinese_numeral_dates():
+    from datetime import datetime
+    from todo_match import parse_due
+    n = datetime(2026, 12, 13, 22, 55)
+    assert parse_due("十五号之前", n).strftime("%m-%d") == "12-15"
+    assert parse_due("十二月二十日前", n).strftime("%m-%d") == "12-20"
+    assert parse_due("三号楼开会", n) is None and parse_due("一日游报名", n) is None
