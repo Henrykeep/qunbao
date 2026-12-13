@@ -55,12 +55,9 @@
 /* ================= 基础 ================= */
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html{font-size:var(--fs-base)}
+html{font-size:var(--fs-base);background:var(--bg);overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation;accent-color:var(--accent);caret-color:var(--accent);scrollbar-color:var(--line) transparent;scrollbar-width:thin;scroll-padding-top:calc(var(--hit) + var(--s5) + env(safe-area-inset-top));scroll-padding-bottom:calc(var(--dockh) + var(--s4))}
 @supports (font:-apple-system-body){html{font:-apple-system-body}}
-html{background:var(--bg);overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
 html,body{max-width:100%;overscroll-behavior:none}
-html{accent-color:var(--accent);caret-color:var(--accent)}
-html{scrollbar-color:var(--line) transparent;scrollbar-width:thin}
 /* 所有不可用控件统一变淡、不响应按下态（以前只有 .btn 有，发送键/图标键/输入框禁用时看不出） */
 :is(button,input,select,textarea):disabled{opacity:.5;cursor:not-allowed}
 :is(button,.btn,.ib,.send):disabled:active{opacity:.5;transform:none;background:none}
@@ -69,14 +66,11 @@ html{scrollbar-color:var(--line) transparent;scrollbar-width:thin}
 :is(input,textarea,select):focus-visible{outline-offset:0}
 ::selection{background:color-mix(in srgb,var(--accent) 28%,transparent)}
 /* 滚动定位（回到未读/搜索命中/问答/设置锚点）避开顶部群聊标题栏和底部底栏，不再被它们盖住 */
-html{scroll-padding-top:calc(var(--hit) + var(--s5) + env(safe-area-inset-top));scroll-padding-bottom:calc(var(--dockh) + var(--s4))}
 /* 只在 html 上 hidden（传给视口）；body 用 clip：body 设 hidden 会变成滚动容器，导致 position:sticky 失效（标题栏滚走） */
-body{overflow-x:clip}body.noscroll{overflow:hidden}
-body{font-family:var(--sans);font-size:var(--t-md);color:var(--ink);background:var(--bg);line-height:1.55;font-variant-numeric:tabular-nums;
+body.noscroll{overflow:hidden}
+body{overflow-x:clip;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);font-family:var(--sans);font-size:var(--t-md);color:var(--ink);background:var(--bg);line-height:1.55;font-variant-numeric:tabular-nums;
   -webkit-font-smoothing:antialiased;padding-top:env(safe-area-inset-top)}
 /* 横屏 iPhone 刘海/圆角：正文和固定的底栏、断网条都避开左右安全区（viewport-fit=cover 下否则内容会钻到刘海下） */
-body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
-.dock{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 button,.tabs a{font:inherit;color:inherit;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 /* iOS 输入框字号 <16px 会在聚焦时自动放大页面，放大后页面能左右拖动 */
 input,select,textarea{font:inherit;color:inherit;font-size:max(var(--fs-min),1rem)!important}
@@ -465,7 +459,7 @@ details.howto[open] summary svg{transform:rotate(180deg)}
 
 /* ================= 底栏：提问栏 + 标签栏 ================= */
 /* 不透明、独立合成层、不随滚动改样式：iOS 滚动时毛玻璃 + 视口高度变化会让整块底栏抖、闪、散 */
-.dock{position:fixed;left:0;right:0;bottom:0;z-index:var(--z-dock);background:var(--bg);border-top:var(--bw) solid var(--line);
+.dock{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);position:fixed;left:0;right:0;bottom:0;z-index:var(--z-dock);background:var(--bg);border-top:var(--bw) solid var(--line);
   transform:translateY(calc(-1px*var(--kb,0)));will-change:transform;contain:layout paint}
 .askbox{display:none;padding:var(--s2) var(--s4) 0}
 .dock.home #homeask,.dock.chat #chatask{display:block}
