@@ -2205,13 +2205,12 @@ const retryNow=()=>{const r=$("#retry");if(r)r.click()};  // 首页停在「连�
 const wake=()=>{if(document.hidden){saveSet.flush();return}pollRev();refreshQuiet();retryNow();pollChat()};
 document.addEventListener("visibilitychange",wake);
 window.addEventListener("pageshow",e=>{if(e.persisted)wake()});// 从后退缓存恢复也要补拉
-$("#s-kick").onclick=async e=>{if(!confirm("让除本机外的所有设备退出登录？"))return;
-  await busy(e.currentTarget,"处理中…",async()=>{const r=await fetch("/api/logout?others=1",{method:"POST"}).catch(()=>null);
-    if(!r||!r.ok)throw new Error("没成功，连上网再试");const n=(await r.json().catch(()=>({}))).n|0;toast(n?`已让 ${n} 个其他登录下线`:"没有其他设备登录")})};
-$("#s-logout").onclick=async e=>{if(!confirm("退出登录？这台设备下次打开要重新输入密码。"))return;
-  await busy(e.currentTarget,"退出中…",async()=>{const r=await fetch("/api/logout",{method:"POST"}).catch(()=>null);
-    if(!r||r.status>=500)throw new Error("网络不通，没退出成功，连上网再试");  // 服务器没确认就清本地，会话还在却丢了缓存
-    await toLogin(true)})};
+/* 退出类操作（踢其他设备/退出本机）共用：确认→POST→服务器没确认就报错，不动本地 */
+const sessionOut=(sel,ask,doing,url,fail,done)=>{$(sel).onclick=async e=>{if(!confirm(ask))return;
+  await busy(e.currentTarget,doing,async()=>{const r=await fetch(url,{method:"POST"}).catch(()=>null);
+    if(!r||r.status>=500)throw new Error(fail);if(r.status===401)return toLogin();await done(r)})}};
+sessionOut("#s-kick","让除本机外的所有设备退出登录？","处理中…","/api/logout?others=1","没成功，连上网再试",async r=>{const n=(await r.json().catch(()=>({}))).n|0;toast(n?`已让 ${n} 个其他登录下线`:"没有其他设备登录")});
+sessionOut("#s-logout","退出登录？这台设备下次打开要重新输入密码。","退出中…","/api/logout","网络不通，没退出成功，连上网再试",()=>toLogin(true));  // 服务器没确认就清本地，会话还在却丢了缓存
 let STALE=false;
 function netUI(){const b=$("#offbar");b.textContent=navigator.onLine?"连不上服务器，正在显示上次缓存的内容":"网络已断开，正在显示上次缓存的内容";b.hidden=navigator.onLine&&!STALE}
 function staleUI(v){if(v!==STALE){STALE=v;netUI()}}
