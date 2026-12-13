@@ -6049,3 +6049,11 @@ def test_parse_due_early_and_two_days():
     assert parse_due("后天一早", n) == datetime(2026, 12, 16, 8, 0)
     assert parse_due("今明两天", n) == datetime(2026, 12, 15, 23, 59)
     assert parse_due("明后天", n) == datetime(2026, 12, 15, 23, 59)
+
+
+def test_prune_db_corrupt_message(monkeypatch):
+    def boom(*a, **k):
+        raise app_mod.DBCorrupt("backup quick_check failed")
+    monkeypatch.setattr(app_mod, "backup_db", boom)
+    probs = app_mod.prune_db()
+    assert any("疑似损坏" in p and "restore.py" in p for p in probs)
