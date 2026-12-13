@@ -141,6 +141,8 @@ def parse_due(text: str, now: datetime) -> datetime | None:
     if not re.search(r"\d{1,2}\s*[:：点时]", t):  # 只说了上午/早上/中午，没给钟点
         if re.search(r"早自习|早读", t):
             hh, mm = 8, 0
+        elif "凌晨" in t:  # 「后天凌晨」是那天一早，不是深夜 23:59
+            hh, mm = 6, 0
         elif re.search(r"上午|早上|早晨|明早|今早|一早|中午|午前", t):
             hh, mm = 12, 0
         elif re.search(r"下午", t):
