@@ -3555,7 +3555,7 @@ def test_bark_fake_key_rejected():
 
 def test_logout_clears_local_cache():
     html = open("digest/index.html", encoding="utf-8").read()
-    i = html.index('$("#s-logout").onclick')
+    i = html.index('sessionOut("#s-logout"')
     seg = html[i:i + 700]
     assert "toLogin(true)" in seg
     assert 'startsWith("qb_")' in html.split("async function toLogin(")[1][:200]
