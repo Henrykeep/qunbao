@@ -5998,3 +5998,14 @@ def test_webpush_ttl_by_urgency(monkeypatch):
     from digest import webpush as w
     w._wp_send({}, "x", "k", "high"); w._wp_send({}, "x", "k", "normal")
     assert got == [7200, 43200]
+
+
+def test_webpush_topic_collapses_same_tag(monkeypatch):
+    import sys, types
+    got = []
+    m = types.ModuleType("pywebpush")
+    m.webpush = lambda *a, **k: got.append(k["headers"])
+    monkeypatch.setitem(sys.modules, "pywebpush", m)
+    from digest import webpush as w
+    w._wp_send({}, '{"tag":"g|1"}', "k"); w._wp_send({}, '{"tag":"g|1"}', "k"); w._wp_send({}, '{"tag":""}', "k")
+    assert got[0]["Topic"] == got[1]["Topic"] and 0 < len(got[0]["Topic"]) <= 32 and "Topic" not in got[2]
