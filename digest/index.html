@@ -843,9 +843,11 @@ const TABS=["home","msgs","set"],tabStep=d=>go(TABS[(TABS.indexOf(curView)+d+3)%
 const KEYHELP=["快捷键：1今日 2原文 3设置","[ ] 切页","/ 搜索","a 问群报","j/k 翻页","t/b 顶/底","r 或 . 刷新","Esc 回今日","Backspace 返回","其余常见键（方向键、空格、Home/End 等）也可用"].join("　");
 const SCR=f=>()=>scrollBy({top:innerHeight*f,behavior:SMOOTH()});
 const REFRESH=async()=>{toast("刷新中…");const ok=await(curView==="msgs"?loadChats():curView==="set"?loadSettings():load());toast(ok===false?"没刷新成功，页面上有重试":"已刷新")};
+const DOCH=()=>document.documentElement.scrollHeight;
+const toEnd=sm=>scrollTo({top:DOCH(),behavior:sm?SMOOTH():"auto"});
 const SMOOTH=()=>matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth";
 const reveal=(el,block="center",smooth=true)=>el.scrollIntoView({block,behavior:smooth?SMOOTH():"auto"});  // 滚到可见只在这里（尊重减少动态效果）
-const KEYS={1:()=>go(TABS[0]),2:()=>go(TABS[1]),3:()=>go(TABS[2]),p:()=>tabStep(-1),n:()=>tabStep(1),t:()=>scrollTo({top:0,behavior:SMOOTH()}),b:()=>scrollTo({top:document.documentElement.scrollHeight,behavior:SMOOTH()}),j:SCR(.8),k:SCR(-.8),d:SCR(.4),u:SCR(-.4),"?":()=>toast(KEYHELP),F1:()=>toast(KEYHELP),r:REFRESH,".":REFRESH,g:()=>{go(TABS[0]);KEYS.t()},Backspace:()=>{if(NAV.length)history.back()},"/":()=>{go("msgs");const i=$("#sq");if(i)i.focus()},a:()=>{go(TABS[0]);const i=$("#q");if(i)i.focus()}};
+const KEYS={1:()=>go(TABS[0]),2:()=>go(TABS[1]),3:()=>go(TABS[2]),p:()=>tabStep(-1),n:()=>tabStep(1),t:()=>scrollTo({top:0,behavior:SMOOTH()}),b:()=>toEnd(1),j:SCR(.8),k:SCR(-.8),d:SCR(.4),u:SCR(-.4),"?":()=>toast(KEYHELP),F1:()=>toast(KEYHELP),r:REFRESH,".":REFRESH,g:()=>{go(TABS[0]);KEYS.t()},Backspace:()=>{if(NAV.length)history.back()},"/":()=>{go("msgs");const i=$("#sq");if(i)i.focus()},a:()=>{go(TABS[0]);const i=$("#q");if(i)i.focus()}};
 /* 别名表：同一动作的多个按键只在此登记，不再各写一个函数 */
 for(const[t,ks]of Object.entries({g:"0`",2:"mov",3:",ec",p:["[","<","-","h","ArrowLeft"],n:["]",">","=","l","ArrowRight"],t:["Home","^"],b:["End","$"],j:[" ","PageDown","ArrowDown"],k:["PageUp","ArrowUp","w"],"/":"sfq",a:"i",Backspace:["x","z","Delete"],r:["."]}))for(const k of ks)KEYS[k===" "?"Space":k]=KEYS[t];
 
@@ -1748,14 +1750,14 @@ function fillChatHead(chat,src){  // 群聊页顶部标题+档位按钮，只有
   setCmode(c?(c.mode||"normal"):"");return c}
 function setCmode(m){const b=$("#cmode");b.dataset.m=m||"";b.textContent=m?(MODE[m]?.[0]||"正常"):"模式"}  // 群列表没取到时不知道真实档位：显示「模式」，别假装是「正常」
 $("#cmode").onclick=()=>{tick();modeSheet(chatSrc,chatName)};
-const atBottom=()=>window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-80;
+const atBottom=()=>window.innerHeight+window.scrollY>=DOCH()-80;
 let NEWBELOW=0;
 /* 读到底了：下面还有别的群亮着新消息，浮动按钮变成「下一群：群名 →」，一路点下去把所有群过一遍（@我 的群优先） */
 function nextUnread(){return CHATS.filter(c=>hasNew(c)&&!(c.chat===chatName&&(c.source||"")===chatSrc)).sort((a,b)=>unreadAts(b)-unreadAts(a)||b.last_ts-a.last_ts)[0]}
 function updToLatest(){updAtme();updRead();const b=$("#tolatestmsg"),inChat=chatOpen();if(atBottom())NEWBELOW=0;
   const nx=inChat&&atBottom()&&!NEWBELOW?nextUnread():null;b.dataset.nx=nx?"1":"";NXC=nx||null;
   b.textContent=nx?`下一群：${nx.chat.length>10?nx.chat.slice(0,10)+"…":nx.chat} →`:NEWBELOW?`↓ ${NEWBELOW} 条新消息`:"↓ 最新";
-  b.hidden=!inChat||(!nx&&(atBottom()||(!NEWBELOW&&document.documentElement.scrollHeight<window.innerHeight*1.6)))}
+  b.hidden=!inChat||(!nx&&(atBottom()||(!NEWBELOW&&DOCH()<window.innerHeight*1.6)))}
 /* 还没滚到的 @我：群里几百条消息里最怕漏掉被点名的那条；有就在「最新」上面再出一个按钮，一点跳到下一条 */
 const atBelow=()=>$$("#cmsgs .m.atme").filter(e=>e.getBoundingClientRect().top>window.innerHeight-60);
 function updAtme(){const b=$("#toatme"),a=chatOpen()?atBelow():[];b.hidden=!a.length;if(a.length)b.textContent=`@我 ${a.length} 条 ↓`}
@@ -1763,7 +1765,7 @@ const readLine=()=>$("#cmsgs .readline");
 function updRead(){const b=$("#toread"),l=chatOpen()?readLine():null;b.hidden=!l||l.getBoundingClientRect().bottom>=0}  // 分隔线已滚出屏幕上方才亮：进群先到最新，想补看再一点回去
 $("#toread").onclick=()=>{const l=readLine();if(l){tick();reveal(l,"start")}};
 $("#toatme").onclick=()=>{const a=atBelow();if(a.length){tick();pinMsg(a[0],true)}};
-$("#tolatestmsg").onclick=()=>{tick();if(NXC){openChat(NXC.chat,null,NXC.source);return}window.scrollTo({top:document.documentElement.scrollHeight,behavior:SMOOTH()})};
+$("#tolatestmsg").onclick=()=>{tick();if(NXC){openChat(NXC.chat,null,NXC.source);return}toEnd(1)};
 window.addEventListener("scroll",debounce(updToLatest,120),{passive:true});
 /* 群聊打开时每 20 秒只拉新消息并追加；用户不在底部就不跳 */
 async function ensureChats(){if(!CHATS.length){try{CHATS=await api("/api/chats")}catch(e){return false}}return CHATS.length>0}  // 群列表没拿到就补取一次，打开群聊和几秒后重试共用
@@ -1776,7 +1778,7 @@ const pollChat=solo(async()=>{
     $("#cmsgs").insertAdjacentHTML("beforeend",r.h);if(SENDERF)applySF();
     if($("#cfq").value.trim())cfind("quiet");  // 正在查找时新进来的消息也高亮、计入匹配数，但不抢走当前位置
     readSet(RK(),CHATTAIL.id);
-    if(stick)window.scrollTo(0,document.documentElement.scrollHeight);else{NEWBELOW+=ms.length;updToLatest()}
+    if(stick)toEnd();else{NEWBELOW+=ms.length;updToLatest()}
   }
 });
 // 图片链接过期：先找服务器换个新链接（QQ 上图片还在，只是链接里的 key 过期了），换不了才显示失效
