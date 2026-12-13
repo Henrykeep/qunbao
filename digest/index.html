@@ -371,6 +371,8 @@ button.cite::after{content:"";position:absolute;inset:calc(-1*var(--s2h)) calc(-
 .bub .thumbs img{object-fit:cover;cursor:zoom-in}
 .bub .thumbs .imgx{display:grid;place-items:center;color:var(--faint);font-size:var(--t-xs)}
 dialog.ask{width:min(86vw,320px);padding:var(--s5);border:0;border-radius:var(--r-xl);background:var(--card);color:var(--ink);box-shadow:var(--shadow);font-size:var(--t-md);line-height:1.55}
+dialog.ask[open]{animation:vin var(--dur-fast) var(--ease)}
+dialog.ask p{text-wrap:pretty}
 dialog.ask::backdrop{background:var(--scrim)}
 dialog.ask .row{display:flex;gap:var(--s2);margin-top:var(--s4)}
 dialog.ask .btn{flex:1}
