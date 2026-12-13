@@ -575,7 +575,7 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
     <header><div class="mast">原文</div><div class="date"><b id="chatsum">—</b><span>近 7 天 · QQ + 微信</span></div></header>
     <div class="rule"></div>
     <div class="search" id="sbox">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <b data-ic="search"></b>
       <input id="sq" type="search" placeholder="搜索消息、发送人" enterkeyhint="search">
       <button class="clr" id="sclr" aria-label="清除"><i><b data-ic="x"></b></i></button>
     </div>
@@ -585,7 +585,7 @@ input:focus-visible,textarea:focus-visible{outline-offset:0}
   </div>
   <div id="msgs-chat" hidden>
     <div class="chat-head"><button class="back" id="cback"><b data-ic="back"></b>返回</button>
-      <div class="ttl" id="ctitle"></div><button class="btn line sm" id="cfbtn" aria-label="在本群查找"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button><button class="btn line sm cmode" id="cmode" aria-label="怎么盯这个群">模式</button></div>
+      <div class="ttl" id="ctitle"></div><button class="btn line sm" id="cfbtn" aria-label="在本群查找"><b data-ic="search"></b></button><button class="btn line sm cmode" id="cmode" aria-label="怎么盯这个群">模式</button></div>
     <div class="brief card" id="brief" hidden></div>
     <div class="sfchip" id="sfchip" hidden></div>
     <div class="cfind" id="cfind" hidden><input id="cfq" type="search" placeholder="在本群记录中查找" enterkeyhint="search"><div class="cfbar" id="cfbar" hidden><small id="cfn" role="status" aria-live="polite"></small><button class="btn ghost sm" id="cfprev" aria-label="上一处">↑ 上一处</button><button class="btn ghost sm" id="cfnext" aria-label="下一处">↓ 下一处</button></div></div>
@@ -916,6 +916,8 @@ const ICON={
   down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
   arrow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
   up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+  tick:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   warn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.5"/></svg>',
   copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
@@ -1118,7 +1120,7 @@ function todoCard(m,t,i){
   const {st,now,isDone,isPin,atBy}=m,dn=isDone(t),pin=isPin(t),src=t.source||(st.chat_src||{})[t.chat],late=t.due_ts&&t.due_ts<now&&!dn;
   const det=t.detail&&!dupText(t.title,t.detail)?t.detail:"";
   return `<div class="todo card ${esc(t.urgency||"mid")} ${dn?"done":""} ${pin?"pinned":""} fade" data-i="${i}" data-k="${esc(doneKey(t))}" data-ik="${esc(t.key||"")}" data-due="${t.due_ts||""}" data-first="${t.first_ts||""}" data-chat="${esc(t.chat)}" data-src="${esc(src||"")}" data-mid="${esc(String(t.msg_ids||"").split(" ")[0]||"")}" data-q="${esc(t.quote||"")}">
-    <button class="check" aria-label="完成：${esc(t.title)}" aria-pressed="${dn}"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i></button>
+    <button class="check" aria-label="完成：${esc(t.title)}" aria-pressed="${dn}"><i>${ICON.tick}</i></button>
     <div class="tbody"><div class="t">${pin?'<span class="pinmark">置顶</span>':""}${esc(t.title)}</div>${det?`<div class="d">${esc(det)}</div>`:""}
     <div class="meta">${t.due?`<span class="chip due ${late?"late":""}">${ICON.clock}${esc(t.due)}<span class="lt" data-ts="${t.due_ts||""}">${leftTxt(t.due_ts,now,dn)}</span></span>`:""}<span class="mi" title="${esc(src||"")}">${srcIcon(src)}<span class="cn2">${esc(t.chat)}</span>${(t.also||[]).length?`<span class="tag" title="${esc(t.also.join("、"))}">另 ${t.also.length} 个群也提到</span>`:""}${atBy.has(t.key)?'<span class="tag at">@我</span>':""}</span></div>
     ${t.quote?`<div class="quote"><div><blockquote>${hlAt(t.quote)}<cite>— ${esc(t.sender||"")}${t.sender?" · ":""}${esc(t.chat)}</cite></blockquote></div></div>`:""}
