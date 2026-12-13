@@ -2,7 +2,7 @@
 数据库访问由 app.py 启动时 bind(db, kv_get) 注入，本模块不 import app。"""
 from envutil import env_str
 from tz import clock as _clock
-import os, json, time, asyncio, logging
+import os, json, time, asyncio, logging, base64, hashlib
 log = logging.getLogger("qunbao.webpush")
 
 db = None
@@ -56,8 +56,19 @@ def _wp_send(sub: dict, data: str, priv: str, urgency: str = "high"):
     """真正发一条 Web Push（同步，放线程里跑）。测试里替换掉它。"""
     from pywebpush import webpush
     ttl = 7200 if urgency == "high" else 43200  # 手机关机/没网时推送服务代存：紧急的 2 小时后作废，普通的 12 小时，不再隔天才冒出来
-    return webpush(sub, data, vapid_private_key=priv, vapid_claims={"sub": VAPID_SUB}, ttl=ttl, timeout=10,
-                   headers={"Urgency": urgency})
+    headers = {"Urgency": urgency}
+    if topic := _topic(data):
+        headers["Topic"] = topic
+    return webpush(sub, data, vapid_private_key=priv, vapid_claims={"sub": VAPID_SUB}, ttl=ttl, timeout=10, headers=headers)
+
+
+def _topic(data: str) -> str:
+    """同一个群/事项的通知共用一个 Topic：手机离线期间攒下的旧提醒被新的顶替，开机后只弹最新一条，不是一串。"""
+    try:
+        tag = str(json.loads(data).get("tag") or "")
+    except Exception:
+        return ""
+    return base64.urlsafe_b64encode(hashlib.sha1(tag.encode()).digest()).decode().rstrip("=")[:32] if tag else ""
 
 
 def _wp_status(ex) -> int:
