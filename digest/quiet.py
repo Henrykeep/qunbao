@@ -6,12 +6,16 @@ from zoneinfo import ZoneInfo
 from tz import TZ, now as _tznow  # 0.39.625
 
 
-def in_quiet(s, now=None) -> bool:
+def quiet_hours(s) -> list:
+    """免打扰覆盖的钟点（0-23）；没开免打扰就是空列表。in_quiet 和活跃时段图共用这一处口径。"""
     a, b = int(s.get("quiet_start", -1)), int(s.get("quiet_end", 7))
     if a < 0 or a == b:
-        return False
-    h = (now or _tznow()).hour
-    return (a <= h < b) if a < b else (h >= a or h < b)
+        return []
+    return [h for h in range(24) if ((a <= h < b) if a < b else (h >= a or h < b))]
+
+
+def in_quiet(s, now=None) -> bool:
+    return (now or _tznow()).hour in quiet_hours(s)
 
 
 def remind_start(due, n, s):
