@@ -3557,7 +3557,8 @@ def test_logout_clears_local_cache():
     html = open("digest/index.html", encoding="utf-8").read()
     i = html.index('$("#s-logout").onclick')
     seg = html[i:i + 700]
-    assert "wipeCaches()" in seg and 'startsWith("qb_")' in seg
+    assert "toLogin(true)" in seg
+    assert 'startsWith("qb_")' in html.split("async function toLogin(")[1][:200]
 
 
 def test_bark_drops_current_year_in_dates():
@@ -4563,7 +4564,7 @@ def test_login_keeps_view_hash():
     import pathlib
     d = pathlib.Path(__file__).resolve().parent.parent / "digest"
     assert 'location.replace("/"+location.hash)' in (d / "login.html").read_text(encoding="utf-8")
-    assert '"/login"+location.hash' in (d / "index.html").read_text(encoding="utf-8")
+    assert '"/login"+(full?"":location.hash)' in (d / "index.html").read_text(encoding="utf-8")
 
 
 def test_lock_message_shows_wait_minutes():
@@ -5978,5 +5979,5 @@ def test_page_render_cached_by_mtime():
 
 def test_expired_session_clears_offline_cache():
     h = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
-    assert "function toLogin()" in h and "wipeCaches()" in h.split("function toLogin()")[1][:100] and "caches.delete" in h.split("function wipeCaches()")[1][:200]
+    assert "function toLogin(" in h and "wipeCaches()" in h.split("function toLogin(")[1][:100] and "caches.delete" in h.split("function wipeCaches()")[1][:200]
     assert h.count('location.href="/login') == 0
