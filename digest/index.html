@@ -878,7 +878,7 @@ const MIN=60, HR=60*MIN, DAY=24*HR, SOON=48*HR, nowS=()=>Date.now()/1000, ms=sec
 const dur=s=>s<MIN?`${s|0} 秒`:s<2*HR?`${s/MIN|0} 分钟`:s<2*DAY?`${s/HR|0} 小时`:`${s/DAY|0} 天`;  // 与后端 dur_zh 同口径：「已等 150 分钟」改写「2 小时」
 const tsDate=ts=>new Date(ts*1e3);  // 秒级时间戳转 Date 只在这里
 const nearDay=d=>sameDay(d,tsDate(nowS()))?"今天":sameDay(d,tsDate(nowS()-DAY))?"昨天":"";
-const ago=ts=>{if(!ts)return"—";const s=nowS()-ts,d=tsDate(ts);if(s<MIN)return"刚刚";if(s<HR)return`${s/MIN|0} 分钟前`;
+const ago=ts=>{if(!ts)return"—";const s=nowS()-ts,d=tsDate(ts);if(s<MIN)return"刚刚";if(s<HR)return dur(s)+"前";
   return`${nearDay(d)||mdate(d)} ${hm(d)}`};
 const dayLabel=ts=>{const d=tsDate(ts);return nearDay(d)||`${mdate(d)} ${wk(d)}`};
 const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
