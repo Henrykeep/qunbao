@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.213"
+VERSION = "0.44.214"
 
 
 
@@ -3547,6 +3547,18 @@ def push_endpoint_ok(ep: str) -> bool:
         return True
 
 
+def push_keys_ok(keys: dict) -> bool:
+    """订阅密钥必须是合法 base64url：p256dh 解出 65 字节（未压缩公钥），auth 解出 16 字节；否则永远发不出去。"""
+    import base64
+    def n(v):
+        v = str(v or "")
+        try:
+            return len(base64.urlsafe_b64decode(v + "=" * (-len(v) % 4)))
+        except Exception:
+            return -1
+    return n(keys.get("p256dh")) == 65 and n(keys.get("auth")) == 16
+
+
 @app.post("/api/push/sub", dependencies=[Depends(auth)])
 async def push_sub(req: Request):
     """存一台设备的订阅（PushSubscription.toJSON()）；同一 endpoint 覆盖。带 remove:true 等同删除。"""
@@ -3556,7 +3568,7 @@ async def push_sub(req: Request):
     if d.get("remove"):
         return push_unsub_ep(ep)
     keys = sub.get("keys") if isinstance(sub.get("keys"), dict) else {}
-    if not push_endpoint_ok(ep) or not keys.get("p256dh") or not keys.get("auth"):
+    if not push_endpoint_ok(ep) or not push_keys_ok(keys):
         raise HTTPException(400, "订阅信息不完整")
     now = _now()
     with db() as c:
