@@ -52,6 +52,16 @@ def parse_due(text: str, now: datetime) -> datetime | None:
         if m:
             n = int(m.group(1)) if m.group(1).isdigit() else _cn_hour(m.group(1))
             day = (now + timedelta(days=7 * int(n))).replace(hour=0, minute=0, second=0, microsecond=0)
+    if day is None:  # 「月上旬」=当月10号，「下旬」=当月最后一天；可带「下月」「12月」，没带且已过则顺延下月
+        m = re.search(r"(下个?月|本月|这个?月|(\d{1,2})月)?\s*(上|下)旬", t)
+        if m:
+            mo = int(m.group(2)) if m.group(2) else now.month + (1 if (m.group(1) or "").startswith("下") else 0)
+            for _ in range(2):
+                y, mm = now.year + (mo - 1) // 12, (mo - 1) % 12 + 1
+                day = datetime(y, mm, 10, tzinfo=now.tzinfo) if m.group(3) == "上" else datetime(y + mm // 12, mm % 12 + 1, 1, tzinfo=now.tzinfo) - timedelta(days=1)
+                if m.group(1) or day.date() >= now.date():
+                    break
+                mo += 1
     if day is None and re.search(r"月中", t):  # 「月中」=本月15号，已过则下月15号；「下月中」=下月15号
         d15 = now.replace(day=15, hour=0, minute=0, second=0, microsecond=0)
         if re.search(r"下(?:个)?月中", t) or d15.date() < now.date():
