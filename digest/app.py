@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.275"
+VERSION = "0.44.276"
 
 
 
@@ -3193,7 +3193,9 @@ def activity_stats(days: int = 7, source: str = "", now: int = 0):
         for r in c.execute("SELECT source, chat, COUNT(*) AS n FROM msgs WHERE ts>=? AND (?='' OR source=?) GROUP BY source, chat", (since, source, source)):
             groups[(r["source"], r["chat"])] = r["n"]
     top = sorted(groups.items(), key=lambda x: -x[1])[:5]
-    return {"days": days, "hours": hours, "total": sum(hours), "quiet": quiet_hours(settings()), "top": [{"source": k[0], "chat": k[1], "n": v} for k, v in top]}
+    st = settings()
+    return {"days": days, "hours": hours, "total": sum(hours), "quiet": quiet_hours(st),
+            "top": [{"source": k[0], "chat": k[1], "n": v, "mode": chat_mode(k[0], k[1], st)} for k, v in top]}
 
 
 @app.get("/api/activity", dependencies=[Depends(auth)])
