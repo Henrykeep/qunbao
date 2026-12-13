@@ -1703,7 +1703,7 @@ function pinMsg(el,smooth){
   const ro=new ResizeObserver(()=>at()),stop=()=>{ro.disconnect();removeEventListener("touchstart",stop);removeEventListener("wheel",stop)};
   ro.observe($("#cmsgs"));ro.observe($("#brief"));addEventListener("touchstart",stop,{passive:true});addEventListener("wheel",stop,{passive:true});setTimeout(stop,ms(3));
 }
-function flashMsg(el){el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash");const off=()=>el.classList.remove("flash");el.addEventListener("animationend",off,{once:true});if(SMOOTH()==="auto")setTimeout(off,ms(2))}
+function flashMsg(el,c="flash"){el.classList.remove(c);void el.offsetWidth;el.classList.add(c);const off=()=>el.classList.remove(c);el.addEventListener("animationend",off,{once:true});if(SMOOTH()==="auto")setTimeout(off,ms(2))}
 /* 跳到某条消息：已加载就滚过去高亮 2 秒，没加载就按 id 取它前后的上下文 */
 async function jumpTo(id,chat,src){
   if(chat&&(chat!==chatName||(src&&src!==chatSrc)||$("#msgs-chat").hidden))return openChat(chat,null,src,id);
@@ -2150,7 +2150,7 @@ function focusTodo(id,tries=0){
   const el=$(`.todo[data-ik="item:${id}"]`);
   if(!el){if(tries<32){setTimeout(()=>focusTodo(id,tries+1),ms(.25));return}toast("这件事已经处理完或过期了");return}
   if(el.classList.contains("done")){$("#todos")?.classList.remove("fold");updateProg()}
-  el.scrollIntoView({block:"center",behavior:SMOOTH()});el.classList.remove("fresh");void el.offsetWidth;el.classList.add("fresh");
+  el.scrollIntoView({block:"center",behavior:SMOOTH()});flashMsg(el,"fresh");
   if(!el.classList.contains("open")){el.classList.add("open");navPush({t:"todo",el,close:()=>el.classList.remove("open")})}
 }
 (function(){const h=location.hash;if(!h)return;history.replaceState({qb:0},"",location.pathname+location.search);routeHash(h,false)})();
