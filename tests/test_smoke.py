@@ -5982,3 +5982,8 @@ def test_expired_session_clears_offline_cache():
     h = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert "function toLogin(" in h and "wipeCaches()" in h.split("function toLogin(")[1][:100] and "caches.delete" in h.split("function wipeCaches()")[1][:200]
     assert h.count('location.href="/login') == 0
+
+
+def test_sw_does_not_cache_redirected():
+    sw = open(os.path.join(os.path.dirname(__file__), "..", "digest", "sw.js"), encoding="utf-8").read()
+    assert "!res.redirected" in sw
