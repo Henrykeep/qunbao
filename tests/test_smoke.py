@@ -313,11 +313,15 @@ def test_weekly_title_and_prompt():
     seen = {}
     async def fake(msgs, as_json=False):
         seen["u"] = msgs[-1]["content"]; return '{"headline":"h","todos":[],"notices":[],"groups":[]}'
+    old = app_mod.llm
     app_mod.llm = fake
     import asyncio
-    c.post("/onebot", json={"post_type": "message", "message_type": "private", "user_id": 5, "self_id": 9,
-                            "sender": {"nickname": "a"}, "raw_message": "hi", "time": int(time.time())})
-    asyncio.run(app_mod.make_digest(168))
+    try:
+        c.post("/onebot", json={"post_type": "message", "message_type": "private", "user_id": 5, "self_id": 9,
+                                "sender": {"nickname": "a"}, "raw_message": "hi", "time": int(time.time())})
+        asyncio.run(app_mod.make_digest(168))
+    finally:
+        app_mod.llm = old  # 不把假模型漏给后面的用例
     assert "一周汇总" in seen["u"]
 
 
