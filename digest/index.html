@@ -883,7 +883,7 @@ const first=s=>esc([...String(s||"?")].find(c=>!/[\s·@]/.test(c))||"?");
 const tick=()=>navigator.vibrate&&navigator.vibrate(8);
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsJson=(k,d)=>{try{const v=JSON.parse(lsGet(k));return Array.isArray(d)&&!Array.isArray(v)?d:(v??d)}catch(e){return d}};  // 值损坏也不抛错
-const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}, lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}}, lsPut=(k,v)=>lsSet(k,JSON.stringify(v));  // 隐私模式/存满会抛错：本地偏好写不进去不能打断主流程
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}, lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}}, lsPut=(k,v)=>lsSet(k,JSON.stringify(v)), lsClear=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith("qb_")).forEach(lsDel)}catch(e){}};  // 隐私模式/存满会抛错：本地偏好写不进去不能打断主流程
 // 按钮忙碌态统一：执行期间禁用并换文案，结束恢复；执行中再点直接忽略
 const why=e=>e&&e.message||"网络不太好";
 const failT=(p,e)=>toast(p+"："+why(e));  // 操作失败统一提示「没XX：原因」
@@ -951,7 +951,7 @@ async function httpErrMsg(r){
   return HTTP_MSG[r.status]||(r.status>=500?"服务器暂时没响应（"+r.status+"），请稍后重试":"请求没成功（"+r.status+"），刷新页面后再试");
 }
 async function wipeCaches(){try{await Promise.all((await caches.keys()).map(k=>caches.delete(k)))}catch(e){}}  // 离线缓存里是群消息：换会话/退出时都要清，别留给下一个用这台设备的人
-async function toLogin(full){await wipeCaches();if(full)try{Object.keys(localStorage).filter(k=>k.startsWith("qb_")).forEach(lsDel)}catch(e){}location.replace("/login"+(full?"":location.hash))}  // 回登录页统一出口：失效（过期/被踢）保留本机偏好；full=手动退出，连偏好一起清
+async function toLogin(full){await wipeCaches();if(full)lsClear();location.replace("/login"+(full?"":location.hash))}  // 回登录页统一出口：失效（过期/被踢）保留本机偏好；full=手动退出，连偏好一起清
 async function api(path,body){
   const o=body!==undefined?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{};
   if(window.AbortSignal&&AbortSignal.timeout)o.signal=AbortSignal.timeout(path.startsWith("/api/ask")?120000:40000);
