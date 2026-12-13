@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.212"
+VERSION = "0.44.213"
 
 
 
@@ -3529,6 +3529,24 @@ def push_key(endpoint: str = ""):
 MAX_SUBS = 20
 
 
+def push_endpoint_ok(ep: str) -> bool:
+    """订阅地址必须是公网域名的 https 地址：服务器会往这个地址发请求，不能让它指到本机/内网（SSRF）。"""
+    from urllib.parse import urlsplit
+    import ipaddress
+    try:
+        u = urlsplit(ep)
+        h = (u.hostname or "").lower()
+    except ValueError:
+        return False
+    if u.scheme != "https" or len(ep) > 1000 or "." not in h or h.endswith((".local", ".internal", ".localhost")) or u.username:
+        return False
+    try:
+        ipaddress.ip_address(h)
+        return False  # 推送服务都是域名，IP 字面量一律拒绝
+    except ValueError:
+        return True
+
+
 @app.post("/api/push/sub", dependencies=[Depends(auth)])
 async def push_sub(req: Request):
     """存一台设备的订阅（PushSubscription.toJSON()）；同一 endpoint 覆盖。带 remove:true 等同删除。"""
@@ -3538,7 +3556,7 @@ async def push_sub(req: Request):
     if d.get("remove"):
         return push_unsub_ep(ep)
     keys = sub.get("keys") if isinstance(sub.get("keys"), dict) else {}
-    if not ep.startswith("https://") or len(ep) > 1000 or not keys.get("p256dh") or not keys.get("auth"):
+    if not push_endpoint_ok(ep) or not keys.get("p256dh") or not keys.get("auth"):
         raise HTTPException(400, "订阅信息不完整")
     now = _now()
     with db() as c:
