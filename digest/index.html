@@ -952,8 +952,8 @@ async function httpErrMsg(r){
 }
 async function wipeCaches(){try{await Promise.all((await caches.keys()).map(k=>caches.delete(k)))}catch(e){}}  // 离线缓存里是群消息：换会话/退出时都要清，别留给下一个用这台设备的人
 async function toLogin(full){await wipeCaches();if(full)lsClear();location.replace("/login"+(full?"":location.hash))}  // 回登录页统一出口：失效（过期/被踢）保留本机偏好；full=手动退出，连偏好一起清
-async function api(path,body){
-  const o=body!==undefined?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{};
+async function api(path,body,method){  // method 省略：有 body 为 POST，否则 GET；DELETE 等显式传
+  const o=body!==undefined?{method:method||"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{};
   if(window.AbortSignal&&AbortSignal.timeout)o.signal=AbortSignal.timeout(path.startsWith("/api/ask")?120000:40000);
   const send=()=>fetch(path,o);
   let r=await send().catch(e=>e);
@@ -2121,9 +2121,7 @@ async function wpOff(){
   if(!confirm("这台设备不再接收群报通知？"))return;
   const sub=WP.sub;
   try{
-    if(sub){const r=await fetch("/api/push/sub",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({endpoint:sub.endpoint})});
-      if(r.status===401){toLogin();return}
-      if(!r.ok)throw new Error("服务器返回 "+r.status);await sub.unsubscribe()}
+    if(sub){await api("/api/push/sub",{endpoint:sub.endpoint},"DELETE");await sub.unsubscribe()}
     WP.sub=null;WP.n=Math.max(0,WP.n-1);wpRender();toast("已关闭这台设备的通知")
   }catch(e){wpRender();failT("没关成，通知仍开着",e)}
 }
