@@ -7,6 +7,14 @@ from zoneinfo import ZoneInfo
 from tz import TZ, now as _tznow  # 0.39.625
 
 
+# 固定日期节点（月, 日）；农历节日按年查表（春节为基准日，其余节日在 _LUNAR_DAYS 里换算）
+_FIXED_DAYS = {"元旦": (1, 1), "年底": (12, 31), "年末": (12, 31), "圣诞": (12, 25), "双十一": (11, 11), "双11": (11, 11), "国庆": (10, 1),
+               "五一": (5, 1), "劳动节": (5, 1), "清明": (4, 5), "情人节": (2, 14), "妇女节": (3, 8), "女神节": (3, 8), "青年节": (5, 4), "教师节": (9, 10)}
+_LUNAR_HOLIDAY = {"春节": [(2026, 2, 17), (2027, 2, 6), (2028, 1, 26), (2029, 2, 13), (2030, 2, 3)],
+                  "端午": [(2026, 6, 19), (2027, 6, 9), (2028, 5, 28), (2029, 6, 16), (2030, 6, 5)],
+                  "中秋": [(2026, 9, 25), (2027, 9, 15), (2028, 10, 3), (2029, 9, 22), (2030, 9, 12)]}
+_LUNAR_DAYS = {"春节": (0, "春节"), "过年": (0, "春节"), "除夕": (-1, "春节"), "元宵": (14, "春节"), "端午": (0, "端午"), "中秋": (0, "中秋")}
+
 def parse_due(text: str, now: datetime) -> datetime | None:
     """把「10月10日 23:59」「明天 18:00」「2026-10-10」之类的自由文本解析成时间；解析不了返回 None。"""
     t = (text or "").strip()
@@ -35,13 +43,13 @@ def parse_due(text: str, now: datetime) -> datetime | None:
             if w in t:
                 day = (now + timedelta(days=n)).replace(hour=0, minute=0, second=0, microsecond=0)
                 break
-    if day is None:  # 固定日期节点：「元旦前」「年底前」「圣诞节」，取最近一个还没过的
-        m = re.search(r"元旦|年底|年末|圣诞|双十一|双11|国庆", t)
+    if day is None:  # 固定日期节点：「元旦前」「年底前」「春节前」「中秋」，取最近一个还没过的
+        m = re.search(r"|".join(sorted([*_FIXED_DAYS, *_LUNAR_DAYS], key=len, reverse=True)), t)
         if m:
-            md = {"元旦": (1, 1), "年底": (12, 31), "年末": (12, 31), "圣诞": (12, 25), "双十一": (11, 11), "双11": (11, 11), "国庆": (10, 1)}[m.group(0)]
-            day = datetime(now.year, *md, tzinfo=now.tzinfo)
-            if day.date() < now.date():
-                day = day.replace(year=now.year + 1)
+            w = m.group(0)
+            cands = ([datetime(y, *_FIXED_DAYS[w]) for y in (now.year, now.year + 1)] if w in _FIXED_DAYS
+                     else [datetime(*d) + timedelta(days=_LUNAR_DAYS[w][0]) for d in _LUNAR_HOLIDAY[_LUNAR_DAYS[w][1]]])
+            day = next((d.replace(tzinfo=now.tzinfo) for d in cands if d.date() >= now.date()), None)
     if day is None:  # 「3天内」「三天后」「两天之内」：从今天往后数
         m = re.search(r"(\d{1,2}|[一二两三四五六七八九十]{1,2})\s*天\s*(?:之?内|以内|后|之后)", t)
         if m:
