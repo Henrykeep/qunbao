@@ -50,5 +50,7 @@ def test_due_clock_before_with_trailing_text():
     from datetime import datetime
     n = datetime(2026, 12, 14, 2, 0)
     assert parse_due("下午4点前提交", n) == datetime(2026, 12, 14, 16, 0)
+    assert parse_due("17点30分前", n) == datetime(2026, 12, 14, 17, 30)  # 钟点后带「分」
+    assert parse_due("晚上8点15分前交", n) == datetime(2026, 12, 14, 20, 15)
     assert parse_due("晚上8点前交表", n) == datetime(2026, 12, 14, 20, 0)
     assert parse_due("下午3点开会", n) is None
