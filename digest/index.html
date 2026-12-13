@@ -948,9 +948,8 @@ async function httpErrMsg(r){
   if(typeof d==="string"&&/[\u4e00-\u9fff]/.test(d))return d;
   return HTTP_MSG[r.status]||(r.status>=500?"服务器暂时没响应（"+r.status+"），请稍后重试":"请求没成功（"+r.status+"），刷新页面后再试");
 }
-function toLogin(){  // 会话失效（过期/被踢）统一出口：先清离线缓存再回登录页，别把上个会话的群消息留在设备上
-  try{caches.keys().then(ks=>ks.forEach(k=>caches.delete(k)))}catch(e){}
-  location.replace("/login"+location.hash)}
+async function wipeCaches(){try{await Promise.all((await caches.keys()).map(k=>caches.delete(k)))}catch(e){}}  // 离线缓存里是群消息：换会话/退出时都要清，别留给下一个用这台设备的人
+async function toLogin(){await wipeCaches();location.replace("/login"+location.hash)}  // 会话失效（过期/被踢）统一出口
 async function api(path,body){
   const o=body!==undefined?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{};
   if(window.AbortSignal&&AbortSignal.timeout)o.signal=AbortSignal.timeout(path.startsWith("/api/ask")?120000:40000);
@@ -2209,7 +2208,7 @@ $("#s-kick").onclick=async e=>{if(!confirm("让除本机外的所有设备退出
 $("#s-logout").onclick=async e=>{if(!confirm("退出登录？这台设备下次打开要重新输入密码。"))return;
   await busy(e.currentTarget,"退出中…",async()=>{const r=await fetch("/api/logout",{method:"POST"}).catch(()=>null);
     if(!r||r.status>=500)throw new Error("网络不通，没退出成功，连上网再试");  // 服务器没确认就清本地，会话还在却丢了缓存
-    try{await Promise.all((await caches.keys()).map(k=>caches.delete(k)))}catch(e){}  // 退出后离线缓存里的群消息也要清掉，别留给下一个用这台设备的人
+    await wipeCaches();
     try{Object.keys(localStorage).filter(k=>k.startsWith("qb_")).forEach(lsDel)}catch(e){}
     location.replace("/login")})};
 let STALE=false;
