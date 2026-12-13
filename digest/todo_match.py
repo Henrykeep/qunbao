@@ -82,13 +82,13 @@ def parse_due(text: str, now: datetime) -> datetime | None:
         nxt = (now.replace(day=28) + timedelta(days=4)).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
         day = nxt if "月初" in t else nxt - timedelta(days=1)
     if day is None:  # 「12.20前」「12.20」点号日期（只认月 1-12、日 1-31，且后面不是数字，免得吃掉小数）
-        m = re.fullmatch(r"\s*(1[0-2]|[1-9])\.(3[01]|[12]\d|[1-9])\s*(?:日|号)?\s*(?:前|之前|截止)?\s*", t)
+        m = re.search(r"(?<![\w.])(?:(20\d\d)\.)?(1[0-2]|[1-9])\.(3[01]|[12]\d|[1-9])(?![\d.])\s*(?:日|号)?\s*(?=前|之前|截止|\d{1,2}\s*[:：点]|$)", t)  # 「12.20 18:00」「2026.12.25前」带钟点/年份也认；「v1.5」不认
         if m:
             try:
-                day = datetime(now.year, int(m.group(1)), int(m.group(2)), tzinfo=now.tzinfo)
+                day = datetime(int(m.group(1) or now.year), int(m.group(2)), int(m.group(3)), tzinfo=now.tzinfo)
             except ValueError:
                 return None
-            if day.date() < now.date() - timedelta(days=30):
+            if not m.group(1) and day.date() < now.date() - timedelta(days=30):
                 day = day.replace(year=now.year + 1)
     if day is None:  # 没写月份：「25号前」「下个月5号」「本月25日」
         m = re.search(r"(下个?月|下下个?月|本月|这个月|这月)?\s*(\d{1,2})\s*[日号](?![楼线门院馆厅机教宿窗口食堂车厢座位组桌柜口岗区栋店库])", t)
