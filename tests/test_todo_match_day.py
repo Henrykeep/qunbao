@@ -37,3 +37,10 @@ def test_due_midnight24_relative_days_dotted():
     assert parse_due("三天内", nd) == datetime(2026, 12, 13, 23, 59)
     assert parse_due("3天后", nd) == datetime(2026, 12, 13, 23, 59)
     assert parse_due("12.20前", nd) == datetime(2026, 12, 20, 23, 59)
+
+
+def test_dot_date_with_time_or_year():
+    nd = datetime(2026, 12, 14, 10, 0)
+    assert parse_due("12.20 18:00", nd) == datetime(2026, 12, 20, 18, 0)
+    assert parse_due("2026.12.25前", nd) == datetime(2026, 12, 25, 23, 59)
+    assert parse_due("v1.5发布", nd) is None
