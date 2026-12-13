@@ -68,3 +68,12 @@ def test_parse_due_student_phrases():
     assert parse_due("下周一到周五", n).strftime("%m-%d %H:%M") == "12-18 23:59"
     assert parse_due("周六日前", n).strftime("%m-%d") == "12-13"
     assert parse_due("三号楼", n) is None
+
+
+def test_parse_due_morning_and_bare_small_hour():
+    from datetime import datetime
+    from todo_match import parse_due
+    now = datetime(2026, 12, 14, 9, 0)
+    assert parse_due("明早", now) == datetime(2026, 12, 15, 8, 0)  # 明早 = 早上 8 点，不是 12 点
+    assert parse_due("五点前", now) == datetime(2026, 12, 14, 17, 0)  # 光说五点是下午
+    assert parse_due("凌晨5点", now) == datetime(2026, 12, 14, 5, 0)
