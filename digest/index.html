@@ -952,6 +952,7 @@ async function httpErrMsg(r){
 }
 async function wipeCaches(){try{await Promise.all((await caches.keys()).map(k=>caches.delete(k)))}catch(e){}}  // 离线缓存里是群消息：换会话/退出时都要清，别留给下一个用这台设备的人
 async function toLogin(full){await wipeCaches();if(full)lsClear();location.replace("/login"+(full?"":location.hash))}  // 回登录页统一出口：失效（过期/被踢）保留本机偏好；full=手动退出，连偏好一起清
+const probe=(path,o={})=>fetch(path,{...o,...(window.AbortSignal&&AbortSignal.timeout?{signal:AbortSignal.timeout(20000)}:{})}).catch(()=>null);  // 要自己看状态码的请求（探一下/退出）：带超时，网断了返回 null 而不是一直转圈
 async function api(path,body,method){  // method 省略：有 body 为 POST，否则 GET；DELETE 等显式传
   const o=body!==undefined?{method:method||"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{};
   if(window.AbortSignal&&AbortSignal.timeout)o.signal=AbortSignal.timeout(path.startsWith("/api/ask")?120000:40000);
@@ -1287,7 +1288,7 @@ function calBar(){
   cb.textContent=`${nx} 项有截止时间 · 全部加到日历`;
   cb.onclick=async()=>{
     if(!navigator.onLine)return toast("没有网络，连上后再加到日历");
-    const r=await fetch("/api/ics/all").catch(()=>null);  // 先探一下：服务器说没有可加的（截止刚过/刚被勾掉）就提示，不跳到错误页
+    const r=await probe("/api/ics/all");  // 先探一下：服务器说没有可加的（截止刚过/刚被勾掉）就提示，不跳到错误页
     if(r?.status===401)return toLogin();
     if(!r?.ok)return toast(r?.status===404?"这些待办的截止时间刚过，没有可加的了":"导出失败，稍后再试");
     lsSet("qb_cal",[...sent,...ks].slice(-200).join("|"));cb.classList.remove("on");
@@ -2205,7 +2206,7 @@ document.addEventListener("visibilitychange",wake);
 window.addEventListener("pageshow",e=>{if(e.persisted)wake()});// 从后退缓存恢复也要补拉
 /* 退出类操作（踢其他设备/退出本机）共用：确认→POST→服务器没确认就报错，不动本地 */
 const sessionOut=(sel,ask,doing,url,fail,done)=>{$(sel).onclick=async e=>{if(!confirm(ask))return;
-  await busy(e.currentTarget,doing,async()=>{const r=await fetch(url,{method:"POST"}).catch(()=>null);
+  await busy(e.currentTarget,doing,async()=>{const r=await probe(url,{method:"POST"});
     if(!r||r.status>=500)throw new Error(fail);if(r.status===401)return toLogin();await done(r)})}};
 sessionOut("#s-kick","让除本机外的所有设备退出登录？","处理中…","/api/logout?others=1","没成功，连上网再试",async r=>{const n=(await r.json().catch(()=>({}))).n|0;toast(n?`已让 ${n} 个其他登录下线`:"没有其他设备登录")});
 sessionOut("#s-logout","退出登录？这台设备下次打开要重新输入密码。","退出中…","/api/logout","网络不通，没退出成功，连上网再试",()=>toLogin(true));  // 服务器没确认就清本地，会话还在却丢了缓存
