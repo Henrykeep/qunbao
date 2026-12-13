@@ -1,4 +1,4 @@
-const C="qunbao-v0.44.207",MAXC=40;
+const C="qunbao-v0.44.208",MAXC=40;
 /* 离线缓存只留最近 MAXC 条（消息按群/分页各一条，不限会越积越多） */
 /* 核心页（首页壳/状态/摘要/群列表）永远不被挤掉：逛了很多群后断网，首页和今日仍在；只淘汰最旧的群消息分页 */
 const CORE=p=>p==="/"||p==="/icon.png"||p==="/manifest.json"||p.startsWith("/api/state")||p.startsWith("/api/digest")||p==="/api/chats";
@@ -21,6 +21,8 @@ self.addEventListener("fetch",e=>{
 /* Web Push：服务器发来的通知。iOS 要求每条推送都必须弹出通知，不能静默 */
 self.addEventListener("push",e=>{
   let d={};try{d=e.data?e.data.json():{}}catch(_){d={body:e.data?e.data.text():""}}
+  /* 载荷是 null/数字/字符串时当作正文，别因读属性抛错而漏弹（iOS 漏弹会被撤销推送权限） */
+  if(!d||typeof d!=="object")d={body:d==null?"":String(d)};
   const opt={body:d.body||"",icon:"/icon.png",badge:"/icon.png",data:{url:d.url||"/"}};
   if(d.tag){opt.tag=d.tag;opt.renotify=true}
   const jobs=[self.registration.showNotification(d.title||"群报",opt)];
