@@ -816,7 +816,7 @@ details.howto[open] summary svg{transform:rotate(180deg)}
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script>
-const secsN=x=>(+x.secs||0).toFixed(1);
+const took=x=>`用时 ${(+x.secs||0).toFixed(1)} 秒`;
 function callsText(st){const t=+st.llm_tokens||0;return `${st.llm_calls||0} 次`+(t?` · ${t>=1e4?(t/1e4).toFixed(1)+" 万":t} token`:"")}
 
 /* ---------- 工具 ---------- */
@@ -1362,13 +1362,13 @@ async function regen(){
   const p=ST&&ST.pending;$("#updated").textContent=p&&p.msgs?`正在整理 ${p.msgs} 条…`:"正在整理…";
   const wasView=viewId;viewId=null;if(wasView||!ST||!ST.digest)skeleton();
   try{const r=await api("/api/digest",{hours:24});renderQuiet(await api("/api/state?hours="+hours));
-    const x=r.stats||{};toast(r.unchanged?(x.new?`看了新消息 ${x.new} 条，没有要更新的事`:"没有新消息，已是最新"):`处理新消息 ${x.new||0} 条 · 涉及 ${x.chats||0} 个群 · ${secsN(x)} 秒`)}
+    const x=r.stats||{};toast(r.unchanged?(x.new?`看了新消息 ${x.new} 条，没有要更新的事`:"没有新消息，已是最新"):`处理新消息 ${x.new||0} 条 · 涉及 ${x.chats||0} 个群 · ${took(x)}`)}
   catch(e){toast("整理失败："+why(e));load()}finally{b.classList.remove("spin");updLabel()}
 }
 $("#regen").onclick=()=>{tick();regen()};
 
 /* 自动更新：首页可见时每 60 秒看一眼，后台整理出新一期就无闪烁换上 */
-const runInfo=(x,mode)=>`${mode==="full"?"完整重新整理":mode==="weekly"?"周报":"增量整理"}：新消息 ${x.new} 条，送模型 ${x.sent} 条 · ${x.chats} 个群${x.skipped?` · 跳过 ${x.skipped} 个群（只看@我/不看）`:""} · 调用 ${x.calls} 次 · 用时 ${secsN(x)} 秒${x.errors?` · ${x.errors} 个群失败，下次重试`:""}`;
+const runInfo=(x,mode)=>`${mode==="full"?"完整重新整理":mode==="weekly"?"周报":"增量整理"}：新消息 ${x.new} 条，送模型 ${x.sent} 条 · ${x.chats} 个群${x.skipped?` · 跳过 ${x.skipped} 个群（只看@我/不看）`:""} · 调用 ${x.calls} 次 · ${took(x)}${x.errors?` · ${x.errors} 个群失败，下次重试`:""}`;
 // 待办为空时的那句话跟着新鲜度走：还有新消息没整理进来，就不能说「放心不看群」
 const emptySub=st=>{const n=st&&st.is_latest!==false&&!viewId&&st.pending&&st.pending.msgs;return n?`还有 ${n} 条新消息没整理进来，有事会自动出现在这里`:"放心不看群 ☕"};
 function renderPend(st){
@@ -2057,7 +2057,7 @@ $("#s-profile").oninput=e=>{SET.profile=e.target.value;saveSet()};
 $("#s-defmode").onchange=e=>{tick();SET.default_mode=e.target.value;saveSet()};
 $("#s-hour").onchange=e=>{SET.digest_hour=+e.target.value;saveSet()};
 $("#s-full").onclick=async e=>{const el=e.currentTarget;if(!await sure("完整重新整理最近 24 小时的消息？已完成和置顶的事项会保留。","重新整理",1))return;tick();busy(el,"整理中…",async()=>{
-  try{const r=await api("/api/digest",{hours:24,full:true});const x=r.stats||{};toast(`完成：送模型 ${x.sent||0} 条 · 调用 ${x.calls||0} 次 · 用时 ${secsN(x)} 秒`);ST=null;$("#st-calls span").textContent=callsText(await api("/api/state"))}
+  try{const r=await api("/api/digest",{hours:24,full:true});const x=r.stats||{};toast(`完成：送模型 ${x.sent||0} 条 · 调用 ${x.calls||0} 次 · ${took(x)}`);ST=null;$("#st-calls span").textContent=callsText(await api("/api/state"))}
   catch(err){toast("失败："+why(err))}})};
 $("#s-auto").onchange=e=>{tick();SET.auto_on=e.target.checked;saveSet();setTimeout(()=>pollRev(),ms(.6))};
 $("#s-hour2").onchange=e=>{SET.digest_hour2=+e.target.value;saveSet()};
