@@ -887,11 +887,11 @@ const avEl=(n,c="av",x="")=>`<div class="${c}" style="--c:${avc(n)}">${first(n)}
 const first=s=>esc([...String(s||"?")].find(c=>!/[\s·@]/.test(c))||"?");
 const tick=()=>navigator.vibrate&&navigator.vibrate(8);
 const sure=(q,yes="确定")=>new Promise(ok=>{if(!HTMLDialogElement.prototype.showModal)return ok(confirm(q));  // 老 iOS 没有 <dialog>：退回系统确认框，不能让按钮点了没反应
-  const d=document.createElement("dialog");d.className="ask";d.setAttribute("aria-label",q);  // 所有「确定吗」二次确认只在这里：站内对话框，异步返回 true/false
+  const d=document.createElement("dialog");d.className="ask";d.setAttribute("aria-label",q);d.setAttribute("role","alertdialog");  // 所有「确定吗」二次确认只在这里：站内对话框，异步返回 true/false
   const p=document.createElement("p");p.textContent=q;const r=document.createElement("div");r.className="row";
   const b=(t,c,v)=>{const e=document.createElement("button");e.className="btn "+c;e.textContent=t;e.onclick=()=>{d.close(v)};return e};
   r.append(b("取消","ghost","0"),b(yes,"danger","1"));d.append(p,r);d.onclick=e=>{if(e.target===d)d.close("0")};d.onclose=()=>{ok(d.returnValue==="1");d.remove()};
-  document.body.append(d);d.showModal()});
+  document.body.append(d);d.showModal();r.firstChild.focus()});  // 默认焦点落在「取消」：误按回车/空格不会直接执行危险操作
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsJson=(k,d)=>{try{const v=JSON.parse(lsGet(k));return Array.isArray(d)&&!Array.isArray(v)?d:(v??d)}catch(e){return d}};  // 值损坏也不抛错
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}, lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}}, lsPut=(k,v)=>lsSet(k,JSON.stringify(v)), lsClear=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith("qb_")).forEach(lsDel)}catch(e){}};  // 隐私模式/存满会抛错：本地偏好写不进去不能打断主流程
