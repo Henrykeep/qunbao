@@ -6062,3 +6062,20 @@ def test_prune_db_corrupt_message(monkeypatch):
 def test_dur_zh():
     from app import dur_zh
     assert [dur_zh(m) for m in (45, 119, 120, 2879, 2880, 4400)] == ["45 分钟", "119 分钟", "2 小时", "47 小时", "2 天", "3 天"]
+
+
+def test_reminder_when_wording(monkeypatch):
+    """提醒标题：整点不写「0 分钟」，不到 1 分钟明说。"""
+    import asyncio
+    from datetime import datetime, timedelta
+    _fresh()
+    sent = []
+    async def fake(title, body, *a, **k):
+        sent.append(title); return True
+    monkeypatch.setattr(app_mod, "push", fake)
+    now = datetime.now(app_mod.TZ).replace(second=0, microsecond=0)
+    for mins, want in ((120, "还剩 2 小时："), (95, "还剩 1 小时 35 分钟："), (30, "还剩 30 分钟：")):
+        sent.clear()
+        due = (now + timedelta(minutes=mins)).strftime("%Y-%m-%d %H:%M")
+        asyncio.run(app_mod._fire_due_reminder({"id": 1, "title": "交表", "due": due, "chat": "g"}, now.replace(tzinfo=app_mod.TZ) if False else now, 3, {}))
+        assert sent and sent[0].startswith(want), (mins, sent)
