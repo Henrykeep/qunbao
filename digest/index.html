@@ -2206,10 +2206,10 @@ document.addEventListener("visibilitychange",wake);
 window.addEventListener("pageshow",e=>{if(e.persisted)wake()});// 从后退缓存恢复也要补拉
 /* 退出类操作（踢其他设备/退出本机）共用：确认→POST→服务器没确认就报错，不动本地 */
 const sessionOut=(sel,ask,doing,url,fail,done)=>{$(sel).onclick=async e=>{if(!confirm(ask))return;
-  await busy(e.currentTarget,doing,async()=>{const r=await probe(url,{method:"POST"});
+  await busy(e.currentTarget,doing,async()=>{const r=await probe(typeof url==="function"?url():url,{method:"POST"});
     if(!r||r.status>=500)throw new Error(fail);if(r.status===401)return toLogin();await done(r)})}};
 sessionOut("#s-kick","让除本机外的所有设备退出登录？","处理中…","/api/logout?others=1","没成功，连上网再试",async r=>{const n=(await r.json().catch(()=>({}))).n|0;toast(n?`已让 ${n} 个其他登录下线`:"没有其他设备登录")});
-sessionOut("#s-logout","退出登录？这台设备下次打开要重新输入密码。","退出中…","/api/logout","网络不通，没退出成功，连上网再试",()=>toLogin(true));  // 服务器没确认就清本地，会话还在却丢了缓存
+sessionOut("#s-logout","退出登录？这台设备下次打开要重新输入密码。","退出中…",()=>"/api/logout"+(WP.sub?"?endpoint="+encodeURIComponent(WP.sub.endpoint):""),"网络不通，没退出成功，连上网再试",async()=>{try{await WP.sub?.unsubscribe()}catch(_){}toLogin(true)});  // 服务器没确认就清本地，会话还在却丢了缓存
 let STALE=false;
 function netUI(){const b=$("#offbar");b.textContent=navigator.onLine?"连不上服务器，正在显示上次缓存的内容":"网络已断开，正在显示上次缓存的内容";b.hidden=navigator.onLine&&!STALE}
 function staleUI(v){if(v!==STALE){STALE=v;netUI()}}
