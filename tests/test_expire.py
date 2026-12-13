@@ -57,3 +57,14 @@ def test_parse_due_chinese_numeral_dates():
     assert parse_due("十五号之前", n).strftime("%m-%d") == "12-15"
     assert parse_due("十二月二十日前", n).strftime("%m-%d") == "12-20"
     assert parse_due("三号楼开会", n) is None and parse_due("一日游报名", n) is None
+
+
+def test_parse_due_student_phrases():
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    from todo_match import parse_due
+    n = datetime(2026, 12, 13, 23, 55, tzinfo=ZoneInfo("Asia/Shanghai"))
+    assert parse_due("后天早八", n).strftime("%m-%d %H:%M") == "12-15 08:00"
+    assert parse_due("下周一到周五", n).strftime("%m-%d %H:%M") == "12-18 23:59"
+    assert parse_due("周六日前", n).strftime("%m-%d") == "12-13"
+    assert parse_due("三号楼", n) is None
