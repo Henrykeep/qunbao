@@ -133,13 +133,15 @@ def parse_due(text: str, now: datetime) -> datetime | None:
             day = base + timedelta(days=6 + (7 if re.search(r"下(?:个)?(?:周|星期)", t) else 0))
         elif re.fullmatch(r"\s*(今天|今晚)?\s*(凌晨|早上|上午|中午|下午|晚上|晚)?\s*\d{1,2}\s*([:：]\d{2}|点半?)\s*(前|之前)?\s*", t):
             day = now.replace(hour=0, minute=0, second=0, microsecond=0)  # 只给了钟点：就是今天
-    if day is None and re.search(r"下班|放学|午饭|午休|晚饭|晚自习|下课", t):  # 只说了「下班前」：今天
+    if day is None and re.search(r"下班|放学|午饭|午休|晚饭|晚自习|下课|早自习|早读", t):  # 只说了「下班前」：今天
         day = now.replace(hour=0, minute=0, second=0, microsecond=0)
     if day is None:
         return None
     hh, mm = 23, 59
     if not re.search(r"\d{1,2}\s*[:：点时]", t):  # 只说了上午/早上/中午，没给钟点
-        if re.search(r"上午|早上|早晨|明早|今早|一早", t):
+        if re.search(r"早自习|早读", t):
+            hh, mm = 8, 0
+        elif re.search(r"上午|早上|早晨|明早|今早|一早|中午前|午前", t):
             hh, mm = 12, 0
         elif "中午" in t:
             hh, mm = 13, 0
