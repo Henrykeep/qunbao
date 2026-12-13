@@ -6037,4 +6037,5 @@ def test_parse_due_morning_study_and_before_noon():
     n = datetime(2026, 12, 14, 7, 0)
     assert parse_due("明天早自习前", n) == datetime(2026, 12, 15, 8, 0)
     assert parse_due("明天中午前", n) == datetime(2026, 12, 15, 12, 0)
-    assert parse_due("明天中午", n) == datetime(2026, 12, 15, 13, 0)
+    assert parse_due("明天中午", n) == datetime(2026, 12, 15, 12, 0)
+    assert parse_due("明儿下午", n) == datetime(2026, 12, 15, 18, 0)
