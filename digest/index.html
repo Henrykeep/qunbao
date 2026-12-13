@@ -846,6 +846,7 @@ const REFRESH=async()=>{toast("刷新中…");const ok=await(curView==="msgs"?lo
 const DOCH=()=>document.documentElement.scrollHeight;
 const pageTop=e=>e.getBoundingClientRect().top+scrollY;
 const toEnd=sm=>scrollTo({top:DOCH(),behavior:sm?SMOOTH():"auto"});
+const toTop=()=>scrollTo(0,0);
 const SMOOTH=()=>matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth";
 const reveal=(el,block="center",smooth=true)=>el.scrollIntoView({block,behavior:smooth?SMOOTH():"auto"});  // 滚到可见只在这里（尊重减少动态效果）
 const KEYS={1:()=>go(TABS[0]),2:()=>go(TABS[1]),3:()=>go(TABS[2]),p:()=>tabStep(-1),n:()=>tabStep(1),t:()=>scrollTo({top:0,behavior:SMOOTH()}),b:()=>toEnd(1),j:SCR(.8),k:SCR(-.8),d:SCR(.4),u:SCR(-.4),"?":()=>toast(KEYHELP),F1:()=>toast(KEYHELP),r:REFRESH,".":REFRESH,g:()=>{go(TABS[0]);KEYS.t()},Backspace:()=>{if(NAV.length)history.back()},"/":()=>{go("msgs");const i=$("#sq");if(i)i.focus()},a:()=>{go(TABS[0]);const i=$("#q");if(i)i.focus()}};
@@ -1003,7 +1004,7 @@ function showView(v){
   if(v!=="msgs"){$("#dock").classList.remove("chat");$("#tolatestmsg").hidden=true;$("#toatme").hidden=true;$("#toread").hidden=true}else if(!$("#msgs-chat").hidden)$("#dock").classList.add("chat");
   curView=v;$$(".view").forEach(e=>e.classList.toggle("on",e.id==="v-"+v));
   markTab(v);
-  $("#dock").classList.toggle("home",v==="home");window.scrollTo(0,0);
+  $("#dock").classList.toggle("home",v==="home");toTop();
   if(v==="msgs")loadChats();if(v==="set")loadSettings();
   if(v==="home")refreshQuiet();
 }
@@ -1451,7 +1452,7 @@ $("#histbtn").onclick=async()=>{
     $("#hist").innerHTML=list.length?list.map(x=>`<button class="hrow lrow ${(viewId?x.id===viewId:x===list[0])?"cur":""}" data-id="${x.id}">
       <div class="lh"><b>${ago(x.ts)} · ${{24:"日报",72:"3 天合订",168:"周报"}[x.hours]||x.hours+" 小时"}${x.auto?" · 自动":""}</b><span>${x.count} 条 · ${x.todos} 件待办</span></div><div class="ht">${esc(x.headline)}</div></button>`).join("")
       :emptyBox("还没有往期群报","有了整理结果会按天存在这里");
-    $$(".hrow").forEach(b=>b.onclick=()=>{viewId=+b.dataset.id===list[0].id?null:+b.dataset.id;sheetOff(sh);load();window.scrollTo(0,0)});
+    $$(".hrow").forEach(b=>b.onclick=()=>{viewId=+b.dataset.id===list[0].id?null:+b.dataset.id;sheetOff(sh);load();toTop()});
   }catch(e){failBox($("#hist"),"往期群报加载失败",e,()=>$("#histbtn").click())}
   finally{histLoading=false}
 };
@@ -1687,7 +1688,7 @@ async function openChat(chat,focus,src,msgId){
   if(!c&&!CHATS.length)setTimeout(async()=>{if(!await ensureChats())return;if(chatName===chat&&!$("#msgs-chat").hidden)fillChatHead(chat,src)},ms(3));  // 群列表没取到：几秒后补一次，标题和「模式」自己变对
   READ0=readGet(RK());
   const box=$("#cmsgs");box.classList.add("pos");box.innerHTML=skel("msg",4);
-  const my=++chatSeq;NEWBELOW=0;window.scrollTo(0,0);
+  const my=++chatSeq;NEWBELOW=0;toTop();
   loadBrief(my);
   try{const base=`/api/messages?chat=${encodeURIComponent(chat)}${chatSrc?`&source=${encodeURIComponent(chatSrc)}`:""}`;
     let ms;
@@ -1938,7 +1939,7 @@ $("#g-q").addEventListener("input",debounce(drawGroups,150));
 /* 二级页：点一行进入，左上角返回（也支持浏览器返回手势） */
 function openSub(n){
   if(SUB){const l=navTop("sub");if(l)navClose(l);else closeSubUI()}
-  const sy=window.scrollY;SUB=n;$("#set-main").hidden=true;$$("#v-set .sub").forEach(e=>e.hidden=e.id!=="sub-"+n);window.scrollTo(0,0);
+  const sy=window.scrollY;SUB=n;$("#set-main").hidden=true;$$("#v-set .sub").forEach(e=>e.hidden=e.id!=="sub-"+n);toTop();
   navPush({t:"sub",sy,close:()=>closeSubUI(sy)},"#set/"+n);
   if(n==="groups")loadGroups();
   if(n==="about")loadAct();
