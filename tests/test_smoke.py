@@ -6087,3 +6087,8 @@ def test_activity_marks_quiet_hours():
     assert quiet_hours({"quiet_start": 23, "quiet_end": 2}) == [0, 1, 23]
     assert quiet_hours({"quiet_start": 1, "quiet_end": 3}) == [1, 2]
     assert isinstance(c.get("/api/activity", headers=AUTH).json()["quiet"], list)
+
+
+def test_activity_range_toggle():
+    html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert "ACTD" in html and "/api/activity?days=" in html and "data-d=" in html
