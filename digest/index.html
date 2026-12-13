@@ -2058,7 +2058,7 @@ $("#s-profile").oninput=e=>{SET.profile=e.target.value;saveSet()};
 $("#s-defmode").onchange=e=>{tick();SET.default_mode=e.target.value;saveSet()};
 $("#s-hour").onchange=e=>{SET.digest_hour=+e.target.value;saveSet()};
 $("#s-full").onclick=async e=>{const el=e.currentTarget;if(!await sure("完整重新整理最近 24 小时的消息？已完成和置顶的事项会保留。","重新整理",1))return;tick();busy(el,"整理中…",async()=>{
-  try{const r=await api("/api/digest",{hours:24,full:true});const x=r.stats||{};toast(`完成：送模型 ${x.sent||0} 条 · 调用 ${x.calls||0} 次 · ${secsN(x)} 秒`);ST=null;$("#st-calls span").textContent=callsText(await api("/api/state"))}
+  try{const r=await api("/api/digest",{hours:24,full:true});const x=r.stats||{};toast(`完成：送模型 ${x.sent||0} 条 · 调用 ${x.calls||0} 次 · 用时 ${secsN(x)} 秒`);ST=null;$("#st-calls span").textContent=callsText(await api("/api/state"))}
   catch(err){toast("失败："+why(err))}})};
 $("#s-auto").onchange=e=>{tick();SET.auto_on=e.target.checked;saveSet();setTimeout(()=>pollRev(),ms(.6))};
 $("#s-hour2").onchange=e=>{SET.digest_hour2=+e.target.value;saveSet()};
