@@ -55,7 +55,8 @@ def vapid_keys() -> tuple[str, str]:
 def _wp_send(sub: dict, data: str, priv: str, urgency: str = "high"):
     """真正发一条 Web Push（同步，放线程里跑）。测试里替换掉它。"""
     from pywebpush import webpush
-    return webpush(sub, data, vapid_private_key=priv, vapid_claims={"sub": VAPID_SUB}, ttl=86400, timeout=10,
+    ttl = 7200 if urgency == "high" else 43200  # 手机关机/没网时推送服务代存：紧急的 2 小时后作废，普通的 12 小时，不再隔天才冒出来
+    return webpush(sub, data, vapid_private_key=priv, vapid_claims={"sub": VAPID_SUB}, ttl=ttl, timeout=10,
                    headers={"Urgency": urgency})
 
 
