@@ -57,7 +57,7 @@ def parse_due(text: str, now: datetime) -> datetime | None:
         if re.search(r"下(?:个)?月中", t) or d15.date() < now.date():
             d15 = (now.replace(day=28) + timedelta(days=4)).replace(day=15, hour=0, minute=0, second=0, microsecond=0)
         day = d15
-    if day is None and re.search(r"(?:本|这个?)?月内|下(?:个)?月初", t):  # 「本月内」=本月最后一天；「下月初」=下月1号
+    if day is None and re.search(r"(?:本|这个?)?月内|月初", t):  # 「本月内」=本月最后一天；「下月初」「月初」=下月1号（月初多半已过）
         nxt = (now.replace(day=28) + timedelta(days=4)).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
         day = nxt if "月初" in t else nxt - timedelta(days=1)
     if day is None:  # 「12.20前」「12.20」点号日期（只认月 1-12、日 1-31，且后面不是数字，免得吃掉小数）
