@@ -845,11 +845,12 @@ const SCR=f=>()=>scrollBy({top:innerHeight*f,behavior:SMOOTH()});
 const REFRESH=async()=>{toast("刷新中…");const ok=await(curView==="msgs"?loadChats():curView==="set"?loadSettings():load());toast(ok===false?"没刷新成功，页面上有重试":"已刷新")};
 const DOCH=()=>document.documentElement.scrollHeight;
 const pageTop=e=>e.getBoundingClientRect().top+scrollY;
-const toEnd=sm=>scrollTo({top:DOCH(),behavior:sm?SMOOTH():"auto"});
-const toTop=()=>scrollTo(0,0);
+const scrl=(top,sm)=>scrollTo({top,behavior:sm?SMOOTH():"auto"});
+const toEnd=sm=>scrl(DOCH(),sm);
+const toTop=sm=>scrl(0,sm);
 const SMOOTH=()=>matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth";
 const reveal=(el,block="center",smooth=true)=>el.scrollIntoView({block,behavior:smooth?SMOOTH():"auto"});  // 滚到可见只在这里（尊重减少动态效果）
-const KEYS={1:()=>go(TABS[0]),2:()=>go(TABS[1]),3:()=>go(TABS[2]),p:()=>tabStep(-1),n:()=>tabStep(1),t:()=>scrollTo({top:0,behavior:SMOOTH()}),b:()=>toEnd(1),j:SCR(.8),k:SCR(-.8),d:SCR(.4),u:SCR(-.4),"?":()=>toast(KEYHELP),F1:()=>toast(KEYHELP),r:REFRESH,".":REFRESH,g:()=>{go(TABS[0]);KEYS.t()},Backspace:()=>{if(NAV.length)history.back()},"/":()=>{go("msgs");const i=$("#sq");if(i)i.focus()},a:()=>{go(TABS[0]);const i=$("#q");if(i)i.focus()}};
+const KEYS={1:()=>go(TABS[0]),2:()=>go(TABS[1]),3:()=>go(TABS[2]),p:()=>tabStep(-1),n:()=>tabStep(1),t:()=>toTop(1),b:()=>toEnd(1),j:SCR(.8),k:SCR(-.8),d:SCR(.4),u:SCR(-.4),"?":()=>toast(KEYHELP),F1:()=>toast(KEYHELP),r:REFRESH,".":REFRESH,g:()=>{go(TABS[0]);KEYS.t()},Backspace:()=>{if(NAV.length)history.back()},"/":()=>{go("msgs");const i=$("#sq");if(i)i.focus()},a:()=>{go(TABS[0]);const i=$("#q");if(i)i.focus()}};
 /* 别名表：同一动作的多个按键只在此登记，不再各写一个函数 */
 for(const[t,ks]of Object.entries({g:"0`",2:"mov",3:",ec",p:["[","<","-","h","ArrowLeft"],n:["]",">","=","l","ArrowRight"],t:["Home","^"],b:["End","$"],j:[" ","PageDown","ArrowDown"],k:["PageUp","ArrowUp","w"],"/":"sfq",a:"i",Backspace:["x","z","Delete"],r:["."]}))for(const k of ks)KEYS[k===" "?"Space":k]=KEYS[t];
 
@@ -1165,7 +1166,7 @@ function bindHome(m){
   once($("#morelinks"),b=>b.addEventListener("click",e=>{$("#links").classList.add("all");e.currentTarget.remove()}));
   bindAts();
   $$(".stat[data-go]").forEach(b=>{if(b._b)return;b._b=1;b.onclick=()=>{tick();const sec=$(`[data-sec="${b.dataset.go}"]`)||$('[data-sec="todo"]');
-    if(sec)window.scrollTo({top:pageTop(sec)-12,behavior:SMOOTH()})}});
+    if(sec)scrl(pageTop(sec)-12,1)}});
   $$(".g").forEach(b=>{if(b._b)return;b._b=1;
     b.onclick=e=>{if(e.target.closest(".gm")){e.stopPropagation();modeSheet(b.dataset.src,b.dataset.chat);return}tick();openChat(b.dataset.chat,null,b.dataset.src)};
     longPress(b,()=>modeSheet(b.dataset.src,b.dataset.chat));
