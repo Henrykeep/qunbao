@@ -319,3 +319,10 @@ def test_push_sub_rejects_bad_keys():
     for bad in ({"p256dh": "short", "auth": s["keys"]["auth"]}, {"p256dh": s["keys"]["p256dh"], "auth": "!!"},
                 {"p256dh": s["keys"]["p256dh"], "auth": "x" * 40}):
         assert c.post("/api/push/sub", headers=AUTH, json={"endpoint": s["endpoint"], "keys": bad}).status_code == 400
+
+
+def test_fit_payload_under_limit():
+    import webpush
+    d = webpush._fit({"title": "群" * 50, "body": "长" * 5000, "url": "/"})
+    assert len(d.encode()) <= webpush.MAX_PAYLOAD
+    assert webpush._fit({"title": "t", "body": "b"}) == '{"title": "t", "body": "b"}'
