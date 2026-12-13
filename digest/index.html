@@ -879,6 +879,7 @@ const sv=(el,k,v)=>v==null?el.style.removeProperty(k):el.style.setProperty(k,v);
 const avEl=(n,c="av",x="")=>`<div class="${c}" style="--c:${avc(n)}">${first(n)}${x}</div>`;
 const first=s=>esc([...String(s||"?")].find(c=>!/[\s·@]/.test(c))||"?");
 const tick=()=>navigator.vibrate&&navigator.vibrate(8);
+const sure=q=>confirm(q);  // 所有「确定吗」二次确认只在这里（以后统一换成站内对话框只改一处）
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsJson=(k,d)=>{try{const v=JSON.parse(lsGet(k));return Array.isArray(d)&&!Array.isArray(v)?d:(v??d)}catch(e){return d}};  // 值损坏也不抛错
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}, lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}}, lsPut=(k,v)=>lsSet(k,JSON.stringify(v)), lsClear=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith("qb_")).forEach(lsDel)}catch(e){}};  // 隐私模式/存满会抛错：本地偏好写不进去不能打断主流程
@@ -2030,7 +2031,7 @@ fill("#s-hour",hs.map(([h,l])=>[h,"每天 "+l]),s.digest_hour);fill("#s-hour2",[
 async function loadExpired(){
   try{const R=await api("/api/expired"),L=R.items;const on=L.length>0;["#exp-gl","#expbox","#exp-gd"].forEach(i=>{$(i).hidden=!on});
     $("#expbox").innerHTML=L.map((x,i)=>`<div class="row"><span class="rl">${esc(x.title)}<small>${esc(x.chat)} · ${ago(x.ts)}收起</small></span><button class="btn ghost" data-i="${i}">恢复</button></div>`).join("")+(L.length>1?`<div class="row"><span class="rl"><small>共 ${R.total} 条</small></span><button class="btn ghost" id="exp-all">全部恢复</button></div>`:"");
-    const ea=$("#exp-all");if(ea)ea.onclick=()=>R.total>=5&&!confirm(`把 ${R.total} 条没截止的待办全放回首页？`)?0:busy(ea,"恢复中…",async()=>{
+    const ea=$("#exp-all");if(ea)ea.onclick=()=>R.total>=5&&!sure(`把 ${R.total} 条没截止的待办全放回首页？`)?0:busy(ea,"恢复中…",async()=>{
       try{const r=await api("/api/expired/restore",{});toast(`已放回首页 ${r.n} 条`)}catch(e){failT("没恢复完",e)}
       loadExpired()});
     $$("#expbox button[data-i]").forEach(b=>b.onclick=()=>busy(b,"恢复中…",async()=>{
@@ -2042,7 +2043,7 @@ async function loadExpired(){
 $("#s-profile").oninput=e=>{SET.profile=e.target.value;saveSet()};
 $("#s-defmode").onchange=e=>{tick();SET.default_mode=e.target.value;saveSet()};
 $("#s-hour").onchange=e=>{SET.digest_hour=+e.target.value;saveSet()};
-$("#s-full").onclick=e=>{if(!confirm("完整重新整理最近 24 小时的消息？已完成和置顶的事项会保留。"))return;tick();busy(e.currentTarget,"整理中…",async()=>{
+$("#s-full").onclick=e=>{if(!sure("完整重新整理最近 24 小时的消息？已完成和置顶的事项会保留。"))return;tick();busy(e.currentTarget,"整理中…",async()=>{
   try{const r=await api("/api/digest",{hours:24,full:true});const x=r.stats||{};toast(`完成：送模型 ${x.sent||0} 条 · 调用 ${x.calls||0} 次 · ${(+x.secs||0).toFixed(1)} 秒`);ST=null;$("#st-calls span").textContent=callsText(await api("/api/state"))}
   catch(err){toast("失败："+why(err))}})};
 $("#s-auto").onchange=e=>{tick();SET.auto_on=e.target.checked;saveSet();setTimeout(()=>pollRev(),ms(.6))};
@@ -2128,7 +2129,7 @@ async function wpTest(first){
   catch(e){toast(why(e))}
 }
 async function wpOff(){
-  if(!confirm("这台设备不再接收群报通知？"))return;
+  if(!sure("这台设备不再接收群报通知？"))return;
   const sub=WP.sub;
   try{
     if(sub){await api("/api/push/sub",{endpoint:sub.endpoint},"DELETE");await sub.unsubscribe()}
@@ -2214,7 +2215,7 @@ const wake=()=>{if(document.hidden){saveSet.flush();return}pollRev();refreshQuie
 document.addEventListener("visibilitychange",wake);
 window.addEventListener("pageshow",e=>{if(e.persisted)wake()});// 从后退缓存恢复也要补拉
 /* 退出类操作（踢其他设备/退出本机）共用：确认→POST→服务器没确认就报错，不动本地 */
-const sessionOut=(sel,ask,doing,url,fail,done)=>{$(sel).onclick=async e=>{if(!confirm(ask))return;
+const sessionOut=(sel,ask,doing,url,fail,done)=>{$(sel).onclick=async e=>{if(!sure(ask))return;
   await busy(e.currentTarget,doing,async()=>{const r=await probe(typeof url==="function"?url():url,{method:"POST"});
     if(!r||r.status>=500)throw new Error(fail);if(r.status===401)return toLogin();await done(r)})}};
 sessionOut("#s-kick","让除本机外的所有设备退出登录？","处理中…","/api/logout?others=1","没成功，连上网再试",async r=>{const n=(await r.json().catch(()=>({}))).n|0;toast(n?`已让 ${n} 个其他登录下线`:"没有其他设备登录")});
