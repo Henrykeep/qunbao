@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.261"
+VERSION = "0.44.262"
 
 
 
@@ -2303,7 +2303,7 @@ async def _fire_due_reminder(t, now, n, s):
     if not due or not (remind_start(due, n, s) <= now <= due):
         return False
     left = int((due - now).total_seconds() // 60)
-    when = f"{left // 60} 小时 {left % 60} 分钟" if left >= 60 else f"{left} 分钟"
+    when = "不到 1 分钟" if left < 1 else f"{left} 分钟" if left < 60 else f"{left // 60} 小时" + (f" {left % 60} 分钟" if left % 60 else "")  # 整点不再写「2 小时 0 分钟」
     ok = await push(f"还剩 {when}：{t.get('title', '')}", f"截止 {t.get('due')} · {t.get('chat', '')}", force=True, level="timeSensitive",
                     url=f"/#todo/{t['id']}" if t.get("id") else "", tag=f"due-{t.get('id') or todo_key(t)}", _retrying=True)
     return ok or in_quiet(s)  # 没送达就不记「已提醒」，下一轮再试（截止前一直有效）；免打扰期间已攒起来，算送达
