@@ -952,10 +952,11 @@ async function httpErrMsg(r){
 }
 async function wipeCaches(){try{await Promise.all((await caches.keys()).map(k=>caches.delete(k)))}catch(e){}}  // 离线缓存里是群消息：换会话/退出时都要清，别留给下一个用这台设备的人
 async function toLogin(full){await wipeCaches();if(full)lsClear();location.replace("/login"+(full?"":location.hash))}  // 回登录页统一出口：失效（过期/被踢）保留本机偏好；full=手动退出，连偏好一起清
-const probe=(path,o={})=>fetch(path,{...o,...(window.AbortSignal&&AbortSignal.timeout?{signal:AbortSignal.timeout(20000)}:{})}).catch(()=>null);  // 要自己看状态码的请求（探一下/退出）：带超时，网断了返回 null 而不是一直转圈
+const tmo=ms=>window.AbortSignal&&AbortSignal.timeout?AbortSignal.timeout(ms):undefined;  // 请求超时信号：旧浏览器没有就不设
+const probe=(path,o={})=>fetch(path,{...o,signal:tmo(20000)}).catch(()=>null);  // 要自己看状态码的请求（探一下/退出）：带超时，网断了返回 null 而不是一直转圈
 async function api(path,body,method){  // method 省略：有 body 为 POST，否则 GET；DELETE 等显式传
   const o=body!==undefined?{method:method||"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{};
-  if(window.AbortSignal&&AbortSignal.timeout)o.signal=AbortSignal.timeout(path.startsWith("/api/ask")?120000:40000);
+  o.signal=tmo(path.startsWith("/api/ask")?120000:40000);
   const send=()=>fetch(path,o);
   let r=await send().catch(e=>e);
   if(body===undefined&&(r instanceof Error||RETRY_HTTP.includes(r.status))){const ra=r instanceof Error?0:+r.headers.get("Retry-After")||0;await new Promise(f=>setTimeout(f,Math.min(5000,Math.max(800,ms(ra)))));r=await send().catch(e=>e)}  // 读取类请求遇到瞬时网络抖动/网关错误/限流：自动重试一次
