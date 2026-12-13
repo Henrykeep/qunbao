@@ -287,7 +287,7 @@ def test_real_pywebpush_encrypts_and_410_cleanup():
         n = asyncio.run(app_mod.webpush_all({"title": "计科2201", "body": "新待办：交实验报告", "url": "/#todo/1"}))
         assert n == 1
         path, hdr, body = next(x for x in got if x[0] == "/ok")
-        assert hdr["authorization"].lower().startswith("vapid t=") and hdr["ttl"] == "86400" and hdr["content-encoding"] == "aes128gcm"
+        assert hdr["authorization"].lower().startswith("vapid t=") and hdr["ttl"] == "7200" and hdr["content-encoding"] == "aes128gcm"
         plain = json.loads(http_ece.decrypt(body, private_key=bk, auth_secret=auth, version="aes128gcm"))
         assert plain == {"title": "计科2201", "body": "新待办：交实验报告", "url": "/#todo/1"}
         with app_mod.db() as cc:
