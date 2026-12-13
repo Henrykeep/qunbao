@@ -67,6 +67,20 @@ def _wp_status(ex) -> int:
 MAX_FAILS = 30  # 连续失败这么多次才删：偶发网络错误不会误删好订阅（成功一次就清零）
 
 
+MAX_PAYLOAD = 3800  # 推送服务单条上限约 4078 字节（中文 3 字节一个字），超了会被 413 拒收
+
+
+def _fit(payload: dict) -> str:
+    """序列化并保证不超上限：太长就截短正文（标题也兜底），不然整条被拒还会算进「订阅失效」。"""
+    p = dict(payload)
+    data = json.dumps(p, ensure_ascii=False)
+    for k in ("body", "title"):
+        while len(data.encode()) > MAX_PAYLOAD and len(str(p.get(k) or "")) > 20:
+            p[k] = str(p[k])[:max(20, len(str(p[k])) - max(10, (len(data.encode()) - MAX_PAYLOAD) // 3 + 1))].rstrip() + "…"
+            data = json.dumps(p, ensure_ascii=False)
+    return data
+
+
 async def webpush_all(payload: dict, endpoint: str = "") -> int:
     """给所有订阅的设备（或指定的那一台）发一条，返回成功台数。失效的订阅自动删除。"""
     with db() as c:
@@ -79,7 +93,7 @@ async def webpush_all(payload: dict, endpoint: str = "") -> int:
     except Exception as ex:
         log.warning("Web Push 密钥不可用: %s", ex)
         return 0
-    data = json.dumps(payload, ensure_ascii=False)
+    data = _fit(payload)
 
     def one(r):
         try:
