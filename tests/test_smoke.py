@@ -5987,3 +5987,14 @@ def test_expired_session_clears_offline_cache():
 def test_sw_does_not_cache_redirected():
     sw = open(os.path.join(os.path.dirname(__file__), "..", "digest", "sw.js"), encoding="utf-8").read()
     assert "!res.redirected" in sw
+
+
+def test_webpush_ttl_by_urgency(monkeypatch):
+    import sys, types
+    got = []
+    m = types.ModuleType("pywebpush")
+    m.webpush = lambda *a, **k: got.append(k["ttl"])
+    monkeypatch.setitem(sys.modules, "pywebpush", m)
+    from digest import webpush as w
+    w._wp_send({}, "x", "k", "high"); w._wp_send({}, "x", "k", "normal")
+    assert got == [7200, 43200]
