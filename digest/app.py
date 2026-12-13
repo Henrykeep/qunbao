@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.215"
+VERSION = "0.44.216"
 
 
 
@@ -605,7 +605,7 @@ async def push(title: str, body: str, key: str = "", force=False, test=False, le
                                  key.split("|", 1)[1] if "|" in key else "", dedupe=not test, once=test)  # 按群分组，iOS 通知中心里同群叠在一起
     if web and level != "passive":
         ok_w = await webpush_all({"title": title[:60], "body": body[:300], "url": path, "tag": tag or key or "",
-                                  "badge": open_todo_count(s)}) > 0
+                                  "badge": open_todo_count(s)}, urgent=level not in ("active", "passive")) > 0
     if not test:
         push_track(ok_b or ok_w)
     if not (ok_b or ok_w):
