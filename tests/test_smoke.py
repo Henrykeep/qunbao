@@ -6022,3 +6022,10 @@ def test_parse_due_holidays():
     for s, want in (("春节前交", (2027, 2, 6)), ("除夕前", (2027, 2, 5)), ("中秋节前", (2027, 9, 15)), ("五一前交", (2027, 5, 1)), ("清明前", (2027, 4, 5))):
         d = t.parse_due(s, now)
         assert d and (d.year, d.month, d.day) == want, s
+
+
+def test_parse_due_dusk():
+    from datetime import datetime
+    from todo_match import parse_due
+    n = datetime(2026, 12, 14, 0, 30)
+    assert parse_due("明天傍晚", n) == datetime(2026, 12, 15, 18, 0)
