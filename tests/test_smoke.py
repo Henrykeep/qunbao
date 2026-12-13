@@ -3558,7 +3558,8 @@ def test_logout_clears_local_cache():
     i = html.index('sessionOut("#s-logout"')
     seg = html[i:i + 700]
     assert "toLogin(true)" in seg
-    assert 'startsWith("qb_")' in html.split("async function toLogin(")[1][:200]
+    assert "lsClear()" in html.split("async function toLogin(")[1][:200]
+    assert 'startsWith("qb_")' in html.split("lsClear=")[1][:200]
 
 
 def test_bark_drops_current_year_in_dates():
