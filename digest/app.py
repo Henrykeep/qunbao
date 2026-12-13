@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.209"
+VERSION = "0.44.210"
 
 
 
@@ -3796,7 +3796,7 @@ async def login(req: Request):
 
 
 @app.post("/api/logout")
-def logout(req: Request, others: int = 0):
+def logout(req: Request, others: int = 0, endpoint: str = ""):
     tok = req.cookies.get(COOKIE, "")
     if others:  # 手机丢了/借给别人登录过：踢掉其余设备，本机保持登录
         if not _session_ok(req):
@@ -3804,6 +3804,8 @@ def logout(req: Request, others: int = 0):
         with db() as c:
             n = c.execute("DELETE FROM sessions WHERE h!=?", (_h(tok),)).rowcount
         return {"ok": True, "n": n}
+    if endpoint and _session_ok(req):  # 退出时一并注销这台设备的通知订阅，别在已退出的手机上继续弹群消息
+        push_unsub_ep(endpoint[:1000])
     if tok:
         with db() as c:
             c.execute("DELETE FROM sessions WHERE h=?", (_h(tok),))
