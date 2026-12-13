@@ -147,7 +147,7 @@ def parse_due(text: str, now: datetime) -> datetime | None:
             hh, mm = 18, 0
         elif re.search(r"午饭|午休", t):
             hh, mm = 12, 0
-        elif re.search(r"下班|放学|晚饭|下课", t):
+        elif re.search(r"下班|放学|晚饭|下课|傍晚", t):
             hh, mm = 18, 0
         elif "晚自习" in t:
             hh, mm = 19, 0
