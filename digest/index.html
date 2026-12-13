@@ -1580,8 +1580,8 @@ async function loadAct(){
   const el=$("#actbox");if(!el)return;
   try{const a=await api("/api/activity");
   if(!a.total){el.innerHTML='<div class="row"><span class="rl">还没有足够的消息</span></div>';return}
-  const mx=Math.max(...a.hours,1),pk=a.hours.indexOf(mx),qh=new Set(a.quiet),qn=a.hours.reduce((t,n,h)=>t+(qh.has(h)?n:0),0);
-  el.innerHTML=`<div class="act"><div class="bars">${a.hours.map((n,h)=>`<i class="${n===mx?'pk ':''}${qh.has(h)?'qh':''}" title="${h}点 ${n}条" style="--h:${Math.round(n/mx*100)}%"></i>`).join("")}</div><div class="ax"><span>0时</span><span>12时</span><span>23时</span></div><div class="tp">近 ${a.days} 天共 ${a.total} 条，平均每天 ${Math.round(a.total/a.days)} 条；最集中在 ${pk} 点（${mx} 条）${qh.size?`<br>灰色是免打扰时段，这段时间来了 ${qn} 条（${Math.round(qn/a.total*100)}%）`:""}<br>最吵的群（点一下调整提醒方式）：<br>${a.top.map(t=>`<button class="chip topg" data-src="${esc(t.source)}" data-chat="${esc(t.chat)}">${esc(t.chat)} ${t.n}${t.mode&&t.mode!=="normal"?` · ${MODE[t.mode][0]}`:""}</button>`).join(" ")}</div></div>`;
+  const mx=Math.max(...a.hours,1),pk=a.hours.indexOf(mx),qh=new Set(a.quiet),qn=a.hours.reduce((t,n,h)=>t+(qh.has(h)?n:0),0);const nt=a.hours.slice(0,7).reduce((t,n)=>t+n,0);
+  el.innerHTML=`<div class="act"><div class="bars">${a.hours.map((n,h)=>`<i class="${n===mx?'pk ':''}${qh.has(h)?'qh':''}" title="${h}点 ${n}条" style="--h:${Math.round(n/mx*100)}%"></i>`).join("")}</div><div class="ax"><span>0时</span><span>12时</span><span>23时</span></div><div class="tp">近 ${a.days} 天共 ${a.total} 条，平均每天 ${Math.round(a.total/a.days)} 条；最集中在 ${pk} 点（${mx} 条）${qh.size?`<br>灰色是免打扰时段，这段时间来了 ${qn} 条（${Math.round(qn/a.total*100)}%）`:nt/a.total>=.15?`<br>深夜 0–6 点来了 ${nt} 条（${Math.round(nt/a.total*100)}%），还没设免打扰，可在「定时、提醒与免打扰」里设好`:""}<br>最吵的群（点一下调整提醒方式）：<br>${a.top.map(t=>`<button class="chip topg" data-src="${esc(t.source)}" data-chat="${esc(t.chat)}">${esc(t.chat)} ${t.n}${t.mode&&t.mode!=="normal"?` · ${MODE[t.mode][0]}`:""}</button>`).join(" ")}</div></div>`;
   $$("#actbox .topg").forEach(b=>b.onclick=()=>{tick();modeSheet(b.dataset.src,b.dataset.chat)})}catch(e){failBox(el,"活跃时段加载失败",e,loadAct)}
 }
 function renderChats(){
