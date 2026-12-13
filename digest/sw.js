@@ -1,7 +1,10 @@
-const C="qunbao-v0.44.204",MAXC=40;
+const C="qunbao-v0.44.205",MAXC=40;
 /* 离线缓存只留最近 MAXC 条（消息按群/分页各一条，不限会越积越多） */
 /* 核心页（首页壳/状态/摘要/群列表）永远不被挤掉：逛了很多群后断网，首页和今日仍在；只淘汰最旧的群消息分页 */
-const core=u=>{const p=new URL(u).pathname;return p==="/"||p==="/icon.png"||p==="/manifest.json"||p.startsWith("/api/state")||p.startsWith("/api/digest")||p==="/api/chats"};
+const CORE=p=>p==="/"||p==="/icon.png"||p==="/manifest.json"||p.startsWith("/api/state")||p.startsWith("/api/digest")||p==="/api/chats";
+const core=u=>CORE(new URL(u).pathname);
+/* 哪些 GET 走离线缓存：核心页 + 群消息分页/群简报（只此一处，淘汰与拦截共用） */
+const cached=p=>CORE(p)||p.startsWith("/api/messages")||p==="/api/chat_brief";
 const put=(r,res)=>caches.open(C).then(c=>c.put(r,res).then(()=>c.keys()).then(ks=>{const old=ks.filter(k=>!core(k.url));return Promise.all(old.slice(0,Math.max(0,old.length-MAXC)).map(k=>c.delete(k)))}));
 /* 连不上服务器时返回的缓存副本打上标记，页面据此提示「显示的是旧内容」（手机有网但服务器挂了也算） */
 const stale=m=>{const h=new Headers(m.headers);h.set("X-From-Cache","1");return m.blob().then(b=>new Response(b,{status:m.status,headers:h}))};
@@ -10,7 +13,7 @@ self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.
 self.addEventListener("fetch",e=>{
   const r=e.request,u=new URL(r.url);
   if(r.method!=="GET"||u.origin!==location.origin)return;
-  if(!(u.pathname==="/"||u.pathname==="/icon.png"||u.pathname==="/manifest.json"||u.pathname.startsWith("/api/state")||u.pathname.startsWith("/api/digest")||u.pathname.startsWith("/api/messages")||u.pathname==="/api/chats"||u.pathname==="/api/chat_brief"))return;
+  if(!cached(u.pathname))return;
   const back=res=>caches.match(r).then(m=>m?stale(m):res||new Response("离线且无缓存",{status:503}));  // 没网/服务器重启（网关返回 5xx）都退回缓存副本，没有缓存才原样给错误
   e.respondWith(fetch(r).then(res=>{if(res.ok&&res.status===200){e.waitUntil(put(r,res.clone()))}return res.status>=500?back(res):res}).catch(()=>back()));
 });
