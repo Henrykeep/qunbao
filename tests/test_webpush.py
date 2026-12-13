@@ -94,6 +94,16 @@ def test_gone_subscriptions_removed(clean):
     assert left == {EP + "3": 1, EP + "4": 0}       # 404/410 自动删除；临时 500 只记一次失败
 
 
+def test_chronically_failing_subscription_dropped(clean):
+    sent, fake = clean
+    c.post("/api/push/sub", headers=AUTH, json=sub(1))
+    fake.codes = {EP + "1": 500}
+    with app_mod.db() as cc:
+        cc.execute("UPDATE push_subs SET fails=?", (app_mod._wp.MAX_FAILS - 1,))
+    asyncio.run(app_mod.webpush_all({"title": "t", "body": "b", "url": "/"}))
+    assert app_mod.push_sub_count() == 0
+
+
 def test_push_sends_web_and_bark_with_same_rules(clean, monkeypatch):
     sent, _ = clean
     bark = []
