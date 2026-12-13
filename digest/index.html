@@ -1595,9 +1595,10 @@ function renderChats(){
   const L=ONLYNEW==="at"?L0.filter(c=>c.mode!=="off"&&unreadAts(c)):ONLYNEW?L0.filter(hasNew):L0;
   const total=L.reduce((a,c)=>a+c.n,0);$("#chatsum").textContent=`${L.length} 个群 · ${total} 条`;
   if(!L.length&&SRCF==="微信"){
-    $("#clist").innerHTML=`<div class="emptywx card fade"><div class="big">微信还没接上</div><p>用一台旧安卓机登录微信小号，把通知转发给群报，微信群就会和 QQ 群出现在一起。</p><button class="btn" id="towx">去设置接入</button></div>`;
+    $("#clist").innerHTML=`<div class="emptywx card fade"><div class="big">微信还没接上</div><p>用一台旧安卓机登录微信小号，把通知转发给群报，微信群就会和 QQ 群出现在一起。</p><button class="btn" id="towx">去设置接入</button>${CHATS.length?'<button class="btn line" id="allsrc">看全部群</button>':""}</div>`;
+    $("#allsrc")?.addEventListener("click",()=>{tick();SRCF="";lsSet("qb_src","");renderChats()});
     $("#towx").onclick=()=>{tick();go("set");openSub("conn");$("#wx-how").open=true;setTimeout(()=>reveal($("#wxsec"),"nearest"),ms(.25))};return}
-  if(!L.length&&SRCF==="QQ"){$("#clist").innerHTML=emptyBox("QQ 还没有消息","登录 NapCat 并设置上报地址后，QQ 群会出现在这里");return}
+  if(!L.length&&SRCF==="QQ"){$("#clist").innerHTML=emptyBox("QQ 还没有消息","登录 NapCat 并设置上报地址后，QQ 群会出现在这里",CHATS.length?'<button class="btn line" id="allsrc">看全部群</button>':"");$("#allsrc")?.addEventListener("click",()=>{tick();SRCF="";lsSet("qb_src","");renderChats()});return}
   const PVICON={图片:"🖼",语音:"🎤",视频:"🎬",文件:"📎",聊天记录:"🗂",红包:"🧧",位置:"📍",名片:"👤",卡片:"🔖",表情:"😀",动画表情:"😀",转账:"💰",小程序:"🧩",链接:"🔗",投票:"🗳",接龙:"📝",公告:"📢"};
   const prev=t=>String(t||"").replace(/```\w*/g,"").replace(/https?:\/\/(?:www\.)?([^\/\s?#]+)[^\s]*/gi,"🔗$1").replace(/(\[[^\[\]]{1,4}\])(?:\s*\1)+/g,(m,a)=>a+"×"+(m.split(a).length-1)).replace(/\[(图片|语音|视频|文件|聊天记录|红包|位置|名片|卡片|表情|动画表情|转账|小程序|链接|投票|接龙|公告)\]/g,(m,k)=>PVICON[k]+k).replace(/@(?:全体成员|all)\s*/gi,"📢").replace(/([\u4e00-\u9fa5!！?？。.~～])\1{3,}/g,"$1$1$1").replace(/\s+/g," ").trim();  // 「哈哈哈哈哈哈」「？？？？？」叠字折成三个；@全体成员 缩成 📢；长网址只剩域名；连发的 [图片][图片][图片] 折成 [图片]×3；占位换成图标一眼分清
   const tr=c=>chatTier(c.mode,c.open||0,unreadAts(c));
