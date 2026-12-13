@@ -984,7 +984,7 @@ def test_hotfix_0304_layout_css():
     assert "repeat(2,minmax(0,1fr))" in h and "repeat(3,minmax(0,1fr))" in h
     assert not _re.search(r"grid-template-columns:[^;}]*(?<!,)\b1fr", h.replace("minmax(0,1fr)", ""))
     assert ".g .gn{flex:1;min-width:0" in h
-    assert "body{overflow-x:clip}" in h and "html,body{max-width:100%;overflow-x:hidden" not in h
+    assert "body{overflow-x:clip;" in h and "html,body{max-width:100%;overflow-x:hidden" not in h
     assert "--dockh" in h and "imgGone" in h and "this.remove()" not in h
     sw = open(os.path.join(os.path.dirname(__file__), "..", "digest", "sw.js"), encoding="utf-8").read()
     assert f'qunbao-v{app_mod.VERSION}"' in sw
