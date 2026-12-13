@@ -92,7 +92,8 @@ async def webpush_all(payload: dict, endpoint: str = "") -> int:
             if code in (404, 410):
                 return "gone"
             log.warning("Web Push 失败: %s", code or ex)
-            return "err"
+            # 只有 4xx（密钥/订阅本身有问题，429 除外）才计入失效；超时、断网、推送服务 5xx/限流是对方的事，不能因此删订阅
+            return "err" if 400 <= code < 500 and code != 429 else "soft"
     res = await asyncio.gather(*(asyncio.to_thread(one, r) for r in subs))
     now = int(_clock())
     with db() as c:
