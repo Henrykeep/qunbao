@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.259"
+VERSION = "0.44.260"
 
 
 
@@ -2490,6 +2490,10 @@ RETENTION = [
 ]
 
 
+class DBCorrupt(RuntimeError):
+    """快照自检没过：数据库本身疑似损坏（不是磁盘/权限的小毛病）。"""
+
+
 def backup_db(keep=None):
     """每天一份数据库快照（sqlite 在线备份，不阻塞写入）放在数据库同目录 backups/，只留最近 keep 份；失败不影响主流程。"""
     import sqlite3 as _sq
@@ -2516,7 +2520,7 @@ def backup_db(keep=None):
         finally:
             chk.close()
         if not ok:
-            raise RuntimeError("backup quick_check failed")
+            raise DBCorrupt("backup quick_check failed")
         os.replace(tmp, dst)
     finally:
         with contextlib.suppress(OSError):
@@ -2743,7 +2747,8 @@ def prune_db(now=None):
     try:
         backup_db()
     except Exception as e:
-        _log.warning("数据库备份失败: %s", e); probs.append("数据库备份失败（%s）" % str(e)[:60])
+        _log.warning("数据库备份失败: %s", e)
+        probs.append("数据库自检没通过，疑似损坏。旧快照原样保留，不会被覆盖；请在服务器上用 digest/restore.py 从最近的快照恢复" if isinstance(e, DBCorrupt) else "数据库备份失败（%s）" % str(e)[:60])
     shrink_db()
     free = disk_free_mb()
     if free is not None and free < 500:
