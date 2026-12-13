@@ -1,4 +1,4 @@
-const C="qunbao-v0.44.206",MAXC=40;
+const C="qunbao-v0.44.207",MAXC=40;
 /* 离线缓存只留最近 MAXC 条（消息按群/分页各一条，不限会越积越多） */
 /* 核心页（首页壳/状态/摘要/群列表）永远不被挤掉：逛了很多群后断网，首页和今日仍在；只淘汰最旧的群消息分页 */
 const CORE=p=>p==="/"||p==="/icon.png"||p==="/manifest.json"||p.startsWith("/api/state")||p.startsWith("/api/digest")||p==="/api/chats";
@@ -14,8 +14,8 @@ self.addEventListener("fetch",e=>{
   const r=e.request,u=new URL(r.url);
   if(r.method!=="GET"||u.origin!==location.origin)return;
   if(!cached(u.pathname))return;
-  /* 会话过期时 / 会 303 到登录页：被重定向的响应不缓存，免得登录页被当成首页存下 */
   const back=res=>caches.match(r).then(m=>m?stale(m):res||new Response("离线且无缓存",{status:503}));  // 没网/服务器重启（网关返回 5xx）都退回缓存副本，没有缓存才原样给错误
+  /* 会话过期时 / 会 303 到登录页：被重定向的响应不缓存，免得登录页被当成首页存下 */
   e.respondWith(fetch(r).then(res=>{if(res.ok&&res.status===200&&!res.redirected){e.waitUntil(put(r,res.clone()))}return res.status>=500?back(res):res}).catch(()=>back()));
 });
 /* Web Push：服务器发来的通知。iOS 要求每条推送都必须弹出通知，不能静默 */
@@ -32,7 +32,9 @@ self.addEventListener("push",e=>{
 /* 点通知：已经开着群报就切过去并定位到那件待办 / 那个群；没开就打开 */
 self.addEventListener("notificationclick",e=>{
   e.notification.close();
-  const url=new URL((e.notification.data&&e.notification.data.url)||"/",self.location.origin).href;
+  /* 推送里的网址只认本站：被塞进外站地址时退回首页，不跟着跳出去 */
+  let u=new URL((e.notification.data&&e.notification.data.url)||"/",self.location.origin);if(u.origin!==self.location.origin)u=new URL("/",self.location.origin);
+  const url=u.href;
   e.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(ws=>{
     const w=ws.find(x=>new URL(x.url).origin===self.location.origin);
     if(w){w.postMessage({type:"qb-nav",url});return w.focus().catch(()=>{})}
