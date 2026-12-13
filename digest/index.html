@@ -851,6 +851,7 @@ const KEYHELP=["快捷键：1今日 2原文 3设置","[ ] 切页","/ 搜索","a 
 const SCR=f=>()=>scrollBy({top:innerHeight*f,behavior:SMOOTH()});
 const REFRESH=async()=>{toast("刷新中…");const ok=await(curView==="msgs"?loadChats():curView==="set"?loadSettings():load());toast(ok===false?"没刷新成功，页面上有重试":"已刷新")};
 const SMOOTH=()=>matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth";
+const reveal=(el,block="center",smooth=true)=>el.scrollIntoView({block,behavior:smooth?SMOOTH():"auto"});  // 滚到可见只在这里（尊重减少动态效果）
 const KEYS={1:()=>go(TABS[0]),2:()=>go(TABS[1]),3:()=>go(TABS[2]),p:()=>tabStep(-1),n:()=>tabStep(1),t:()=>scrollTo({top:0,behavior:SMOOTH()}),b:()=>scrollTo({top:document.documentElement.scrollHeight,behavior:SMOOTH()}),j:SCR(.8),k:SCR(-.8),d:SCR(.4),u:SCR(-.4),"?":()=>toast(KEYHELP),F1:()=>toast(KEYHELP),r:REFRESH,".":REFRESH,g:()=>{go(TABS[0]);KEYS.t()},Backspace:()=>{if(NAV.length)history.back()},"/":()=>{go("msgs");const i=$("#sq");if(i)i.focus()},a:()=>{go(TABS[0]);const i=$("#q");if(i)i.focus()}};
 /* 别名表：同一动作的多个按键只在此登记，不再各写一个函数 */
 for(const[t,ks]of Object.entries({g:"0`",2:"mov",3:",ec",p:["[","<","-","h","ArrowLeft"],n:["]",">","=","l","ArrowRight"],t:["Home","^"],b:["End","$"],j:[" ","PageDown","ArrowDown"],k:["PageUp","ArrowUp","w"],"/":"sfq",a:"i",Backspace:["x","z","Delete"],r:["."]}))for(const k of ks)KEYS[k===" "?"Space":k]=KEYS[t];
@@ -1478,7 +1479,7 @@ async function ask(q,scope,opts={}){
   openAsk(scope||ASKSCOPE);
   const qa=document.createElement("div");
   qa.innerHTML=`<div class="qq fade">${esc(q)}</div><div class="aa">${skel("line")}${skel("line2")}</div>`;
-  $("#ti").appendChild(qa);setTimeout(()=>qa.scrollIntoView({behavior:SMOOTH(),block:"start"}),ms(.05));
+  $("#ti").appendChild(qa);setTimeout(()=>reveal(qa,"start"),ms(.05));
   const a=qa.querySelector(".aa"),hist=histLoad();
   try{const r=await api("/api/ask",{q,chat:ASKSCOPE.chat,source:ASKSCOPE.source,since_id:opts.since||0,
       history:hist.flatMap(x=>[{role:"user",content:x.q},{role:"assistant",content:x.a}])});
@@ -1564,7 +1565,7 @@ function renderChats(){
   const total=L.reduce((a,c)=>a+c.n,0);$("#chatsum").textContent=`${L.length} 个群 · ${total} 条`;
   if(!L.length&&SRCF==="微信"){
     $("#clist").innerHTML=`<div class="emptywx card fade"><div class="big">微信还没接上</div><p>用一台旧安卓机登录微信小号，把通知转发给群报，微信群就会和 QQ 群出现在一起。</p><button class="btn" id="towx">去设置接入</button></div>`;
-    $("#towx").onclick=()=>{tick();go("set");openSub("conn");$("#wx-how").open=true;setTimeout(()=>$("#wxsec").scrollIntoView({behavior:SMOOTH()}),ms(.25))};return}
+    $("#towx").onclick=()=>{tick();go("set");openSub("conn");$("#wx-how").open=true;setTimeout(()=>reveal($("#wxsec"),"nearest"),ms(.25))};return}
   if(!L.length&&SRCF==="QQ"){$("#clist").innerHTML=emptyBox("QQ 还没有消息","登录 NapCat 并设置上报地址后，QQ 群会出现在这里");return}
   const PVICON={图片:"🖼",语音:"🎤",视频:"🎬",文件:"📎",聊天记录:"🗂",红包:"🧧",位置:"📍",名片:"👤",卡片:"🔖",表情:"😀",动画表情:"😀",转账:"💰",小程序:"🧩",链接:"🔗",投票:"🗳",接龙:"📝",公告:"📢"};
   const prev=t=>String(t||"").replace(/```\w*/g,"").replace(/https?:\/\/(?:www\.)?([^\/\s?#]+)[^\s]*/gi,"🔗$1").replace(/(\[[^\[\]]{1,4}\])(?:\s*\1)+/g,(m,a)=>a+"×"+(m.split(a).length-1)).replace(/\[(图片|语音|视频|文件|聊天记录|红包|位置|名片|卡片|表情|动画表情|转账|小程序|链接|投票|接龙|公告)\]/g,(m,k)=>PVICON[k]+k).replace(/@(?:全体成员|all)\s*/gi,"📢").replace(/([\u4e00-\u9fa5!！?？。.~～])\1{3,}/g,"$1$1$1").replace(/\s+/g," ").trim();  // 「哈哈哈哈哈哈」「？？？？？」叠字折成三个；@全体成员 缩成 📢；长网址只剩域名；连发的 [图片][图片][图片] 折成 [图片]×3；占位换成图标一眼分清
@@ -1698,7 +1699,7 @@ async function openChat(chat,focus,src,msgId){
 }
 /* 定位到某条消息并高亮；上方的助手卡/图片稍后撑开版面时，3 秒内持续重新居中（用户一动手就停） */
 function pinMsg(el,smooth){
-  const at=()=>el.scrollIntoView({block:"center",behavior:smooth?SMOOTH():"auto"});
+  const at=()=>reveal(el,"center",smooth);
   at();flashMsg(el);
   const ro=new ResizeObserver(()=>at()),stop=()=>{ro.disconnect();removeEventListener("touchstart",stop);removeEventListener("wheel",stop)};
   ro.observe($("#cmsgs"));ro.observe($("#brief"));addEventListener("touchstart",stop,{passive:true});addEventListener("wheel",stop,{passive:true});setTimeout(stop,ms(3));
@@ -1755,7 +1756,7 @@ const atBelow=()=>$$("#cmsgs .m.atme").filter(e=>e.getBoundingClientRect().top>w
 function updAtme(){const b=$("#toatme"),a=curView==="msgs"&&!$("#msgs-chat").hidden?atBelow():[];b.hidden=!a.length;if(a.length)b.textContent=`@我 ${a.length} 条 ↓`}
 const readLine=()=>$("#cmsgs .readline");
 function updRead(){const b=$("#toread"),l=curView==="msgs"&&!$("#msgs-chat").hidden?readLine():null;b.hidden=!l||l.getBoundingClientRect().bottom>=0}  // 分隔线已滚出屏幕上方才亮：进群先到最新，想补看再一点回去
-$("#toread").onclick=()=>{const l=readLine();if(l){tick();l.scrollIntoView({block:"start",behavior:SMOOTH()})}};
+$("#toread").onclick=()=>{const l=readLine();if(l){tick();reveal(l,"start")}};
 $("#toatme").onclick=()=>{const a=atBelow();if(a.length){tick();pinMsg(a[0],true)}};
 $("#tolatestmsg").onclick=()=>{tick();if(NXC){openChat(NXC.chat,null,NXC.source);return}window.scrollTo({top:document.documentElement.scrollHeight,behavior:SMOOTH()})};
 window.addEventListener("scroll",debounce(updToLatest,120),{passive:true});
@@ -1810,7 +1811,7 @@ function renderMsgs(ms,prepend){
 let CFI=-1,CFAUTO=0;  // 当前匹配序号；回车跳下一处，Shift+回车上一处
 function cfgo(i,quiet){const ms=$$("#cmsgs .bub mark");if(!ms.length)return;
   ms[CFI]?.classList.remove("cur");CFI=(i+ms.length)%ms.length;ms[CFI].classList.add("cur");
-  if(!quiet)ms[CFI].scrollIntoView({block:"center"});const o=$("#older");$("#cfn").textContent=`第 ${CFI+1}/${ms.length} 处`+(o&&!o.dataset.end?"（已加载部分）":"")}
+  if(!quiet)reveal(ms[CFI],"center",false);const o=$("#older");$("#cfn").textContent=`第 ${CFI+1}/${ms.length} 处`+(o&&!o.dataset.end?"（已加载部分）":"")}
 function cfind(keep){const q=$("#cfq").value.trim(),n=$("#cfn"),cur=keep?$$("#cmsgs .bub mark")[CFI]:null,host=cur?.closest(".m"),off=host?[...host.querySelectorAll("mark")].indexOf(cur):-1;CFI=-1;$("#cfbar").hidden=!q;
   $$("#cmsgs .bub").forEach(b=>{const t=b.closest(".m").dataset.t;
     b.innerHTML=(q?hlQ(t,q):hlAt(t))+(b.querySelector(".thumbs")?b.querySelector(".thumbs").outerHTML:"")});
@@ -2150,7 +2151,7 @@ function focusTodo(id,tries=0){
   const el=$(`.todo[data-ik="item:${id}"]`);
   if(!el){if(tries<32){setTimeout(()=>focusTodo(id,tries+1),ms(.25));return}toast("这件事已经处理完或过期了");return}
   if(el.classList.contains("done")){$("#todos")?.classList.remove("fold");updateProg()}
-  el.scrollIntoView({block:"center",behavior:SMOOTH()});flashMsg(el,"fresh");
+  reveal(el);flashMsg(el,"fresh");
   if(!el.classList.contains("open")){el.classList.add("open");navPush({t:"todo",el,close:()=>el.classList.remove("open")})}
 }
 (function(){const h=location.hash;if(!h)return;history.replaceState({qb:0},"",location.pathname+location.search);routeHash(h,false)})();
