@@ -1550,14 +1550,15 @@ function modeSheet(src,chat){
     $("#rdopt").onclick=()=>{tick();sheetOff($("#modeSheet"));const was=lsGet(rk);readSet(rk,cc.last_id||0);renderChats();
       toast("已标为已读",()=>{was==null?lsDel(rk):lsSet(rk,was);renderChats();updMsgDot()})}}
   const sh=$("#modeSheet");sheetOn(sh);
-  $("#pinopt").onclick=async()=>{tick();sheetOff(sh);
-    try{await api("/api/chat_pin",{source:src,chat,pin:!pinned});
-      CHATS.forEach(c=>{if(c.chat===chat&&c.source===src)c.pin=pinned?0:nowS()});
-      if(ST){ST.chat_pins=ST.chat_pins||{};const k=(src||"QQ")+"|"+chat;pinned?delete ST.chat_pins[k]:ST.chat_pins[k]=nowS()}
-      toast(pinned?"已取消置顶":"已置顶");
+  const setPin=async(on,undo)=>{  // 置顶/取消置顶一处出口：提交 → 同步本地 → 提示条带「点此撤销」放回原状
+    try{await api("/api/chat_pin",{source:src,chat,pin:on});
+      CHATS.forEach(c=>{if(c.chat===chat&&c.source===src)c.pin=on?nowS():0});
+      if(ST){ST.chat_pins=ST.chat_pins||{};const k=(src||"QQ")+"|"+chat;on?ST.chat_pins[k]=nowS():delete ST.chat_pins[k]}
+      toast(on?"已置顶":"已取消置顶",undo?()=>setPin(!on):null);
       if(curView==="msgs"&&!chatOpen())renderChats();
       if(curView==="home"){ST=null;refreshQuiet()}
     }catch(e){failT("没改成",e)}};
+  $("#pinopt").onclick=()=>{tick();sheetOff(sh);setPin(!pinned,1)};
   $$("#modeopts .modeopt[data-m]").forEach(b=>b.onclick=async()=>{tick();const m=b.dataset.m;sheetOff(sh);
     try{const was=(CHATS.find(c=>c.chat===chat&&c.source===src)||{}).mode||cur||"normal";
       await putModes([{source:src,chat,mode:was}],m,`「${chat.length>10?chat.slice(0,10)+"…":chat}」改为${MODE[m][0]}`+(m==="off"||m==="atonly"?"，不再整理":""),(m2)=>{
