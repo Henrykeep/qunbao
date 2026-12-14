@@ -899,7 +899,7 @@ const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsJson=(k,d)=>{try{const v=JSON.parse(lsGet(k));return Array.isArray(d)&&!Array.isArray(v)?d:(v??d)}catch(e){return d}};  // 值损坏也不抛错
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}, lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}}, lsPut=(k,v)=>lsSet(k,JSON.stringify(v)), lsClear=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith("qb_")).forEach(lsDel)}catch(e){}};  // 隐私模式/存满会抛错：本地偏好写不进去不能打断主流程
 // 按钮忙碌态统一：执行期间禁用并换文案，结束恢复；执行中再点直接忽略
-const why=e=>e&&e.message||"网络不太好";
+const why=e=>e&&e.message||(e&&e.status?"服务器出错了（"+e.status+"），稍后再试":"网络不太好");  // 认 Error，也认 fetch 的 Response（null=没连上）
 const failT=(p,e)=>toast(p+"："+why(e));  // 操作失败统一提示「没XX：原因」
 /* 改群的档位统一出口：提交 → after(档位,群们) 刷新界面 → 提示条带「点此撤销」（按各群原来的档位分组放回）。items=[{source,chat,mode:原档位}] */
 const putModes=async(items,m,msg,after)=>{const pr=a=>a.map(({source,chat})=>({source,chat}));
@@ -1320,7 +1320,7 @@ function calBar(){
     if(!navigator.onLine)return toast("没有网络，连上后再加到日历");
     const r=await probe("/api/ics/all");  // 先探一下：服务器说没有可加的（截止刚过/刚被勾掉）就提示，不跳到错误页
     if(r?.status===401)return toLogin();
-    if(!r?.ok)return r?.status===404?toast("这些待办的截止时间刚过，没有可加的了"):failT("没导出",{message:r?"服务器出错了（"+r.status+"），稍后再试":"网络不太好"});
+    if(!r?.ok)return r?.status===404?toast("这些待办的截止时间刚过，没有可加的了"):failT("没导出",r);
     lsSet("qb_cal",[...sent,...ks].slice(-200).join("|"));cb.classList.remove("on");
     toast(`已导出 ${nx} 项，在弹出的日历里点「添加全部」`,()=>{lsSet("qb_cal",[...sent].join("|"));cb.classList.add("on")});
     location.href="/api/ics/all"}}
@@ -2248,7 +2248,7 @@ window.addEventListener("pageshow",e=>{if(e.persisted)wake()});// 从后退缓�
 /* 退出类操作（踢其他设备/退出本机）共用：确认→POST→服务器没确认就报错，不动本地 */
 const sessionOut=(sel,ask,yes,doing,url,fail,done)=>{$(sel).onclick=async e=>{const el=e.currentTarget;if(!await sure(ask,yes))return;
   await busy(el,doing,async()=>{const r=await probe(typeof url==="function"?url():url,{method:"POST"});
-    if(!r||r.status>=500)return failT(fail,{message:r?"服务器出错了（"+r.status+"），稍后再试":"网络不太好"});if(r.status===401)return toLogin();await done(r)})}};
+    if(!r||r.status>=500)return failT(fail,r);if(r.status===401)return toLogin();await done(r)})}};
 sessionOut("#s-kick","让除本机外的所有设备退出登录？","让它们退出","处理中…","/api/logout?others=1","没让其他设备下线",async r=>{const n=(await r.json().catch(()=>({}))).n|0;toast(n?`已让 ${n} 个其他登录下线`:"没有其他设备登录")});
 sessionOut("#s-logout","退出登录？这台设备下次打开要重新输入密码。","退出登录","退出中…",()=>"/api/logout"+(WP.sub?"?endpoint="+encodeURIComponent(WP.sub.endpoint):""),"没退出成功",async()=>{try{await WP.sub?.unsubscribe()}catch(_){}toLogin(true)});  // 服务器没确认就清本地，会话还在却丢了缓存
 let STALE=false;
