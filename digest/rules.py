@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from todo_match import parse_due
+from textclean import is_at_all
 
 from tz import TZ, dt, clock as _clock  # 0.39.626
 
@@ -74,6 +75,6 @@ def rule_event(r, now=None):
     name = EVENT_NAME.get(ev.group(0), ev.group(0))
     act = next(a for k, a in EVENT_ACT if re.search(k, ev.group(0)))
     title = f"{label}{who.group(0) if who else ''}{name}：{act}"
-    allm = "@全体" in text or "@所有人" in text
+    allm = is_at_all(text)
     urg = "high" if (allm or r["at_me"] or day <= nd.date() + timedelta(days=1)) else "mid"
     return title, due, name, urg
