@@ -6262,3 +6262,9 @@ def test_at_all_more_forms():
     from textclean import AT_ALL_RE
     for s in ["@全部同学 开会", "@全部成员", "@在座各位", "@诸位", "@大伙 注意", "@大家伙儿"]:
         assert AT_ALL_RE.search(s), s
+
+
+def test_ad_sure_vetoed_by_any_at_all():
+    from textclean import is_ad_sure
+    for who in ("@全体同学", "@全部成员", "@所有女生"):
+        assert not is_ad_sure(who + " 限时优惠 扫码 加微信 兼职日结 刷单")
