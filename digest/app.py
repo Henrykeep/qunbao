@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.345"
+VERSION = "0.44.346"
 
 
 
@@ -3512,6 +3512,7 @@ def api_backup_db():
     try:
         path = backup_db()
     except Exception as e:
+        _log.warning("手动下载备份失败：%s（检查 data/ 目录权限和磁盘空间）", e)
         raise HTTPException(500, "备份失败：%s" % e)
     return FileResponse(path, media_type="application/octet-stream", filename="qunbao.db")
 
