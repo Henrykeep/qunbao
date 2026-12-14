@@ -160,6 +160,7 @@ mark.cur{background:var(--amber);color:var(--on)}
 .warn svg{width:var(--ico-lg);height:var(--ico-lg);color:var(--amber);flex:none;margin-top:var(--s0)}
 .warn b{display:block}
 .warn span{color:var(--sub)}
+.warn .btn{flex:none;align-self:center}
 .tipcard{display:flex;gap:var(--s3);align-items:center;margin-top:var(--s4);padding:var(--s3) var(--s4);font-size:var(--t-sm);color:var(--sub)}
 .tipcard b{display:block;color:var(--ink);font-size:var(--t-md)}
 .tipcard .x0{flex:none;width:var(--hit);height:var(--hit);margin-right:calc(-1 * var(--s2));border:0;background:none;color:var(--faint);font-size:var(--t-lg)}
@@ -1078,13 +1079,14 @@ function renderStatus(st){
   if(!s.llm)n+=`<div class="warn fade">${ICON.warn}<div><b>还没配置大模型</b><span>在服务器 .env 里填上 LLM_API_KEY，重启 qunbao 容器。</span></div></div>`;
   else if(s.llm_err)n+=`<div class="warn fade">${ICON.warn}<div><b>大模型一直调用失败</b><span>${esc(s.llm_err)}</span></div></div>`;
   else if(!s.last_msg)n+=`<div class="warn fade">${ICON.warn}<div><b>还没收到任何消息</b><span>QQ：登录 NapCat 并把上报地址指向群报；微信：去「设置 → 接入微信」。</span></div></div>`;
-  if(s.push===false&&!n)n+=`<div class="warn fade">${ICON.warn}<div><b>还没开启手机提醒</b><span>@你、新待办现在只能打开群报才看到：去设置填 Bark 地址，或开启网页通知。</span></div></div>`;
+  if(s.push===false&&!n&&!lsGet("qb_nopush_off"))n+=`<div class="warn fade">${ICON.warn}<div><b>还没开启手机提醒</b><span>@你、新待办现在只能打开群报才看到：去设置填 Bark 地址，或开启网页通知。</span></div><button class="btn sm" id="pushoff">不再提示</button></div>`;
   if(s.push_fail&&!n)n+=`<div class="warn fade">${ICON.warn}<div><b>提醒连续 ${s.push_fail} 次没送到手机</b><span>Bark 地址可能失效或服务暂时不通：去设置里点 Bark 旁的「测试」。</span></div></div>`;
   const sq=stallText(s);
   if(sq&&!n)n+=`<div class="warn fade">${ICON.warn}<div><b>${sq}</b><span>QQ/微信显示在线，但很久没有新消息：检查转发手机的后台权限，或 NapCat 是否还登录着。</span></div></div>`;
   if(!st.is_latest&&st.digest)n+=`<div class="banner fade"><span>正在看 ${ago(st.digest_ts)} 的群报</span><button class="btn sm" id="tolatest">回到最新</button></div>`;
   const box=$("#notes");if(box._h===n)return;box._h=n;box.innerHTML=n;
   $("#tolatest")?.addEventListener("click",()=>{viewId=null;load()});
+  $("#pushoff")?.addEventListener("click",()=>{lsSet("qb_nopush_off",1);renderStatus(st)});  // 故意不用手机提醒的人不必天天看黄条
 }
 const RANGE={24:"今天",72:"这 3 天",168:"这一周"};
 
