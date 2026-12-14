@@ -1227,7 +1227,8 @@ function bindTodo(el,m){
     el.querySelector(".acts2").after(sm);
     sm.onclick=ev=>{const b=ev.target.closest("button");if(!b)return;ev.stopPropagation();sm.remove();if(!b.dataset.h)return;tick();
       const h=isNaN(b.dataset.h)?b.dataset.h:+b.dataset.h;
-      api("/api/todo/snooze",{...who,hours:h}).then(r=>{T.snz=r.until;el.querySelector(".snz").textContent=snzLbl(r.until);toast(r.warn||r.msg||"已设好提醒")}).catch(e=>failT("没设上",e))};
+      const was=T.snz>nowS()?T.snz:0,snz=(hours,undo)=>api("/api/todo/snooze",{...who,hours}).then(r=>{T.snz=r.until;el.querySelector(".snz").textContent=snzLbl(r.until);toast(r.warn||r.msg||"已设好提醒",undo?()=>snz(was?(was-nowS())/HR:"off").catch(e=>failT("没改回",e)):null)});  // 点错档位：撤销回原来的提醒（没有就取消）
+      snz(h,1).catch(e=>failT("没设上",e))};
   });
   el.querySelector(".pinb")?.addEventListener("click",e=>{
     e.stopPropagation();const on=!el.classList.contains("pinned");el.classList.toggle("pinned",on);
