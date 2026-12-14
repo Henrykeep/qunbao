@@ -1381,8 +1381,8 @@ $("#regen").onclick=()=>{tick();regen()};
 
 /* 自动更新：首页可见时每 60 秒看一眼，后台整理出新一期就无闪烁换上 */
 const runInfo=(x,mode)=>`${mode==="full"?"完整重新整理":mode==="weekly"?"周报":"增量整理"}：新消息 ${x.new} 条，送模型 ${x.sent} 条 · ${x.chats} 个群${x.skipped?` · 跳过 ${x.skipped} 个群（只看@我/不看）`:""} · 调用 ${x.calls} 次 · ${took(x)}${x.errors?` · ${x.errors} 个群失败，下次重试`:""}`;
-// 待办为空时的那句话跟着新鲜度走：还有新消息没整理进来，就不能说「放心不看群」
-const emptySub=st=>{const n=st&&st.is_latest!==false&&!viewId&&st.pending&&st.pending.msgs;return n?`还有 ${n} 条新消息没整理进来，有事会自动出现在这里`:"放心不看群 ☕"};
+// 待办为空时的那句话跟着新鲜度走（从没收到过消息更不能说「放心」）：还有新消息没整理进来，就不能说「放心不看群」
+const emptySub=st=>{if(st&&st.status&&!st.status.last_msg)return"还没收到任何群消息，接上 QQ 或微信后，有事会自动出现在这里";const n=st&&st.is_latest!==false&&!viewId&&st.pending&&st.pending.msgs;return n?`还有 ${n} 条新消息没整理进来，有事会自动出现在这里`:"放心不看群 ☕"};
 function renderPend(st){
   const p=(st&&st.pending)||{},a=(st&&st.auto)||{},e=$("#pend");let dot="",txt="";
   if(st&&st.is_latest!==false&&!viewId){
