@@ -11,11 +11,11 @@ AD_CATS = (("promo", re.compile(r"券后|优惠券|领券|返利|返现|包邮|�
            ("chop", re.compile(r"砍一刀|帮我砍|助力一下|帮忙助力|点一下助力")),
            ("gig", re.compile(r"代取快递|代拿|跑腿|可小刀|出闲置|低价出|私聊下单|招代理|兼职日结|日结|刷单|宝妈")),
            ("price", re.compile(r"[¥￥]\s?\d+(?:\.\d+)?|\d+(?:\.\d+)?\s?元")))
-AT_ALL_RE = re.compile(r"[@＠](?:全体成员|所有人|everyone|all(?![a-z]))", re.I)
+AT_ALL_RE = re.compile(r"[@＠](?:全体(?:成员|同学们?|学生|师生)?|所有人|所有同学|everyone|all(?![a-z]))", re.I)
 
 
 def is_at_all(text) -> bool:
-    """群友 @全体成员/@所有人（含全角＠、@all/@everyone）：判定集中在这一处。"""
+    """群友 @全体成员/@所有人（含全角＠、@全体同学/@全体学生、@all/@everyone）：判定集中在这一处。"""
     return bool(AT_ALL_RE.search(text or ""))
 
 
