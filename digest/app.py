@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.295"
+VERSION = "0.44.296"
 
 
 
@@ -1594,7 +1594,7 @@ def rule_backfill(hours: int = 6, now=None) -> int:
     by = {}
     with db() as c:  # 逐行扫描、只留命中的，不把时间窗内所有消息一次读进内存
         for r in c.execute("SELECT id, ts, source, chat, sender, text, at_me FROM msgs WHERE ts>=? ORDER BY id", (now - hours * 3600,)):
-            if EVENT_RE.search(r["text"] or "") or "@全体" in (r["text"] or ""):
+            if EVENT_RE.search(r["text"] or "") or is_at_all(r["text"]):
                 by.setdefault((r["source"], r["chat"]), []).append(r)
     n = 0
     for (src, chat), rs in by.items():
