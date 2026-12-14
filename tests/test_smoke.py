@@ -6371,3 +6371,12 @@ def test_startup_warns_when_no_push_channel(monkeypatch, caplog):
         with TestClient(app_mod.app):
             pass
     assert any("没有任何推送渠道" in r.getMessage() for r in caplog.records)
+
+
+def test_startup_warns_when_bark_without_site_url(monkeypatch, caplog):
+    monkeypatch.setattr(app_mod, "has_push", lambda s=None: True)
+    monkeypatch.setattr(app_mod, "settings", lambda: {"bark_url": "https://api.day.app/k", "site_url": ""})
+    with caplog.at_level("WARNING"):
+        with TestClient(app_mod.app):
+            pass
+    assert any("SITE_URL" in r.getMessage() for r in caplog.records)
