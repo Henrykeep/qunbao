@@ -6092,3 +6092,11 @@ def test_activity_marks_quiet_hours():
 def test_activity_range_toggle():
     html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert "ACTD" in html and "/api/activity?days=" in html and "data-d=" in html
+
+
+def test_parse_wx_skip_only_system_placeholder():
+    from inbound import parse_wx
+    for b in ("你收到了一条消息", "微信正在运行", "3条新消息"):
+        assert parse_wx({"title": "高数群", "content": b}) is None
+    assert parse_wx({"title": "高数群", "content": "张三: 服务器正在运行了"})[2] == "服务器正在运行了"
+    assert parse_wx({"title": "高数群", "content": "李四: 有3条新消息要看"})[2] == "有3条新消息要看"
