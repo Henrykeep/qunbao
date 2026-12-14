@@ -141,8 +141,9 @@ def qq_at_me(raw: str, self_id) -> bool:
 
 def text_at_me(text, names) -> bool:
     """正文里是否有「@我的昵称」。NFKC 让全角＠/空格/全角字母两边同样折叠；名字后面不能紧跟字/数字——我叫「小李」，@小李子 是在叫别人。"""
-    t = unicodedata.normalize("NFKC", text or "").replace("@ ", "@")
-    return any(n and re.search("@" + re.escape(unicodedata.normalize("NFKC", n)) + r"(?![\w\u4e00-\u9fff])", t, re.I) for n in (names or []))
+    f = lambda x: re.sub(r"\s+", " ", unicodedata.normalize("NFKC", x or ""))  # 连续空格/制表折成一个，昵称「Li Ming」和消息里「@Li  Ming」才对得上
+    t = f(text).replace("@ ", "@")
+    return any(n and re.search("@" + re.escape(f(n).strip()) + r"(?![\w\u4e00-\u9fff])", t, re.I) for n in (names or []))
 
 
 def replies_to_me(sender, names) -> bool:
