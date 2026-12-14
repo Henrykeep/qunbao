@@ -89,6 +89,7 @@ html{accent-color:var(--accent);caret-color:var(--accent)}
 <script>
 const W="日一二三四五六",d=new Date();
 document.getElementById("lg-date").textContent=`${d.getMonth()+1}月${d.getDate()}日 星期${W[d.getDay()]}`;
+const OFFLINE="手机现在没有网络，联网后再试";
 const f=document.getElementById("f"),p=document.getElementById("p"),err=document.getElementById("err"),go=document.getElementById("go");
 document.getElementById("eye").onclick=e=>{const s=p.type==="password";p.type=s?"text":"password";e.target.textContent=s?"隐藏":"显示";e.target.setAttribute("aria-pressed",s);p.focus()};
 const caps=e=>{if(e.getModifierState&&!go.disabled)err.textContent=e.getModifierState("CapsLock")&&p.type==="password"?"大写锁定已开启，密码区分大小写":""};
@@ -107,10 +108,10 @@ f.onsubmit=async e=>{
     p.select();
     const wait=r.status===429?parseInt(r.headers.get("Retry-After"),10):0;
     if(wait>0){cool(wait);return}
-  }catch(x){err.textContent=navigator.onLine===false?"手机现在没有网络，联网后再试":"连不上服务器，检查一下网络"}
+  }catch(x){err.textContent=navigator.onLine===false?OFFLINE:"连不上服务器，检查一下网络"}
   go.disabled=false;go.textContent="登录";
 };
-addEventListener("online",()=>{if(!go.disabled&&err.textContent.includes("没有网络"))err.textContent="网络恢复了，可以登录"});  /* 断网提示不会一直挂着 */
+addEventListener("online",()=>{if(!go.disabled&&err.textContent===OFFLINE)err.textContent="网络恢复了，可以登录"});  /* 断网提示不会一直挂着 */
 function cool(n){  /* 被锁定：按钮倒计时到点恢复并回到密码框；按截止时刻算，切到后台被挂起也不会越数越慢 */
   const end=Date.now()+n*1000;
   go.disabled=true;
