@@ -1474,12 +1474,15 @@ const pollRev=solo(async()=>{
 setInterval(()=>{if(document.hidden)return;tickLeft();if(curView==="home")updLabel();pollChat()},20000);  // 唯一的前台定时刷新：倒计时文字 + 首页状态行 + 群聊新消息
 
 /* 往期 */
-async function stepHist(dir){  // 看往期时按天前后翻：dir=1 更早，-1 更新（翻到最新那期就回到首页常态）
+let stepping=false;
+async function stepHist(dir){  // 看往期时按天前后翻：dir=1 更早，-1 更新（翻到最新那期就回到首页常态）；上一次翻页没落地前忽略连按，免得两次请求乱序
+  if(stepping)return;stepping=true;
   try{const list=await api("/api/digests"),ts=ST?.digest_ts||0;
     const i=dir>0?list.findIndex(x=>x.ts<ts):list.map(x=>x.ts>ts).lastIndexOf(true);
     if(i<0){toast(dir>0?"没有更早的群报了":"已经是最新一期");return}
     viewId=i===0?null:list[i].id;await load();toTop()}
   catch(e){toast("翻页失败："+why(e))}
+  finally{stepping=false}
 }
 document.addEventListener("keydown",e=>{  // 看往期时 ← 更早 / → 更新（电脑上不用点条上的按钮）
   if(!$(".banner [data-step]")||e.metaKey||e.ctrlKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName))return;
