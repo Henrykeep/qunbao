@@ -6219,3 +6219,10 @@ def test_login_5xx_says_server_busy():
     import pathlib
     h = pathlib.Path(__file__).resolve().parent.parent.joinpath("digest", "login.html").read_text(encoding="utf-8")
     assert "r.status>=500" in h and "过一会儿再试" in h
+
+
+def test_login_page_counts_down_on_lockout():
+    """锁定(429)时登录页按 Retry-After 倒计时禁用按钮，而不是让人空点。"""
+    import pathlib
+    h = (pathlib.Path(__file__).resolve().parent.parent / "digest" / "login.html").read_text(encoding="utf-8")
+    assert "Retry-After" in h and "cool(" in h
