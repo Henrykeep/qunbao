@@ -6115,3 +6115,9 @@ def test_native_at_me_not_women():
     from inbound import parse_wx
     assert parse_wx({"chat": "g", "text": "@我们 明天聚餐"})[3] is False
     assert parse_wx({"chat": "g", "text": "@我 明天交表"})[3] is True
+
+
+def test_is_at_all_unified():
+    from textclean import is_at_all
+    assert all(is_at_all(t) for t in ["@全体成员 明天开会", "＠所有人 通知", "@All 请注意", "@everyone hi"])
+    assert not any(is_at_all(t) for t in ["@alltime 你好", "", None, "全体成员开会"])
