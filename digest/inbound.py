@@ -78,13 +78,17 @@ def _card_title(kind: str, args: str) -> str:
 _QQ_NAMES: dict = {}  # QQ 号→最近见过的群名片/昵称；NapCat 的 @ 常不带名字，靠它还原成「@张三」而不是「@某人」
 
 
-def remember_qq(uid, name) -> None:
-    uid, name = str(uid or ""), str(name or "").strip()
-    if uid.isdigit() and name and name != uid:
-        _QQ_NAMES.pop(uid, None)
-        _QQ_NAMES[uid] = name[:20]
-        if len(_QQ_NAMES) > 5000:  # 只留最近 5000 个，防无限增长
-            _QQ_NAMES.pop(next(iter(_QQ_NAMES)))
+def remember_qq(uid, name) -> bool:
+    """记下 QQ 号的最新名字；名字是新的或改了返回 True（调用方据此落库，重启后 @ 仍能还原成人名）。"""
+    uid, name = str(uid or ""), str(name or "").strip()[:20]
+    if not (uid.isdigit() and name and name != uid):
+        return False
+    changed = _QQ_NAMES.get(uid) != name
+    _QQ_NAMES.pop(uid, None)
+    _QQ_NAMES[uid] = name
+    if len(_QQ_NAMES) > 5000:  # 只留最近 5000 个，防无限增长
+        _QQ_NAMES.pop(next(iter(_QQ_NAMES)))
+    return changed
 
 
 def clean_cq(raw: str, self_id: str) -> str:
