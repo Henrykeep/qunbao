@@ -2009,11 +2009,12 @@ function tagbox(el){
   const k=el.dataset.k,inp=el.querySelector("input"),CAP=200;  // 与服务端 TAG_CAP 同值：满了当场说明，不再静默丢掉多出来的词
   const draw=()=>{el.querySelectorAll(".tg").forEach(t=>t.remove());
     (SET[k]||[]).forEach((v,i)=>{const t=document.createElement("span");t.className="tg";t.innerHTML=`${esc(v)}<button aria-label="删除：${esc(v)}">${ICON.x}</button>`;
-      t.querySelector("button").onclick=()=>{SET[k].splice(i,1);draw();saveSet()};el.insertBefore(t,inp)})};
+      t.querySelector("button").onclick=()=>rm(i);el.insertBefore(t,inp)})};
+  const rm=i=>{const [v]=SET[k].splice(i,1);draw();saveSet();toast(`已删除「${v.length>12?v.slice(0,12)+"…":v}」`,()=>{if(!SET[k].includes(v)){SET[k].splice(Math.min(i,SET[k].length),0,v);draw();saveSet()}})};  // 点叉/退格都走这里，误删能撤销找回
   inp.onkeydown=e=>{if((e.key==="Enter"||e.key===","||e.key==="，")&&inp.value.trim()){e.preventDefault();
     const vs=inp.value.split(/[,，、;；\n]+/).map(x=>x.trim().slice(0,40)).filter(Boolean),cur=SET[k]||[],add=[...new Set(vs)].filter(v=>!cur.includes(v)).slice(0,Math.max(0,CAP-cur.length));if(cur.length>=CAP)toast(`最多 ${CAP} 个，先删掉一些再加`);  // 一次粘贴「考试，作业、ddl」要拆成三个词，而不是一个永远匹配不上的长词
     if(add.length){SET[k]=[...cur,...add];draw();saveSet()}inp.value=""}
-    else if(e.key==="Backspace"&&!inp.value&&SET[k]?.length){SET[k].pop();draw();saveSet()}};
+    else if(e.key==="Backspace"&&!inp.value&&SET[k]?.length)rm(SET[k].length-1)};
   inp.onblur=()=>{if(inp.value.trim())inp.onkeydown({key:"Enter",preventDefault(){}})};
   el.onclick=e=>{if(e.target===el)inp.focus()};
   draw();
