@@ -131,6 +131,14 @@ def _fold_repeats(t: str) -> str:
 AT_ME = re.compile(r"[@＠]我(?!们)")  # 「@我们」是在说我们，不是@我；全角＠也算
 
 
+def qq_at_me(raw: str, self_id) -> bool:
+    """QQ 消息是否@我：CQ:at 的 qq= 恰好等于我的号或 all。原先是子串判断——self_id 缺失时「qq=」永远命中，号码是别人号的前缀也会误判。"""
+    ids = {"all"}
+    if str(self_id or "").strip():
+        ids.add(str(self_id).strip())
+    return any(m.group(1) in ids for m in re.finditer(r"\[CQ:at,[^\]]*?qq=(\w+)", raw or ""))
+
+
 def wx_at_me(t: str) -> bool:
     """微信通知文本是否@我：[有人@我] 标记、@我、@全体——原生格式与通知格式共用这一处。"""
     return "[有人@我]" in t or bool(AT_ME.search(t)) or is_at_all(t)
