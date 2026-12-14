@@ -2121,6 +2121,15 @@ def test_digest_markdown_export():
         assert f"> {h}" in c.get("/api/digest.md", headers=AUTH).text
 
 
+def test_digest_markdown_overdue_sorted(monkeypatch):
+    todos = [{"title": "无截止", "chat": "甲", "due": "", "done": False},
+             {"title": "晚的", "chat": "甲", "due": "明天", "due_ts": int(time.time()) + 9999, "done": False},
+             {"title": "早的", "chat": "甲", "due": "昨天", "due_ts": int(time.time()) - 99, "done": False}]
+    monkeypatch.setattr(app_mod, "state", lambda **k: {"digest": {"todos": todos, "notices": [], "groups": []}, "hours": 24, "is_latest": True})
+    txt = c.get("/api/digest.md", headers=AUTH).text
+    assert txt.index("早的") < txt.index("晚的") < txt.index("无截止") and "昨天，已逾期" in txt and "明天，已逾期" not in txt
+
+
 def test_db_wal_and_busy_timeout():
     c = app_mod.db() if 'app_mod' in globals() else None
     if c is None:
