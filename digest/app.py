@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.343"
+VERSION = "0.44.344"
 
 
 
@@ -1018,7 +1018,10 @@ async def onebot(req: Request):
     at_me = qq_at_me(raw, self_id)
     s = e.get("sender", {}) or {}
     sender = s.get("card") or s.get("nickname") or str(e.get("user_id"))
-    remember_qq(e.get("user_id"), s.get("card") or s.get("nickname"))
+    nm = s.get("card") or s.get("nickname")
+    if remember_qq(e.get("user_id"), nm):
+        with db() as c:
+            c.execute("INSERT OR REPLACE INTO qq_names VALUES(?,?,?)", (str(e.get("user_id")), str(nm).strip()[:20], int(_now())))
     if e.get("message_type") == "group":
         gid = int_or(e.get("group_id"))
         chat = await group_name(gid) if gid else "QQ群"  # group_id 缺失/脏值：归到「QQ群」，别让 /onebot 500 导致 NapCat 反复重投
@@ -2491,8 +2494,19 @@ RETENTION = [
     ("reminded", "ts", 60, ""),                  # 提醒记录
     ("todo_done", "ts", 90, ""),                 # 勾掉记录
     ("snooze", "until", 30, ""),                 # 早已触发的稍后提醒
+    ("qq_names", "ts", 400, ""),                 # QQ 号→名字缓存（@ 还原人名用）
     ("items", "updated_ts", 90, "status!='open' AND pinned=0"),  # 已完成/过期的旧事项
 ]
+
+
+def load_qq_names():
+    """启动时把落库的 QQ 名字读回内存（按时间先后，最近的留在后面）：重启后没发过言的人被 @ 也还是人名，不是「@某人」。"""
+    with db() as c:
+        for r in c.execute("SELECT uid, name FROM qq_names ORDER BY ts LIMIT 5000"):
+            _QQ_NAMES[r[0]] = r[1]
+
+
+load_qq_names()
 
 
 class DBCorrupt(RuntimeError):
