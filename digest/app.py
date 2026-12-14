@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.348"
+VERSION = "0.44.349"
 
 
 
@@ -127,7 +127,7 @@ MODE_NAME = {"focus": "重点盯", "normal": "正常", "atonly": "只看@我", "
 
 def config_gaps() -> list:
     """启动时一眼看出 .env 漏配了什么：没有大模型 key 整理不了，没有口令则 QQ/微信收不进来。"""
-    return [n for n, v in (("LLM_API_KEY（大模型）", LLM_KEY), ("ONEBOT_TOKEN（QQ 接入）", ONEBOT_TOKEN),
+    return [n for n, v in (("WEB_PASS（网页登录密码，没设则网页整个打不开）", WEB_PASS), ("LLM_API_KEY（大模型）", LLM_KEY), ("ONEBOT_TOKEN（QQ 接入）", ONEBOT_TOKEN),
                            ("INGEST_TOKEN（微信转发）", INGEST_TOKEN)) if not v]
 
 
