@@ -2112,6 +2112,8 @@ def test_digest_markdown_export():
     r = c.get("/api/digest.md", headers=AUTH)
     assert r.status_code == 200 and r.text.startswith("# 群报") and "## 待办" in r.text
     assert c.get("/api/digest.md").status_code == 401
+    assert "（这一周）" in c.get("/api/digest.md?hours=168", headers=AUTH).text
+    assert "（这 3 天）" in c.get("/api/digest.md?hours=72", headers=AUTH).text
 
 
 def test_db_wal_and_busy_timeout():
