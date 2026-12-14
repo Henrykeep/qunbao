@@ -1481,6 +1481,9 @@ async function stepHist(dir){  // 看往期时按天前后翻：dir=1 更早，-
     viewId=i===0?null:list[i].id;await load();toTop()}
   catch(e){toast("翻页失败："+why(e))}
 }
+document.addEventListener("keydown",e=>{  // 看往期时 ← 更早 / → 更新（电脑上不用点条上的按钮）
+  if(!$(".banner [data-step]")||e.metaKey||e.ctrlKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName))return;
+  if(e.key==="ArrowLeft")stepHist(1);else if(e.key==="ArrowRight")stepHist(-1)});
 let histLoading=false;
 $("#histbtn").onclick=async()=>{
   if(histLoading)return;histLoading=true;
