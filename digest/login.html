@@ -110,6 +110,7 @@ f.onsubmit=async e=>{
   }catch(x){err.textContent=navigator.onLine===false?"手机现在没有网络，联网后再试":"连不上服务器，检查一下网络"}
   go.disabled=false;go.textContent="登录";
 };
+addEventListener("online",()=>{if(!go.disabled&&err.textContent.includes("没有网络"))err.textContent="网络恢复了，可以登录"});  /* 断网提示不会一直挂着 */
 function cool(n){  /* 被锁定：按钮倒计时到点恢复并回到密码框；按截止时刻算，切到后台被挂起也不会越数越慢 */
   const end=Date.now()+n*1000;
   go.disabled=true;
