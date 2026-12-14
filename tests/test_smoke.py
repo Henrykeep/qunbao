@@ -6380,3 +6380,8 @@ def test_startup_warns_when_bark_without_site_url(monkeypatch, caplog):
         with TestClient(app_mod.app):
             pass
     assert any("SITE_URL" in r.getMessage() for r in caplog.records)
+
+
+def test_state_status_push_flag():
+    s = c.get("/api/state", headers=AUTH).json()["status"]
+    assert s["push"] is False or s["push"] is True
