@@ -6289,3 +6289,8 @@ def test_chat_mode_changes_share_undo():
     html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert "const putModes=" in html
     assert html.count('api("/api/chat_mode"') == 2  # 提交与撤销都只在 putModes 里
+
+
+def test_todo_pin_reverts_on_failure():
+    h = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert "put(!on);fail(x)" in h
