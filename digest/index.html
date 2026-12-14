@@ -155,6 +155,7 @@ mark.cur{background:var(--amber);color:var(--on)}
 .seg button.on{color:var(--ink);font-weight:600}
 .seg i{position:absolute;top:var(--s0);bottom:var(--s0);--x:0px;--w:0px;left:var(--x);width:var(--w);border-radius:var(--r-pill);background:var(--card);box-shadow:var(--shadow-sm);transition:all var(--dur) var(--ease)}
 /* 提示条 */
+.banner .acts{display:flex;gap:var(--s1);flex-shrink:0}
 .banner{display:flex;justify-content:space-between;align-items:center;gap:var(--s3);margin-top:var(--s4);padding:var(--s2) var(--s2) var(--s2) var(--s4);border-radius:var(--r-md);background:var(--chip);font-size:var(--t-sm);color:var(--sub)}
 .warn{display:flex;gap:var(--s3);margin-top:var(--s4);padding:var(--s3) var(--s4);border-radius:var(--r-md);background:color-mix(in srgb,var(--amber) 12%,var(--card));font-size:var(--t-sm)}
 .warn svg{width:var(--ico-lg);height:var(--ico-lg);color:var(--amber);flex:none;margin-top:var(--s0)}
@@ -1085,9 +1086,10 @@ function renderStatus(st){
   if(s.push_fail&&!n)n+=`<div class="warn fade">${ICON.warn}<div><b>提醒连续 ${s.push_fail} 次没送到手机</b><span>Bark 地址可能失效或服务暂时不通：去设置里点 Bark 旁的「测试」。</span></div></div>`;
   const sq=stallText(s);
   if(sq&&!n)n+=`<div class="warn fade">${ICON.warn}<div><b>${sq}</b><span>QQ/微信显示在线，但很久没有新消息：检查转发手机的后台权限，或 NapCat 是否还登录着。</span></div></div>`;
-  if(!st.is_latest&&st.digest)n+=`<div class="banner fade"><span>正在看 ${histWhen(st.digest_ts)} 的群报</span><button class="btn sm" id="tolatest">回到最新</button></div>`;
+  if(!st.is_latest&&st.digest)n+=`<div class="banner fade"><span>正在看 ${histWhen(st.digest_ts)} 的群报</span><span class="acts"><button class="btn sm" data-step="1">‹ 更早</button><button class="btn sm" data-step="-1">更新 ›</button><button class="btn sm" id="tolatest">最新</button></span></div>`;
   const box=$("#notes");if(box._h===n)return;box._h=n;box.innerHTML=n;
   $("#tolatest")?.addEventListener("click",()=>{viewId=null;load()});
+  $$(".banner [data-step]").forEach(b=>b.onclick=()=>stepHist(+b.dataset.step));
   $("#pushoff")?.addEventListener("click",()=>{lsSet("qb_nopush_off",1);renderStatus(st)});  // 故意不用手机提醒的人不必天天看黄条
 }
 const RANGE={24:"今天",72:"这 3 天",168:"这一周"};
@@ -1472,6 +1474,13 @@ const pollRev=solo(async()=>{
 setInterval(()=>{if(document.hidden)return;tickLeft();if(curView==="home")updLabel();pollChat()},20000);  // 唯一的前台定时刷新：倒计时文字 + 首页状态行 + 群聊新消息
 
 /* 往期 */
+async function stepHist(dir){  // 看往期时按天前后翻：dir=1 更早，-1 更新（翻到最新那期就回到首页常态）
+  try{const list=await api("/api/digests"),ts=ST?.digest_ts||0;
+    const i=dir>0?list.findIndex(x=>x.ts<ts):list.map(x=>x.ts>ts).lastIndexOf(true);
+    if(i<0){toast(dir>0?"没有更早的群报了":"已经是最新一期");return}
+    viewId=i===0?null:list[i].id;await load();toTop()}
+  catch(e){toast("翻页失败："+why(e))}
+}
 let histLoading=false;
 $("#histbtn").onclick=async()=>{
   if(histLoading)return;histLoading=true;
