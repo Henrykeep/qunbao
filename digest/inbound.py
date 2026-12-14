@@ -3,6 +3,7 @@ import os, re, time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from textclean import is_at_all
 from tz import TZ, clock as _clock  # 0.39.626
 
 
@@ -155,7 +156,7 @@ def parse_wx(d: dict):
     if not body or title in ("微信", "WeChat") or WX_SKIP.match(body):
         return None
     body = _fold_repeats(WX_COUNT.sub("", body))  # 微信也一样：连发的哈哈哈/图片占位折短
-    at_me = "[有人@我]" in body or "@所有人" in body
+    at_me = "[有人@我]" in body or is_at_all(body)
     body = body.replace("[有人@我]", "").strip()
     m = re.match(r"^([^:：\n]{1,32})[:：]\s?(.+)$", body, re.S)
     if m:  # 群消息通知：标题是群名，内容是「发送人: 内容」
