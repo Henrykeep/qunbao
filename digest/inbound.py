@@ -128,7 +128,12 @@ def _fold_repeats(t: str) -> str:
 
 
 
-AT_ME = re.compile(r"@我(?!们)")  # 「@我们」是在说我们，不是@我
+AT_ME = re.compile(r"[@＠]我(?!们)")  # 「@我们」是在说我们，不是@我；全角＠也算
+
+
+def wx_at_me(t: str) -> bool:
+    """微信通知文本是否@我：[有人@我] 标记、@我、@全体——原生格式与通知格式共用这一处。"""
+    return "[有人@我]" in t or bool(AT_ME.search(t)) or is_at_all(t)
 WX_COUNT = re.compile(r"^\[\d+条\]\s*")
 # 系统占位通知（整条正文就是这句）才跳过；群友真发的话里恰好含「正在运行」「条新消息」不能被吞
 WX_SKIP = re.compile(r"^(?:你收到了一条消息|收到一条新消息|(?:微信)?正在运行|\[?\d+条\]?新消息|\d+条新消息)[。.!！]?$")
@@ -147,7 +152,7 @@ def parse_wx(d: dict):
     支持：{chat,sender,text} 原生格式；{title,content|text|msg} 通知格式；只有一个 content/msg 字段时第一行当标题。"""
     if d.get("chat") and d.get("text"):
         t = _fold_repeats(str(d["text"]))
-        return str(d["chat"]), str(d.get("sender") or ""), t, bool(d.get("at_me")) or bool(AT_ME.search(t)) or "[有人@我]" in t
+        return str(d["chat"]), str(d.get("sender") or ""), t, bool(d.get("at_me")) or wx_at_me(t)
     title = _pick(d, "title", "android.title", "name")
     body = _pick(d, "text", "content", "msg", "message", "body", "android.text")
     if not title and "\n" in body:
@@ -156,7 +161,7 @@ def parse_wx(d: dict):
     if not body or title in ("微信", "WeChat") or WX_SKIP.match(body):
         return None
     body = _fold_repeats(WX_COUNT.sub("", body))  # 微信也一样：连发的哈哈哈/图片占位折短
-    at_me = "[有人@我]" in body or is_at_all(body)
+    at_me = wx_at_me(body)
     body = body.replace("[有人@我]", "").strip()
     m = re.match(r"^([^:：\n]{1,32})[:：]\s?(.+)$", body, re.S)
     if m:  # 群消息通知：标题是群名，内容是「发送人: 内容」
