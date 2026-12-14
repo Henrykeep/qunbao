@@ -79,7 +79,7 @@ html{accent-color:var(--accent);caret-color:var(--accent)}
   <form id="f" autocomplete="on">
     <div class="lg-box" id="box">
       <label class="lg-f"><span>用户名</span><input name="username" id="u" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" value="me"></label>
-      <label class="lg-f"><span>密码</span><input name="password" id="p" type="password" autocomplete="current-password" enterkeyhint="go" required><button type="button" class="lg-eye" id="eye">显示</button></label>
+      <label class="lg-f"><span>密码</span><input name="password" id="p" type="password" autocomplete="current-password" enterkeyhint="go" required><button type="button" class="lg-eye" id="eye" aria-controls="p" aria-pressed="false">显示</button></label>
     </div>
     <button class="lg-go" id="go">登录</button>
     <div class="lg-err" id="err" role="alert"></div>
@@ -90,7 +90,7 @@ html{accent-color:var(--accent);caret-color:var(--accent)}
 const W="日一二三四五六",d=new Date();
 document.getElementById("lg-date").textContent=`${d.getMonth()+1}月${d.getDate()}日 星期${W[d.getDay()]}`;
 const f=document.getElementById("f"),p=document.getElementById("p"),err=document.getElementById("err"),go=document.getElementById("go");
-document.getElementById("eye").onclick=e=>{const s=p.type==="password";p.type=s?"text":"password";e.target.textContent=s?"隐藏":"显示";p.focus()};
+document.getElementById("eye").onclick=e=>{const s=p.type==="password";p.type=s?"text":"password";e.target.textContent=s?"隐藏":"显示";e.target.setAttribute("aria-pressed",s);p.focus()};
 const caps=e=>{if(e.getModifierState&&!go.disabled)err.textContent=e.getModifierState("CapsLock")&&p.type==="password"?"大写锁定已开启，密码区分大小写":""};
 f.addEventListener("input",()=>{if(!go.disabled)err.textContent=""});
 p.addEventListener("keydown",caps);p.addEventListener("keyup",caps);
@@ -111,12 +111,12 @@ f.onsubmit=async e=>{
   go.disabled=false;go.textContent="登录";
 };
 function cool(n){  /* 被锁定：按钮倒计时，到点自动恢复，不让人空点 */
-  go.disabled=true;
+  const show=()=>{go.textContent=`${n>=60?Math.ceil(n/60)+" 分钟":n+" 秒"}后可重试`};
+  go.disabled=true;show();
   const t=setInterval(()=>{
     if(--n<=0){clearInterval(t);go.disabled=false;go.textContent="登录";err.textContent="";return}
-    go.textContent=`${n>=60?Math.ceil(n/60)+" 分钟":n+" 秒"}后可重试`;
+    show();
   },1000);
-  go.textContent=`${n>=60?Math.ceil(n/60)+" 分钟":n+" 秒"}后可重试`;
 }
 </script>
 </body>
