@@ -1625,7 +1625,8 @@ function renderChats(){
   let html=nn>=2||ONLYNEW?`<div class="sfilter"><span>${nn} 个群有新消息</span><button class="btn line sm ${ONLYNEW==="new"?"on":""}" id="onlynew" aria-pressed="${ONLYNEW==="new"}">只看这些</button>${na?`<button class="btn line sm ${ONLYNEW==="at"?"on":""}" id="onlyat" aria-pressed="${ONLYNEW==="at"}">@我 ${na}</button>`:""}<button class="btn line sm" id="allrd">全部已读</button></div>`:"",last=-2;const off=S.filter(c=>tg(c)===4);
   S.filter(c=>tg(c)<4).forEach(c=>{const t=tg(c);if(t!==last){html+=`<div class="sgh">${t<0?"置顶":TIERS[t]}</div>`;last=t}html+=row(c)});
   if(off.length)html+=`<details class="offgrp"><summary class="sgh">已静音 ${off.length} 个群</summary>${off.map(row).join("")}</details>`;
-  $("#clist").innerHTML=S.length?html:emptyBox("还没有消息","连上 QQ 或微信后，这里能翻所有群的原始记录");
+  $("#clist").innerHTML=S.length?html:emptyBox("还没有消息","连上 QQ 或微信后，这里能翻所有群的原始记录",'<button class="btn" id="towx">去设置接入</button>');
+  if(!S.length)$("#towx")?.addEventListener("click",()=>{tick();go("set");openSub("conn")});
   [["onlynew","new"],["onlyat","at"]].forEach(([id,m])=>$("#"+id)?.addEventListener("click",()=>{tick();ONLYNEW=ONLYNEW===m?"":m;renderChats()}));
   $("#allrd")?.addEventListener("click",()=>{tick();const was=unreadBase();lsSet("qb_read_base",Math.max(was,...CHATS.map(c=>c.last_id||0)));renderChats();toast(`${nn} 个群已标为已读`,()=>{lsSet("qb_read_base",was);renderChats()})});  // 只清小点，@我 标记不动
   $$(".crow").forEach(b=>{b.onclick=()=>{if(b._sw){b._sw=0;return}tick();openChat(b.dataset.chat,null,b.dataset.src)};swipeRow(b);longPress(b,()=>modeSheet(b.dataset.src,b.dataset.chat))});
