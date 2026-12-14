@@ -2090,7 +2090,7 @@ $("#s-wk").onchange=e=>{tick();SET.weekly_digest=e.target.checked;saveSet()};
 $("#s-pushdg").onchange=e=>{tick();SET.push_digest=e.target.checked;saveSet()};
 $("#wx-copy").onclick=async()=>{tick();const t=$("#wx-url").textContent;
   try{if(!await copyText(t))throw 0;toast("已复制接收地址")}catch(e){const r=document.createRange();r.selectNodeContents($("#wx-url"));getSelection().removeAllRanges();getSelection().addRange(r);toast("已选中，长按复制")}};
-$("#s-test").onclick=e=>{tick();busy(e.currentTarget,"发送中",async()=>{try{await putSet();await api("/api/push/test",{channel:"bark"});toast("已发送，看看手机")}catch(x){toast(why(x))}})};
+$("#s-test").onclick=e=>{tick();busy(e.currentTarget,"发送中",async()=>{try{await putSet();await api("/api/push/test",{channel:"bark"});toast("已发送，看看手机")}catch(x){failT("没发出去",x)}})};
 
 /* ---------- 网页通知（Web Push）：iPhone 从主屏幕打开群报后可收原生通知 ---------- */
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
@@ -2156,7 +2156,7 @@ async function wpEnable(){
 async function wpTest(first){
   if(!WP.sub)return;
   try{await api("/api/push/test",{channel:"web",endpoint:WP.sub.endpoint});toast(first?"通知开好了，刚发了一条测试":"测试通知已发出，看看通知栏")}
-  catch(e){toast(why(e))}
+  catch(e){failT("没发出去",e)}
 }
 async function wpOff(){
   if(!await sure("这台设备不再接收群报通知？","停止通知"))return;
