@@ -4,7 +4,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 import asyncio, logging, collections, contextlib, hashlib, json, math, os, re, secrets, shutil
 from datetime import datetime, timedelta
 from urllib.parse import parse_qs, quote, urlsplit
-from inbound import norm_ts, cq_images, clean_cq, parse_wx, remember_qq, _QQ_NAMES  # noqa: F401 (0.34.37 拆出)
+from inbound import norm_ts, cq_images, clean_cq, parse_wx, qq_at_me, remember_qq, _QQ_NAMES  # noqa: F401 (0.34.37 拆出)
 
 import httpx
 import watchdog as _watchdog
@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.298"
+VERSION = "0.44.299"
 
 
 
@@ -1016,7 +1016,7 @@ async def onebot(req: Request):
         return {}
     raw = e.get("raw_message", "") or ""
     self_id = str(e.get("self_id", ""))
-    at_me = f"qq={self_id}" in raw or "qq=all" in raw
+    at_me = qq_at_me(raw, self_id)
     s = e.get("sender", {}) or {}
     sender = s.get("card") or s.get("nickname") or str(e.get("user_id"))
     remember_qq(e.get("user_id"), s.get("card") or s.get("nickname"))
