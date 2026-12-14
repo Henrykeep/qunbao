@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.292"
+VERSION = "0.44.293"
 
 
 
@@ -712,7 +712,8 @@ def hit_reason(chat, sender, text, at_me, s, source="QQ"):
 
 def mentions_me(text, s) -> bool:
     t = text.replace("＠", "@").replace("\u2005", " ").replace("@ ", "@")
-    return any(n and ("@" + n) in t for n in (s.get("my_names") or []))
+    # 名字后面不能紧跟字/数字：我叫「小李」，群友 @小李子 是在叫别人（微信@会自动补空格，真@我后面必是空格/标点/结尾）
+    return any(n and re.search("@" + re.escape(n) + r"(?![\w\u4e00-\u9fff])", t) for n in (s.get("my_names") or []))
 
 
 _INVIS = re.compile("[\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060\ufeff\x00-\x08\x0b\x0c\x0e-\x1f]")
