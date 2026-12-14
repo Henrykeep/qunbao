@@ -6390,3 +6390,8 @@ def test_state_status_push_flag():
 def test_frontend_empty_sub_never_calm_without_messages():
     html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert "还没收到任何群消息" in html.split("const emptySub=")[1].split("\n")[0]
+
+
+def test_hist_row_marks_manual_not_auto():
+    h = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert 'x.auto?"":" · 手动"' in h and '" · 自动"' not in h
