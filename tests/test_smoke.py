@@ -6385,3 +6385,8 @@ def test_startup_warns_when_bark_without_site_url(monkeypatch, caplog):
 def test_state_status_push_flag():
     s = c.get("/api/state", headers=AUTH).json()["status"]
     assert s["push"] is False or s["push"] is True
+
+
+def test_frontend_empty_sub_never_calm_without_messages():
+    html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert "还没收到任何群消息" in html.split("const emptySub=")[1].split("\n")[0]
