@@ -6244,3 +6244,9 @@ def test_login_online_clears_offline_hint():
     from pathlib import Path
     s = (Path(__file__).parent.parent / "digest" / "login.html").read_text()
     assert 'addEventListener("online"' in s and "网络恢复了" in s
+
+
+def test_login_enter_in_username_focuses_password():
+    from pathlib import Path
+    s = (Path(__file__).parent.parent / "digest" / "login.html").read_text()
+    assert 'e.key==="Enter"&&!p.value' in s and "p.focus()" in s
