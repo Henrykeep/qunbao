@@ -6134,3 +6134,11 @@ def test_at_all_fullwidth_everywhere():
     import textclean, rules
     assert not textclean.is_at_all("@我们")
     assert textclean.tidy_title("＠全体成员 明天交作业") == "明天交作业"
+
+
+def test_wx_at_me_shared_between_formats():
+    from inbound import parse_wx
+    assert parse_wx({"chat": "班群", "sender": "a", "text": "＠所有人 明天交表"})[3] is True
+    assert parse_wx({"chat": "班群", "sender": "a", "text": "＠我 看下"})[3] is True
+    assert parse_wx({"chat": "班群", "sender": "a", "text": "@我们 一起"})[3] is False
+    assert parse_wx({"title": "班群", "text": "a: ＠我 看下"})[3] is True
