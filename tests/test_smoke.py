@@ -6199,3 +6199,10 @@ def test_at_all_punct_0_44_308():
     from textclean import is_at_all
     for t in ("@大家？明天谁来", "@各位~注意", "@同学们、速看"):
         assert is_at_all(t), t
+
+
+def test_at_all_closing_punct():
+    from digest.textclean import is_at_all
+    for t in ("（@大家）看下", "@大家；明天交", "【@各位】注意", "@同学们…速看"):
+        assert is_at_all(t), t
+    assert not is_at_all("@大家好")
