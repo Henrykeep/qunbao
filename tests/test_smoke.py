@@ -6344,8 +6344,14 @@ def test_body_of_logs_corrupt_body(caplog):
 
 
 def test_config_gaps_lists_missing(monkeypatch):
+    monkeypatch.setattr(app_mod, "WEB_PASS", "pw")
     monkeypatch.setattr(app_mod, "LLM_KEY", "")
     monkeypatch.setattr(app_mod, "ONEBOT_TOKEN", "x")
     monkeypatch.setattr(app_mod, "INGEST_TOKEN", "")
     gaps = app_mod.config_gaps()
     assert len(gaps) == 2 and "LLM_API_KEY" in gaps[0] and "INGEST_TOKEN" in gaps[1]
+
+
+def test_config_gaps_flags_missing_web_pass(monkeypatch):
+    monkeypatch.setattr(app_mod, "WEB_PASS", "")
+    assert any("WEB_PASS" in g for g in app_mod.config_gaps())
