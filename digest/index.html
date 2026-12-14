@@ -1484,6 +1484,15 @@ async function stepHist(dir){  // 看往期时按天前后翻：dir=1 更早，-
 document.addEventListener("keydown",e=>{  // 看往期时 ← 更早 / → 更新（电脑上不用点条上的按钮）
   if(!$(".banner [data-step]")||e.metaKey||e.ctrlKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName))return;
   if(e.key==="ArrowLeft")stepHist(1);else if(e.key==="ArrowRight")stepHist(-1)});
+const hScroll=n=>{for(;n&&n!==document.body;n=n.parentElement)if(n.scrollWidth>n.clientWidth+1&&/auto|scroll/.test(getComputedStyle(n).overflowX))return true;return false};
+(function(){  // 手机上看往期：页面中间左右划翻期（右划更早、左划更新）；贴边留给返回手势，横向可滚动的区域不抢
+  let x0,y0,ok=false;
+  document.addEventListener("touchstart",e=>{const t=e.touches[0];x0=t.clientX;y0=t.clientY;
+    ok=e.touches.length===1&&x0>24&&!!$(".banner [data-step]")&&!NAV.length&&!e.target.closest(".sheet,.panel")
+      &&!hScroll(e.target)},{passive:true});
+  document.addEventListener("touchend",e=>{if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;
+    if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy))stepHist(dx>0?1:-1)},{passive:true});
+})();
 let histLoading=false;
 $("#histbtn").onclick=async()=>{
   if(histLoading)return;histLoading=true;
