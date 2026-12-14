@@ -6332,3 +6332,12 @@ def test_qq_names_survive_restart():
     A.load_qq_names()
     assert inbound.clean_cq("[CQ:at,qq=90210] 好", "1") == "@张三 好"
     assert ("qq_names", "ts", 400, "") in A.RETENTION
+
+
+def test_body_of_logs_corrupt_body(caplog):
+    import sqlite3
+    c = sqlite3.connect(":memory:"); c.row_factory = sqlite3.Row
+    c.execute("create table d(id integer, body text)"); c.execute("insert into d values(7,'{bad')")
+    with caplog.at_level("WARNING", logger="qunbao"):
+        assert app_mod.body_of(c.execute("select * from d").fetchone()) == {}
+    assert "摘要 #7" in caplog.text
