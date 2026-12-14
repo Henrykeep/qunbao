@@ -1491,14 +1491,15 @@ async function copyText(t){ // 无 HTTPS 时 navigator.clipboard 不存在，回
   const x=document.createElement("textarea");x.value=t;x.setAttribute("readonly","");x.className="sr-copy";document.body.appendChild(x);x.select();
   let ok=false;try{ok=document.execCommand("copy")}catch(e){}x.remove();return ok}
 function bindQa(el,a,cites){bindCites(el,cites);el.querySelector(".cp")&&(el.querySelector(".cp").onclick=async()=>toast(await copyText(a.replace(/\[\d+\]/g,""))?"已复制":"复制失败，请长按选中文字"))}
+function renderHist(){$("#ti").innerHTML="";for(const x of histLoad()){const d=document.createElement("div");d.innerHTML=qaHtml(x.q,x.a,x.c);$("#ti").appendChild(d);bindQa(d,x.a,x.c)}}
 function openAsk(scope){
   const sh=$("#askSheet"),same=sh.classList.contains("on")&&ASKSCOPE.chat===scope.chat&&ASKSCOPE.source===scope.source;
   ASKSCOPE=scope;$("#askttl").textContent=scope.chat?`问「${scope.chat.length>10?scope.chat.slice(0,10)+"…":scope.chat}」`:"问 群 报";
   $("#q2").placeholder=scope.chat?"接着问，比如「那后来定了吗」":"接着问…";
-  if(!same){$("#ti").innerHTML="";for(const x of histLoad()){const d=document.createElement("div");d.innerHTML=qaHtml(x.q,x.a,x.c);$("#ti").appendChild(d);bindQa(d,x.a,x.c)}}
+  if(!same)renderHist();
   sheetOn(sh);
 }
-$("#askclr").onclick=()=>{tick();lsDel(AK());$("#ti").innerHTML="";toast("已清空这里的对话")};
+$("#askclr").onclick=()=>{tick();const old=histLoad(),k=AK();lsDel(k);$("#ti").innerHTML="";toast("已清空这里的对话",old.length?()=>{lsPut(k,old);if(AK()===k)renderHist()}:null)};  // 误点能找回
 async function ask(q,scope,opts={}){
   q=q.trim();if(!q)return;$("#q").value="";$("#q2").value="";$("#cq").value="";document.activeElement?.blur?.();
   openAsk(scope||ASKSCOPE);
