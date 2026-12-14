@@ -6304,3 +6304,19 @@ def test_last_msg_age_db_error_logged(monkeypatch, caplog):
     with caplog.at_level("WARNING", logger="qunbao"):
         assert A.last_msg_age_min() is None
     assert "disk gone" in caplog.text
+
+
+def test_qq_names_survive_restart():
+    import app as A, inbound
+    uid = "90210"
+    inbound._QQ_NAMES.pop(uid, None)
+    with A.db() as c:
+        c.execute("DELETE FROM qq_names WHERE uid=?", (uid,))
+    assert inbound.remember_qq(uid, "张三") is True
+    assert inbound.remember_qq(uid, "张三") is False  # 没变不重复落库
+    with A.db() as c:
+        c.execute("INSERT OR REPLACE INTO qq_names VALUES(?,?,?)", (uid, "张三", 1))
+    inbound._QQ_NAMES.clear()  # 模拟重启
+    A.load_qq_names()
+    assert inbound.clean_cq("[CQ:at,qq=90210] 好", "1") == "@张三 好"
+    assert ("qq_names", "ts", 400, "") in A.RETENTION
