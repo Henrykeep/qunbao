@@ -6408,3 +6408,9 @@ def test_history_banner_has_step_buttons():
 def test_hist_arrow_keys_step():
     html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert 'e.key==="ArrowLeft")stepHist(1)' in html
+
+
+def test_digest_md_dated_filename():
+    r = c.get("/api/digest.md", headers=AUTH)
+    assert r.status_code == 200
+    assert "filename*=UTF-8''" in r.headers["content-disposition"] and ".md" in r.headers["content-disposition"]
