@@ -1231,10 +1231,9 @@ function bindTodo(el,m){
       snz(h,1).catch(e=>failT("没设上",e))};
   });
   el.querySelector(".pinb")?.addEventListener("click",e=>{
-    e.stopPropagation();const on=!el.classList.contains("pinned");el.classList.toggle("pinned",on);
-    e.currentTarget.textContent=on?"取消置顶":"置顶";const t=el.querySelector(".t");t.querySelector(".pinmark")?.remove();if(on)t.insertAdjacentHTML("afterbegin",PINMARK);
-    T.pinned=on;tick();sortTodos(true);
-    api("/api/todo",{...who,pin:on}).catch(fail);
+    e.stopPropagation();const b=e.currentTarget,put=on=>{el.classList.toggle("pinned",on);b.textContent=on?"取消置顶":"置顶";const t=el.querySelector(".t");t.querySelector(".pinmark")?.remove();if(on)t.insertAdjacentHTML("afterbegin",PINMARK);T.pinned=on;tick();sortTodos(true)};
+    const on=!el.classList.contains("pinned");put(on);
+    api("/api/todo",{...who,pin:on}).catch(x=>{put(!on);fail(x)});  // 没存上就放回原状，不留假的置顶
   });
   el.querySelector(".go")?.addEventListener("click",e=>{e.stopPropagation();openChat(el.dataset.chat,el.dataset.q,el.dataset.src,+el.dataset.mid||0)});
 }
