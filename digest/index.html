@@ -1079,6 +1079,7 @@ function renderStatus(st){
   if(!s.llm)n+=`<div class="warn fade">${ICON.warn}<div><b>还没配置大模型</b><span>在服务器 .env 里填上 LLM_API_KEY，重启 qunbao 容器。</span></div></div>`;
   else if(s.llm_err)n+=`<div class="warn fade">${ICON.warn}<div><b>大模型一直调用失败</b><span>${esc(s.llm_err)}</span></div></div>`;
   else if(!s.last_msg)n+=`<div class="warn fade">${ICON.warn}<div><b>还没收到任何消息</b><span>QQ：登录 NapCat 并把上报地址指向群报；微信：去「设置 → 接入微信」。</span></div></div>`;
+  if(s.push)lsDel("qb_nopush_off");  // 配好推送后清掉「不再提示」：以后又失效时应当重新提醒
   if(s.push===false&&!n&&!lsGet("qb_nopush_off"))n+=`<div class="warn fade">${ICON.warn}<div><b>还没开启手机提醒</b><span>@你、新待办现在只能打开群报才看到：去设置填 Bark 地址，或开启网页通知。</span></div><button class="btn sm" id="pushoff">不再提示</button></div>`;
   if(s.push_fail&&!n)n+=`<div class="warn fade">${ICON.warn}<div><b>提醒连续 ${s.push_fail} 次没送到手机</b><span>Bark 地址可能失效或服务暂时不通：去设置里点 Bark 旁的「测试」。</span></div></div>`;
   const sq=stallText(s);
