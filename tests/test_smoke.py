@@ -6250,3 +6250,9 @@ def test_login_enter_in_username_focuses_password():
     from pathlib import Path
     s = (Path(__file__).parent.parent / "digest" / "login.html").read_text()
     assert 'e.key==="Enter"&&!p.value' in s and "p.focus()" in s
+
+
+def test_at_all_who_extra():
+    from textclean import AT_ALL_RE
+    for s in ["@所有女生 明早集合", "@各位舍友 查寝", "@全体人员 开会"]:
+        assert AT_ALL_RE.search(s), s
