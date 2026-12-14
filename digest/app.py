@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.351"
+VERSION = "0.44.352"
 
 
 
@@ -138,6 +138,8 @@ async def lifespan(_app):
         _log.warning("启动自检：%s 没配置（见 .env.example），对应功能暂不可用", "、".join(miss))
     if not has_push():
         _log.warning("启动自检：没有任何推送渠道（Bark 地址没填、也没有设备开网页通知），@我/待办提醒不会推到手机；在设置里填 Bark 地址")
+    elif settings().get("bark_url") and not settings().get("site_url"):
+        _log.warning("启动自检：Bark 已填但没填群报地址（SITE_URL），点开推送不会跳回群报；在设置里填上服务器地址")
     task = await scheduler()
     hb = _watchdog.start()
     try:
