@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.376"
+VERSION = "0.44.377"
 
 
 
@@ -2921,10 +2921,11 @@ def digest_md(hours: int | None = None, id: int | None = None):
     out = [f"# 群报 {day}（{ {24: '今天', 72: '这 3 天', 168: '这一周'}.get(st['hours'], '最近') }）", ""]
     if b.get("headline"):  # 导出的文字也先给一句结论，转发给别人一眼知道重点
         out += [f"> {b['headline']}", ""]
-    opens = [t for t in b["todos"] if not t["done"]]
+    opens = sorted((t for t in b["todos"] if not t["done"]), key=lambda t: t.get("due_ts") or 1 << 62)  # 有截止的按时间先后排前面，与首页一致
     dones = [t for t in b["todos"] if t["done"]]
     out.append(f"## 待办（{len(opens)}）")
-    out += [f"- [ ] {t['title']}（{t['chat']}{'，' + t['due'] if t['due'] else ''}）" for t in opens] or ["- 暂无"]
+    late = lambda t: bool(t.get("due_ts") and t["due_ts"] < _now())  # 已过截止的明说，转发出去对方才知道急
+    out += [f"- [ ] {t['title']}（{t['chat']}{'，' + t['due'] if t['due'] else ''}{'，已逾期' if late(t) else ''}）" for t in opens] or ["- 暂无"]
     if dones:
         out += ["", f"## 已完成（{len(dones)}）"] + [f"- [x] {t['title']}（{t['chat']}）" for t in dones]
     if b["notices"]:
