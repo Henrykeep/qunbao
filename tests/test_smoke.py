@@ -6226,3 +6226,9 @@ def test_login_page_counts_down_on_lockout():
     import pathlib
     h = (pathlib.Path(__file__).resolve().parent.parent / "digest" / "login.html").read_text(encoding="utf-8")
     assert "Retry-After" in h and "cool(" in h
+
+
+def test_login_eye_aria():
+    import pathlib
+    h = pathlib.Path(__file__).resolve().parent.parent.joinpath("digest", "login.html").read_text(encoding="utf-8")
+    assert 'aria-pressed="false"' in h and 'aria-controls="p"' in h
