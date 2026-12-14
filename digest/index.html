@@ -1466,7 +1466,7 @@ $("#histbtn").onclick=async()=>{
   try{const list=await api("/api/digests");
     $("#hist").innerHTML=list.length?list.map(x=>`<button class="hrow lrow ${(viewId?x.id===viewId:x===list[0])?"cur":""}" data-id="${x.id}">
       <div class="lh"><b>${ago(x.ts)} · ${{24:"日报",72:"3 天合订",168:"周报"}[x.hours]||x.hours+" 小时"}${x.auto?" · 自动":""}</b><span>${x.count} 条 · ${x.todos} 件待办</span></div><div class="ht">${esc(x.headline)}</div></button>`).join("")
-      :emptyBox("还没有往期群报","有了整理结果会按天存在这里");
+      :emptyBox("还没有往期群报","群里有新消息后会自动整理，每次的结果都存在这里，随时回看");
     $$(".hrow").forEach(b=>b.onclick=()=>{viewId=+b.dataset.id===list[0].id?null:+b.dataset.id;sheetOff(sh);load();toTop()});
   }catch(e){failBox($("#hist"),"往期群报加载失败",e,()=>$("#histbtn").click())}
   finally{histLoading=false}
