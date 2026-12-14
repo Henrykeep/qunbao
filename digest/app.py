@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.296"
+VERSION = "0.44.297"
 
 
 
@@ -226,7 +226,10 @@ def clean_settings(s: dict) -> dict:
     for k in ("my_names", "vip", "keywords"):  # 名单类：脏值（字符串/null/空项/重复）收敛成干净的字符串列表，匹配逻辑才不会对着非列表迭代出错
         raw = s.get(k)
         raw = re.split(TAG_SPLIT, raw) if isinstance(raw, str) else (raw if isinstance(raw, list) else [])
-        s[k] = list(dict.fromkeys(x for x in (str(i).strip()[:TAG_MAX] for i in raw if i is not None) if x))[:TAG_CAP]
+        items = (str(i).strip() for i in raw if i is not None)
+        if k == "my_names":  # 昵称里顺手带的 @/＠ 前缀去掉：填「@小李」否则匹配成「@@小李」，永远认不出@我
+            items = (i.lstrip("@＠").strip() for i in items)
+        s[k] = list(dict.fromkeys(x for x in (i[:TAG_MAX] for i in items) if x))[:TAG_CAP]
     for k in ("allowed", "muted"):  # 旧字段：非列表（脏值）收敛为空，迁移代码迭代时才不会炸
         if not isinstance(s.get(k), list):
             s[k] = []
