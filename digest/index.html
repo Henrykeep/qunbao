@@ -1320,7 +1320,7 @@ function calBar(){
     if(!navigator.onLine)return toast("没有网络，连上后再加到日历");
     const r=await probe("/api/ics/all");  // 先探一下：服务器说没有可加的（截止刚过/刚被勾掉）就提示，不跳到错误页
     if(r?.status===401)return toLogin();
-    if(!r?.ok)return toast(r?.status===404?"这些待办的截止时间刚过，没有可加的了":"导出失败，稍后再试");
+    if(!r?.ok)return r?.status===404?toast("这些待办的截止时间刚过，没有可加的了"):failT("没导出",{message:r?"服务器出错了（"+r.status+"），稍后再试":"网络不太好"});
     lsSet("qb_cal",[...sent,...ks].slice(-200).join("|"));cb.classList.remove("on");
     toast(`已导出 ${nx} 项，在弹出的日历里点「添加全部」`,()=>{lsSet("qb_cal",[...sent].join("|"));cb.classList.add("on")});
     location.href="/api/ics/all"}}
