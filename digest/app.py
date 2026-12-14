@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.294"
+VERSION = "0.44.295"
 
 
 
@@ -697,7 +697,7 @@ def hit_reason(chat, sender, text, at_me, s, source="QQ"):
     if mode == "off":
         return None
     if at_me:
-        return ("@全体" if re.search(r"@全体成员|@所有人", text) else "@你"), "timeSensitive"
+        return ("@全体" if is_at_all(text) else "@你"), "timeSensitive"
     if mode == "atonly" or AD_RE.search(text):
         return None
     if sender and any(v and v in sender for v in s["vip"]):
@@ -1348,7 +1348,7 @@ ITEM_FIELDS = ("detail", "due", "urgency", "quote")
 # 拿不准一律送模型（例：「缴费链接今晚截止 https://… ¥50」只命中 链接+金额，照样送）
 from timing import snooze_until, snooze_msg, due_tail, digest_hours, weekly_title  # noqa: E402,F401 (0.34.35 拆出)
 from atme import at_me_view  # noqa: E402 (0.34.50 拆出)
-from textclean import _jparse, _int, int_or, clamp, AD_CATS, AD_VETO, DATE_IN_TITLE, URL_ONLY_RE, is_ad_sure, tidy_title, same_text  # noqa: E402,F401 (0.34.35 拆出)
+from textclean import is_at_all, _jparse, _int, int_or, clamp, AD_CATS, AD_VETO, DATE_IN_TITLE, URL_ONLY_RE, is_ad_sure, tidy_title, same_text  # noqa: E402,F401 (0.34.35 拆出)
 
 
 def classify(r, s) -> str:
@@ -1542,7 +1542,7 @@ def _rule_apply(c, its, source, chat, r, ev, rows, now) -> bool:
     """规则命中一条消息：已有待办就不动；模型只建成通知的改成待办；都没有就新建。返回是否改了库。"""
     title, due, name, urg = ev
     # 同一个发送人前后 2 分钟里单独发了一条 @全体成员：算这条通知是 @全体 的
-    allm = any(x["sender"] == r["sender"] and abs(x["ts"] - r["ts"]) <= 120 and ("@全体" in (x["text"] or "") or "@所有人" in (x["text"] or ""))
+    allm = any(x["sender"] == r["sender"] and abs(x["ts"] - r["ts"]) <= 120 and is_at_all(x["text"])
                for x in rows)
     urg = "high" if allm else urg
     mine = [it for it in its if str(r["id"]) in _s(it, "msg_ids").split()]
