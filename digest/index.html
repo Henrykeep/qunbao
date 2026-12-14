@@ -2001,6 +2001,8 @@ function aboutLine(S){
   else if(rs)parts.push(`后台重启 ${rs} 次`);
   return parts.join(" · ");
 }
+// QQ/微信连接状态一处决定：没设口令（ready=false）比「未连接」更说明原因
+function connText(o,full){return o?.online?"在线":o?.seen?(full?`离线 · ${ago(o.seen)}`:"离线"):o?.ready===false?"口令未设置":full?"未连接":"未接"}
 function setSummary(){
   if(!SET)return;const s=SET,put=(k,t)=>{const e=$("#sum-"+k);if(e)e.textContent=t};
   const n1=(s.my_names||[]).length,n2=(s.vip||[]).length;
@@ -2010,7 +2012,7 @@ function setSummary(){
   put("kw",(s.keywords||[]).length?`${s.keywords.length} 个`:"未设置");
   const h2=+(s.digest_hour2??-1),qs=+(s.quiet_start??-1);
   put("remind",`${hh(s.digest_hour)}${h2>=0?" · "+hh(h2):""} · ${qs<0?"免打扰关":`免打扰 ${pad(qs)}–${pad(s.quiet_end)}`}`);
-  const S=(SST&&SST.status)||{},on=o=>o?.online?"在线":o?.seen?"离线":"未接";
+  const S=(SST&&SST.status)||{},on=o=>connText(o);
   const q=stallText(S);
   put("conn",`QQ ${on(S.qq)} · 微信 ${on(S.wx)}`+(q?` · ${q}`:""));
   put("data",dataLine(s,S));put("acct",S.sessions>1?`${S.sessions} 台设备登录`:"");const sd=$("#s-days");if(sd&&S.session_days)sd.textContent=`本机保持 ${S.session_days} 天，常用会自动续期`;put("about",aboutLine(S));
@@ -2051,7 +2053,7 @@ fill("#s-hour",hs.map(([h,l])=>[h,"每天 "+l]),s.digest_hour);fill("#s-hour2",[
     wpRender();
     if(SUB==="groups")loadGroups();
     const S=st.status||{};
-    const dot=(id,o)=>{const e=$(id);e.className="stat-dot "+(o?.online?"ok":o?.seen?"bad":"");e.querySelector("span").textContent=o?.online?"在线":o?.seen?`离线 · ${ago(o.seen)}`:"未连接"};
+    const dot=(id,o)=>{const e=$(id);e.className="stat-dot "+(o?.online?"ok":o?.seen?"bad":"");e.querySelector("span").textContent=connText(o,true)};
     dot("#st-qq",S.qq);dot("#st-wx",S.wx);$("#st-ver span").textContent=S.version?`v${S.version}`:"—";
     loadIngest();loadExpired();
     $("#st-last span").textContent=S.last_msg?ago(S.last_msg):"还没有";
