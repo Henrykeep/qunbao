@@ -907,6 +907,7 @@ const putModes=async(items,m,msg,after)=>{const pr=a=>a.map(({source,chat})=>({s
   toast(msg,async()=>{const by={};items.forEach(x=>(by[x.mode||"normal"]=by[x.mode||"normal"]||[]).push(x));
     try{for(const[o,g]of Object.entries(by)){await api("/api/chat_mode",{chats:pr(g),mode:o});after(o,g)}toast("已改回")}catch(e){failT("没改回",e)}})};
 const busy=async(b,label,fn)=>{if(b.disabled)return;const t=b.textContent;b.disabled=true;b.textContent=label;try{return await fn()}catch(e){failT("没成功",e)}finally{b.disabled=false;b.textContent=t}};
+const tipSync=()=>api("/api/settings",{modes_tip_done:true}).catch(()=>{});  // 「给群分档」提示：服务器记一份供其他设备用，没存上下次打开首页补存
 const dismissTip=(k,sel,v=1)=>{lsSet(k,v);$(sel)?.remove()};  // 首页提示卡「不再提示」统一：记住本机偏好并移除卡片
 const doneKey=t=>t.key||t.title+"|"+t.chat;
 const SRC={"QQ":"s-qq","微信":"s-wx"};
@@ -1253,7 +1254,8 @@ function expTip(st){
   return `<div class="tipcard card fade" data-sec="exptip" id="exptip"><div class="lb"><b>${e.n} 条没截止的待办已自动收起</b>14 天没人提、没人动；收错了可以放回来</div><button class="btn" id="expgo">去看看</button><button class="x0" id="expx" aria-label="知道了">×</button></div>`;
 }
 function tipCard(st){
-  if(!st.modes_tip||lsGet("qb_tip_off"))return"";
+  if(!st.modes_tip)return"";
+  if(lsGet("qb_tip_off")){tipSync();return""}
   return `<div class="tipcard card fade" data-sec="tip" id="tipcard"><div class="lb"><b>${st.nchats} 个群在发消息，给群分个档？</b>不重要的设成「只看@我」，这里更清爽</div><button class="btn" id="tipgo">去分档</button><button class="x0" id="tipx" aria-label="不再提示">×</button></div>`;
 }
 /* 首次从主屏幕打开、还没开通知：顶部一条可关的提示（iOS 必须用户点按钮才能申请通知权限） */
@@ -1267,7 +1269,7 @@ function bindTip(){
   once($("#tipgo"),b=>b.addEventListener("click",()=>{tick();go("set");openSub("groups")}));
   once($("#expgo"),b=>b.addEventListener("click",()=>{tick();lsSet("qb_exp_seen",ST.expired_recent.ts);go("set");openSub("about")}));
   once($("#expx"),b=>b.addEventListener("click",()=>{dismissTip("qb_exp_seen","#exptip",ST.expired_recent.ts)}));
-  once($("#tipx"),b=>b.addEventListener("click",()=>{dismissTip("qb_tip_off","#tipcard");api("/api/settings",{modes_tip_done:true}).catch(()=>{})}));
+  once($("#tipx"),b=>b.addEventListener("click",()=>{dismissTip("qb_tip_off","#tipcard");tipSync()}));
 }
 function once(el,fn){if(el&&!el._b){el._b=1;fn(el)}}
 /* 局部更新：只替换变了的区块；待办按 key 对齐，没变的卡片原样保留（展开状态、动画都不动），新出现的轻轻高亮 */
