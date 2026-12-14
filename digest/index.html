@@ -2060,7 +2060,8 @@ fill("#s-hour",hs.map(([h,l])=>[h,"每天 "+l]),s.digest_hour);fill("#s-hour2",[
   }catch(e){failBox($("#set-fail"),"设置加载失败",e,loadSettings);return false}  // 以前只弹一下 toast，页面留一片空白且改了也存不上
 }
 async function loadExpired(){
-  try{const R=await api("/api/expired"),L=R.items;const on=L.length>0;["#exp-gl","#expbox","#exp-gd"].forEach(i=>{$(i).hidden=!on});
+  const show=on=>["#exp-gl","#expbox","#exp-gd"].forEach(i=>{$(i).hidden=!on});
+  try{const R=await api("/api/expired"),L=R.items;const on=L.length>0;show(on);
     $("#expbox").innerHTML=L.map((x,i)=>`<div class="row"><span class="rl">${esc(x.title)}<small>${esc(x.chat)} · ${ago(x.ts)}收起</small></span><button class="btn ghost" data-i="${i}">恢复</button></div>`).join("")+(L.length>1?`<div class="row"><span class="rl"><small>共 ${R.total} 条</small></span><button class="btn ghost" id="exp-all">全部恢复</button></div>`:"");
     const ea=$("#exp-all");if(ea)ea.onclick=async()=>R.total>=5&&!await sure(`把 ${R.total} 条没截止的待办全放回首页？`,"全部恢复",1)?0:busy(ea,"恢复中…",async()=>{
       try{const r=await api("/api/expired/restore",{});toast(`已放回首页 ${r.n} 条`)}catch(e){failT("没恢复完",e)}
@@ -2069,7 +2070,7 @@ async function loadExpired(){
       try{await api("/api/todo",{key:L[+b.dataset.i].key,done:false});toast("已放回首页")}
       catch(e){failT("没恢复上",e);return}
       loadExpired()}))}  // 重新拉一遍：「共 N 条」「全部恢复」跟着变，不再留旧数
-  catch(e){}
+  catch(e){show(false)}  // 读不到就收起整块：留着旧列表会让已恢复的待办还显示在这
 }
 $("#s-profile").oninput=e=>{SET.profile=e.target.value;saveSet()};
 $("#s-defmode").onchange=e=>{tick();SET.default_mode=e.target.value;saveSet()};
