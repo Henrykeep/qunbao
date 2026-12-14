@@ -6193,3 +6193,9 @@ def test_at_all_dajia_0_44_305():
     for t in ("@大家 明天交表", "@各位，注意", "@同学们 开会", "＠大家"):
         assert is_at_all(t), t
     assert not is_at_all("@大家好") and not is_at_all("@各位老师好")
+
+
+def test_at_all_punct_0_44_308():
+    from textclean import is_at_all
+    for t in ("@大家？明天谁来", "@各位~注意", "@同学们、速看"):
+        assert is_at_all(t), t
