@@ -107,7 +107,7 @@ f.onsubmit=async e=>{
     p.select();
     const wait=r.status===429?parseInt(r.headers.get("Retry-After"),10):0;
     if(wait>0){cool(wait);return}
-  }catch(x){err.textContent="连不上服务器，检查一下网络"}
+  }catch(x){err.textContent=navigator.onLine===false?"手机现在没有网络，联网后再试":"连不上服务器，检查一下网络"}
   go.disabled=false;go.textContent="登录";
 };
 function cool(n){  /* 被锁定：按钮倒计时到点恢复；按截止时刻算，切到后台被挂起也不会越数越慢 */
