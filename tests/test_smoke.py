@@ -6363,3 +6363,11 @@ def test_status_qq_ready_and_frontend_conn_text(monkeypatch):
     r = TestClient(app_mod.app).get("/api/state", headers=AUTH).json()
     assert r["status"]["qq"]["ready"] is False
     assert "口令未设置" in open(os.path.join(os.path.dirname(app_mod.__file__), "index.html"), encoding="utf-8").read()
+
+
+def test_startup_warns_when_no_push_channel(monkeypatch, caplog):
+    monkeypatch.setattr(app_mod, "has_push", lambda s=None: False)
+    with caplog.at_level("WARNING"):
+        with TestClient(app_mod.app):
+            pass
+    assert any("没有任何推送渠道" in r.getMessage() for r in caplog.records)
