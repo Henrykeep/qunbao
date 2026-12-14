@@ -2114,6 +2114,10 @@ def test_digest_markdown_export():
     assert c.get("/api/digest.md").status_code == 401
     assert "（这一周）" in c.get("/api/digest.md?hours=168", headers=AUTH).text
     assert "（这 3 天）" in c.get("/api/digest.md?hours=72", headers=AUTH).text
+    st = app_mod.state()
+    h = (st.get("digest") or {}).get("headline")
+    if h:  # 有头条就以引用句放在标题下
+        assert f"> {h}" in c.get("/api/digest.md", headers=AUTH).text
 
 
 def test_db_wal_and_busy_timeout():
