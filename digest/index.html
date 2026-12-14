@@ -1354,7 +1354,7 @@ function sortTodos(animate){
 }
 let loadRetryT=0,loadFails=0;
 async function load(){clearTimeout(loadRetryT);skeleton();try{render(await api("/api/state"+(viewId?`?id=${viewId}`:`?hours=${hours}`)));loadFails=0;return true}
-  catch(e){loadFails++;const on=navigator.onLine,wait=Math.min(MIN,8*2**(loadFails-1));$("#main").removeAttribute("aria-busy");$("#main").innerHTML=emptyBox(on?"连不上群报服务器":"没有网络",on?`服务器可能正在重启，${wait} 秒后会自动重试；一直不行再检查服务器是否在运行。<br><small>${esc(why(e))}</small>`:"连上网络后会自动刷新。",`<button class="btn line sm more-btn" id="retry">重试</button>`);
+  catch(e){loadFails++;const on=navigator.onLine,wait=Math.min(MIN,8*2**(loadFails-1));$("#main").removeAttribute("aria-busy");$("#main").innerHTML=emptyBox(on?"连不上群报服务器":"没有网络",on?`服务器可能正在重启，${wait} 秒后会自动重试；一直不行再检查服务器是否在运行。<br><small>${esc(why(e))}</small>`:"连上网络后会自动刷新。",retryBtn("id=retry"));
     $("#retry").onclick=()=>{tick();load()};
     if(on){clearTimeout(loadRetryT);loadRetryT=setTimeout(()=>{if($("#retry")&&!document.hidden)load()},ms(wait))}return false}}  // 页面承诺「自动重试」：8 秒后真的重试（失败页还在才重试）
 async function regen(){
@@ -1624,7 +1624,8 @@ function swipeRow(b){let x0=null,y0=0,dx=0;
 }
 const emptyBox=(title,sub="",btn="")=>`<div class="empty"><div class="big">${title}</div>${sub?`<div>${sub}</div>`:""}${btn}</div>`;
 /* 加载失败统一出口：说明原因 + 一个「重试」按钮（各页不再各自显示一行光秃秃的报错） */
-const failBox=(el,title,e,again)=>{el.innerHTML=emptyBox(title,esc(why(e)),`<button class="btn line sm more-btn" data-again>重试</button>`);el.querySelector("[data-again]").onclick=again};
+const retryBtn=a=>`<button class="btn line sm more-btn" ${a}>重试</button>`;
+const failBox=(el,title,e,again)=>{el.innerHTML=emptyBox(title,esc(why(e)),retryBtn("data-again"));el.querySelector("[data-again]").onclick=again};
 let SDAYS=0;
 const SPAGE=80;
 const sFilter=(n,more)=>`<div class="sfilter"><span>找到 ${n} 条${more?"+":""}</span>${[[0,"全部"],[1,"今天"],[7,"7天"],[30,"30天"]].map(([d,t])=>`<button class="btn line sm sdf ${SDAYS==d?"on":""}" data-d="${d}">${t}</button>`).join("")}</div>`;
