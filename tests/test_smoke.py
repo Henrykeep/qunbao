@@ -6294,3 +6294,13 @@ def test_chat_mode_changes_share_undo():
 def test_todo_pin_reverts_on_failure():
     h = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert "put(!on);fail(x)" in h
+
+
+def test_last_msg_age_db_error_logged(monkeypatch, caplog):
+    import app as A
+    def boom():
+        raise RuntimeError("disk gone")
+    monkeypatch.setattr(A, "db", boom)
+    with caplog.at_level("WARNING", logger="qunbao"):
+        assert A.last_msg_age_min() is None
+    assert "disk gone" in caplog.text
