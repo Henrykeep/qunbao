@@ -6401,3 +6401,8 @@ def test_history_banner_has_step_buttons():
     import os
     h = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert "async function stepHist" in h and 'data-step="1"' in h and 'data-step="-1"' in h
+
+
+def test_hist_arrow_keys_step():
+    html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert 'e.key==="ArrowLeft")stepHist(1)' in html
