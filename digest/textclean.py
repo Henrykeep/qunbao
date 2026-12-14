@@ -11,6 +11,14 @@ AD_CATS = (("promo", re.compile(r"券后|优惠券|领券|返利|返现|包邮|�
            ("chop", re.compile(r"砍一刀|帮我砍|助力一下|帮忙助力|点一下助力")),
            ("gig", re.compile(r"代取快递|代拿|跑腿|可小刀|出闲置|低价出|私聊下单|招代理|兼职日结|日结|刷单|宝妈")),
            ("price", re.compile(r"[¥￥]\s?\d+(?:\.\d+)?|\d+(?:\.\d+)?\s?元")))
+AT_ALL_RE = re.compile(r"[@＠](?:全体成员|所有人|everyone|all(?![a-z]))", re.I)
+
+
+def is_at_all(text) -> bool:
+    """群友 @全体成员/@所有人（含全角＠、@all/@everyone）：判定集中在这一处。"""
+    return bool(AT_ALL_RE.search(text or ""))
+
+
 AD_VETO = re.compile(r"缴费|交费|班费|学费|报名费|资料费|书费|通知|老师|辅导员|导员|班主任|班长|学委|团支书|学院|作业|考试|开会|班会|签到|查寝|点名|@全体|@所有人|截止前|务必|学校")
 
 
