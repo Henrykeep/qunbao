@@ -128,7 +128,8 @@ def _fold_repeats(t: str) -> str:
 
 
 WX_COUNT = re.compile(r"^\[\d+条\]\s*")
-WX_SKIP = ("你收到了一条消息", "收到一条新消息", "正在运行", "条新消息")
+# 系统占位通知（整条正文就是这句）才跳过；群友真发的话里恰好含「正在运行」「条新消息」不能被吞
+WX_SKIP = re.compile(r"^(?:你收到了一条消息|收到一条新消息|(?:微信)?正在运行|\[?\d+条\]?新消息|\d+条新消息)[。.!！]?$")
 
 
 def _pick(d, *keys):
@@ -150,7 +151,7 @@ def parse_wx(d: dict):
     if not title and "\n" in body:
         title, body = body.split("\n", 1)
     title, body = title.strip(), body.strip()
-    if not body or title in ("微信", "WeChat") or any(k in body for k in WX_SKIP):
+    if not body or title in ("微信", "WeChat") or WX_SKIP.match(body):
         return None
     body = _fold_repeats(WX_COUNT.sub("", body))  # 微信也一样：连发的哈哈哈/图片占位折短
     at_me = "[有人@我]" in body or "@所有人" in body
