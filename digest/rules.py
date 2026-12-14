@@ -34,7 +34,7 @@ def rule_event(r, now=None):
     when, clock = WHEN_RE.search(text), CLOCK_RE.search(text)
     if not when and not clock:
         return None
-    if re.search(r"[吗嘛？?]\s*$", text) and "@全体" not in text:  # 「今晚查寝吗？」是问句，不是通知
+    if re.search(r"[吗嘛？?]\s*$", text) and not is_at_all(text):  # 「今晚查寝吗？」是问句，不是通知
         return None
     now = now or _clock()
     nd, td = dt(now), dt(r["ts"])
