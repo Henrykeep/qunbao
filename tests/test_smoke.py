@@ -338,6 +338,13 @@ def test_my_names_case():
     assert not app_mod.mentions_me("@Tommy 看下", app_mod.settings())
 
 
+def test_my_names_strip_at_prefix():
+    c.post("/api/settings", headers=AUTH, json={"my_names": ["@小李", "＠Tom", "@"]})
+    st = app_mod.settings()
+    assert st["my_names"] == ["小李", "Tom"]
+    assert app_mod.mentions_me("@小李 来一下", st)
+
+
 def test_my_names_mention():
     import asyncio
     c.post("/api/settings", headers=AUTH, json={"my_names": ["小李"]})
