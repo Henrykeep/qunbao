@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.346"
+VERSION = "0.44.347"
 
 
 
@@ -2829,6 +2829,7 @@ def body_of(row) -> dict:
     try:
         b = json.loads(row["body"])
     except (ValueError, TypeError):
+        _log.warning("摘要 #%s 的内容解析失败（数据库可能损坏），按空内容处理；首页该期会显示为空", row["id"] if "id" in row.keys() else "?")
         return {}
     return b if isinstance(b, dict) else {}
 
