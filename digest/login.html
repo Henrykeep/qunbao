@@ -110,15 +110,15 @@ f.onsubmit=async e=>{
   }catch(x){err.textContent=navigator.onLine===false?"手机现在没有网络，联网后再试":"连不上服务器，检查一下网络"}
   go.disabled=false;go.textContent="登录";
 };
-function cool(n){  /* 被锁定：按钮倒计时到点恢复；按截止时刻算，切到后台被挂起也不会越数越慢 */
+function cool(n){  /* 被锁定：按钮倒计时到点恢复并回到密码框；按截止时刻算，切到后台被挂起也不会越数越慢 */
   const end=Date.now()+n*1000;
   go.disabled=true;
-  const t=setInterval(()=>{
+  const tick=()=>{
     const left=Math.ceil((end-Date.now())/1000);
-    if(left<=0){clearInterval(t);go.disabled=false;go.textContent="登录";err.textContent="";return}
+    if(left<=0){clearInterval(t);go.disabled=false;go.textContent="登录";err.textContent="";p.focus();return}
     go.textContent=`${left>=60?Math.ceil(left/60)+" 分钟":left+" 秒"}后可重试`;
-  },1000);
-  go.textContent=`${n>=60?Math.ceil(n/60)+" 分钟":n+" 秒"}后可重试`;
+  };
+  const t=setInterval(tick,1000);tick();
 }
 </script>
 </body>
