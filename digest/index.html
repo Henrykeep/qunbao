@@ -1679,7 +1679,7 @@ function renderRecent(){const el=$("#srecent"),cur=$("#sq").value.trim(),on=!cur
   const comp=on?[]:synAll().filter(w=>synPref(cur,w));
   el.innerHTML=comp.map(w=>`<button class="btn line sm" data-s="${synFill(w)}" data-comp="1">${synFill(w)}</button>`).join("")+l.map(q=>`<button class="btn line sm" data-q="${esc(q)}">${esc(q)}</button>`).join("")+(l.length?`<button class="btn line sm" data-clr="1" aria-label="清除搜索记录">清除</button>`:"")+synList().filter(w=>!comp.includes(w)&&(on||!cur.includes(w))&&!(SYN_RANGE.includes(w)&&hasRange(cur))).map(w=>`<button class="btn ghost sm" data-s="${w}">${w}</button>`).join("")+`<button class="btn ghost sm" data-more="1" aria-expanded="${synMore}">${synMore?"收起":"更多 ▾"}</button>`;
   el.querySelectorAll("button").forEach(b=>b.onclick=()=>{if(b.dataset.more){synMore=!synMore;lsSet(SM_KEY,synMore?"1":"0");renderRecent();return}
-    if(b.dataset.clr){lsSet(RS_KEY,"[]");renderRecent();return}
+    if(b.dataset.clr){const old=rsList();lsSet(RS_KEY,"[]");renderRecent();toast("已清除搜索记录",()=>{lsPut(RS_KEY,old);renderRecent()});return}
     const i=$("#sq"),w=b.dataset.s;i.value=w?(b.dataset.comp?i.value.trim().replace(/\S+$/,w):!i.value.trim()?w:i.value.trim()+" "+w):b.dataset.q;$("#sbox").classList.add("has");renderRecent();if(w&&/[:：]$/.test(w)){i.focus();return}search(i.value)})}
 $("#sq").addEventListener("input",e=>{$("#sbox").classList.toggle("has",!!e.target.value);renderRecent();search(e.target.value.trim())});
 $("#sq").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){const q=e.target.value.trim();rsPend=q;if($("#clist .sres"))rsSave(q)}});
