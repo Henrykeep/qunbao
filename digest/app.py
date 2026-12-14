@@ -4,7 +4,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 import asyncio, logging, collections, contextlib, hashlib, json, math, os, re, secrets, shutil, unicodedata
 from datetime import datetime, timedelta
 from urllib.parse import parse_qs, quote, urlsplit
-from inbound import norm_ts, cq_images, clean_cq, parse_wx, qq_at_me, remember_qq, _QQ_NAMES  # noqa: F401 (0.34.37 拆出)
+from inbound import norm_ts, cq_images, clean_cq, parse_wx, qq_at_me, text_at_me, remember_qq, _QQ_NAMES  # noqa: F401 (0.34.37 拆出)
 
 import httpx
 import watchdog as _watchdog
@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.300"
+VERSION = "0.44.301"
 
 
 
@@ -713,10 +713,8 @@ def hit_reason(chat, sender, text, at_me, s, source="QQ"):
     return None
 
 
-def mentions_me(text, s) -> bool:
-    t = unicodedata.normalize("NFKC", text).replace("@ ", "@")  # NFKC 一并统一全角＠/空格/全角字母数字，昵称两边同样折叠
-    # 名字后面不能紧跟字/数字：我叫「小李」，群友 @小李子 是在叫别人（微信@会自动补空格，真@我后面必是空格/标点/结尾）
-    return any(n and re.search("@" + re.escape(unicodedata.normalize("NFKC", n)) + r"(?![\w\u4e00-\u9fff])", t, re.I) for n in (s.get("my_names") or []))
+def mentions_me(text, s) -> bool:  # 判定逻辑在 inbound.text_at_me（@我族一处）；这里只取设置里的昵称
+    return text_at_me(text, s.get("my_names"))
 
 
 _INVIS = re.compile("[\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060\ufeff\x00-\x08\x0b\x0c\x0e-\x1f]")
