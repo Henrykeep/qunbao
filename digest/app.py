@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.372"
+VERSION = "0.44.373"
 
 
 
@@ -2913,10 +2913,12 @@ def view_headline(hours, body):
 
 
 @app.get("/api/digest.md", dependencies=[Depends(auth)])
-def digest_md(hours: int = 24):
-    """把当前群报导出成 Markdown 文字（待办 / 通知 / 各群要点），方便分享或存进备忘录。只含已整理的事项，不含原文。"""
-    b = build_body(hours if hours in (24, 72, 168) else 24, settings())
-    out = [f"# 群报 {_today()}", ""]
+def digest_md(hours: int | None = None, id: int | None = None):
+    """把首页正看着的群报导出成 Markdown（与屏幕同一份：同样的范围、往期、群档位过滤，由 state() 一处决定）。只含已整理的事项，不含原文。"""
+    st = state(id=id, hours=hours)
+    b = st["digest"] or {"todos": [], "notices": [], "groups": []}
+    day = _ymd(st["digest_ts"]) if st.get("digest_ts") and not st["is_latest"] else _today()
+    out = [f"# 群报 {day}（{ {24: '今天', 72: '这 3 天', 168: '这一周'}.get(st['hours'], '最近') }）", ""]
     opens = [t for t in b["todos"] if not t["done"]]
     dones = [t for t in b["todos"] if t["done"]]
     out.append(f"## 待办（{len(opens)}）")
