@@ -6142,3 +6142,12 @@ def test_wx_at_me_shared_between_formats():
     assert parse_wx({"chat": "班群", "sender": "a", "text": "＠我 看下"})[3] is True
     assert parse_wx({"chat": "班群", "sender": "a", "text": "@我们 一起"})[3] is False
     assert parse_wx({"title": "班群", "text": "a: ＠我 看下"})[3] is True
+
+
+def test_qq_at_me_exact():
+    from inbound import qq_at_me
+    assert qq_at_me("[CQ:at,qq=123] hi", "123")
+    assert qq_at_me("[CQ:at,qq=all] hi", "123")
+    assert not qq_at_me("[CQ:at,qq=1234] hi", "123")
+    assert not qq_at_me("[CQ:at,qq=999] hi", "")
+    assert not qq_at_me("hi", "123")
