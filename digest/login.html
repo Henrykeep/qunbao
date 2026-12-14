@@ -102,7 +102,7 @@ f.onsubmit=async e=>{
       body:JSON.stringify({user:document.getElementById("u").value.trim(),password:p.value})});
     if(r.ok){go.textContent="欢迎回来";location.replace("/"+location.hash);return}
     const j=await r.json().catch(()=>({}));
-    err.textContent=j.detail||"登录失败，请重试";
+    err.textContent=j.detail||(r.status>=500?"服务器暂时没响应（可能正在重启），过一会儿再试":"登录失败，请重试");
     const b=document.getElementById("box");b.classList.remove("lg-shake");void b.offsetWidth;b.classList.add("lg-shake");
     p.select();
   }catch(x){err.textContent="连不上服务器，检查一下网络"}
