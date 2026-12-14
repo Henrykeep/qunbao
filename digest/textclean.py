@@ -20,12 +20,12 @@ def is_at_all(text) -> bool:
     return bool(AT_ALL_RE.search(text or ""))
 
 
-AD_VETO = re.compile(r"缴费|交费|班费|学费|报名费|资料费|书费|通知|老师|辅导员|导员|班主任|班长|学委|团支书|学院|作业|考试|开会|班会|签到|查寝|点名|[@＠](?:全体|所有人)|截止前|务必|学校")
+AD_VETO = re.compile(r"缴费|交费|班费|学费|报名费|资料费|书费|通知|老师|辅导员|导员|班主任|班长|学委|团支书|学院|作业|考试|开会|班会|签到|查寝|点名|截止前|务必|学校")
 
 
 def is_ad_sure(text: str) -> bool:
     t = text or ""
-    if AD_VETO.search(t):
+    if AD_VETO.search(t) or is_at_all(t):  # @全体 统一用 is_at_all（0.44.326）
         return False
     cats = {n for n, rx in AD_CATS if rx.search(t)}
     return len(cats) >= 2 and bool(cats & {"promo", "chop", "gig"})
