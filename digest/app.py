@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.342"
+VERSION = "0.44.343"
 
 
 
@@ -2553,7 +2553,8 @@ def last_msg_age_min():
     try:
         with db() as c:
             r = c.execute("SELECT MAX(ts) t FROM msgs").fetchone()
-    except Exception:
+    except Exception as ex:  # 读库失败不能和「还没有消息」混成一样：记一行，healthz 照旧返回 None
+        _log.warning("读最近消息时间失败: %s", ex)
         return None
     return round(_age(r["t"]) / 60) if r and r["t"] else None
 
