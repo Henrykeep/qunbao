@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.341"
+VERSION = "0.44.342"
 
 
 
@@ -544,6 +544,7 @@ async def flush_held():
         ok = await push(title, body, force=True, test=True,
                         level="timeSensitive" if urgent else "active", url="/#view/msgs")  # 点开直接进原文看漏了什么，不停在首页
     except Exception:  # 发送途中抛异常也按没发出去处理，攒着的消息不能因此丢
+        _log.exception("免打扰攒的消息合并推送抛异常，放回下一轮再发")  # 留日志：否则起床后没收到汇总也查不出原因
         ok = False
     if not ok:  # 没发出去（Bark 暂时不通）：放回去下一轮再发，别让起床后最该看的合并推送悄悄丢了
         _held_put(raw + _held_get())  # 放回也守 50 条上限，Bark 长时间不通时不会越攒越多
