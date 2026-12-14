@@ -1,5 +1,6 @@
 """快车道判定（只影响快慢）。0.34.36 从 app.py 拆出；模式/规则事件由 app 注入，避免循环引用。"""
 import contextlib, hashlib, json, re
+from textclean import is_at_all
 
 URGENT_WORDS = re.compile(r"立刻|马上|立即|紧急|速来|尽快|赶紧|火速|十万火急")
 # 交作业 / 交报告 / 报名 / 截止这类「带时间的要你做的事」：只用来走快车道（不影响送不送模型，也不生成规则待办）
@@ -33,7 +34,7 @@ def is_urgent(r, s) -> bool:
 
 def is_urgent_raw(r, s) -> bool:
     t = r["text"] or ""
-    if r["at_me"] or "@全体" in t or "@所有人" in t:
+    if r["at_me"] or is_at_all(t):
         return True
     if _hooks["chat_mode"](r["source"], r["chat"], s) == "focus":
         return True
