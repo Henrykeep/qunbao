@@ -901,6 +901,11 @@ const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}, lsDel=k=>{try{loc
 // 按钮忙碌态统一：执行期间禁用并换文案，结束恢复；执行中再点直接忽略
 const why=e=>e&&e.message||"网络不太好";
 const failT=(p,e)=>toast(p+"："+why(e));  // 操作失败统一提示「没XX：原因」
+/* 改群的档位统一出口：提交 → after(档位,群们) 刷新界面 → 提示条带「点此撤销」（按各群原来的档位分组放回）。items=[{source,chat,mode:原档位}] */
+const putModes=async(items,m,msg,after)=>{const pr=a=>a.map(({source,chat})=>({source,chat}));
+  await api("/api/chat_mode",{chats:pr(items),mode:m});after(m,items);
+  toast(msg,async()=>{const by={};items.forEach(x=>(by[x.mode||"normal"]=by[x.mode||"normal"]||[]).push(x));
+    try{for(const[o,g]of Object.entries(by)){await api("/api/chat_mode",{chats:pr(g),mode:o});after(o,g)}toast("已改回")}catch(e){failT("没改回",e)}})};
 const busy=async(b,label,fn)=>{if(b.disabled)return;const t=b.textContent;b.disabled=true;b.textContent=label;try{return await fn()}catch(e){failT("没成功",e)}finally{b.disabled=false;b.textContent=t}};
 const dismissTip=(k,sel,v=1)=>{lsSet(k,v);$(sel)?.remove()};  // 首页提示卡「不再提示」统一：记住本机偏好并移除卡片
 const doneKey=t=>t.key||t.title+"|"+t.chat;
@@ -1553,13 +1558,13 @@ function modeSheet(src,chat){
       if(curView==="home"){ST=null;refreshQuiet()}
     }catch(e){failT("没改成",e)}};
   $$("#modeopts .modeopt[data-m]").forEach(b=>b.onclick=async()=>{tick();const m=b.dataset.m;sheetOff(sh);
-    try{await api("/api/chat_mode",{chats:[{source:src,chat}],mode:m});
-      CHATS.forEach(c=>{if(c.chat===chat&&c.source===src){c.mode=m;c.muted=m==="off"}});
-      if(chat===chatName&&src===chatSrc)setCmode(m);
-      toast(`「${chat.length>10?chat.slice(0,10)+"…":chat}」改为${MODE[m][0]}`+(m==="off"||m==="atonly"?"，不再整理":""));
-      if(curView==="msgs"&&!chatOpen())renderChats();
-      if(curView==="home"){ST=null;refreshQuiet()}
-      if(SUB==="groups")loadGroups();
+    try{const was=(CHATS.find(c=>c.chat===chat&&c.source===src)||{}).mode||cur||"normal";
+      await putModes([{source:src,chat,mode:was}],m,`「${chat.length>10?chat.slice(0,10)+"…":chat}」改为${MODE[m][0]}`+(m==="off"||m==="atonly"?"，不再整理":""),(m2)=>{
+        CHATS.forEach(c=>{if(c.chat===chat&&c.source===src){c.mode=m2;c.muted=m2==="off"}});
+        if(chat===chatName&&src===chatSrc)setCmode(m2);
+        if(curView==="msgs"&&!chatOpen())renderChats();
+        if(curView==="home"){ST=null;refreshQuiet()}
+        if(SUB==="groups")loadGroups()})
     }catch(e){failT("没改成",e)}});
 }
 
@@ -1904,7 +1909,7 @@ async function loadGroups(){
     for(let i=sugg.length-1;i>=0;i--)if(skipped.has(sid(sugg[i])))sugg.splice(i,1);
     sb.innerHTML=sugg.length?`<div class="sugg"><b>这 ${sugg.length} 个群很吵，但没什么要紧事</b><div class="sl">${sugg.slice(0,3).map(x=>esc(x.chat.length>12?x.chat.slice(0,12)+"…":x.chat)).join("、")}${sugg.length>3?` 等 ${sugg.length} 个`:""}。${[...new Set(sugg.map(x=>x.why))].map(w=>`${sugg.filter(x=>x.why===w).length} 个${w}`).join("，")}。</div><div class="sacts"><button class="btn" id="g-sapply">全部设为只看@我</button><button class="btn ghost" id="g-sskip">不用了</button></div></div>`:"";
     $("#g-sskip")?.addEventListener("click",()=>{lsPut(sk,[...skipped,...sugg.map(sid)]);sb.innerHTML=""});
-    $("#g-sapply")?.addEventListener("click",e=>busy(e.currentTarget,"设置中…",async()=>{tick();await api("/api/chat_mode",{chats:sugg.map(x=>({source:x.source,chat:x.chat})),mode:"atonly"});toast(`${sugg.length} 个群改为只看@我`);loadGroups()}));
+    $("#g-sapply")?.addEventListener("click",e=>busy(e.currentTarget,"设置中…",async()=>{tick();await putModes(sugg.map(x=>({source:x.source,chat:x.chat,mode:(SCHATS.find(y=>y.source===x.source&&y.chat===x.chat)||{}).mode})),"atonly",`${sugg.length} 个群改为只看@我`,()=>loadGroups())}));
     drawGroups();
   }catch(e){failBox($("#g-list"),"群列表加载失败",e,loadGroups)}  // 以前只弹一下 toast，设置里的群列表留空白
 }
@@ -1947,7 +1952,7 @@ function drawGroups(){
     gi.onclick=open;gi.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open()}};
     r.querySelector("input").onchange=e=>{tick();e.target.checked?GSEL.add(k):GSEL.delete(k);drawBatch()};
     r.querySelector("select").onchange=async e=>{tick();const sel=e.target,m=sel.value,old=sel.className;sel.className=m;
-      try{await api("/api/chat_mode",{chats:[pair(k)],mode:m});const c=SCHATS.find(x=>x.source+"|"+x.chat===k);if(c)c.mode=m;CHATS=[];setSummary();drawModeChips();toast(`改为${MODE[m][0]}`)}catch(err){sel.value=old;sel.className=old;failT("没改成",err)}};
+      try{await putModes([{...pair(k),mode:(SCHATS.find(x=>x.source+"|"+x.chat===k)||{}).mode}],m,`改为${MODE[m][0]}`,(m2,g)=>{g.forEach(y=>{const c=SCHATS.find(x=>x.source===y.source&&x.chat===y.chat);if(c)c.mode=m2});CHATS=[];setSummary();drawModeChips();drawGroups()})}catch(err){sel.value=old;sel.className=old;failT("没改成",err)}};
   });
   drawBatch();
   function drawBatch(){const b=$("#g-batch");b.hidden=!GSEL.size&&PK.length<2;
@@ -1959,7 +1964,7 @@ function drawGroups(){
       /* 已经是目标档的群不再提交；全都已是就直说，别假装改了 */
       const todo=[...GSEL].filter(k=>{const c=SCHATS.find(y=>y.source+"|"+y.chat===k);return !c||c.mode!==m});
       if(!todo.length){toast(`选中的群已经都是「${MODE[m][0]}」`);GSEL.clear();drawGroups();return}
-      await busy(x,"设置中…",async()=>{await api("/api/chat_mode",{chats:todo.map(pair),mode:m});toast(`${todo.length} 个群改为${MODE[m][0]}`);GSEL.clear();loadGroups()})})}
+      await busy(x,"设置中…",async()=>{await putModes(todo.map(k=>({...pair(k),mode:(SCHATS.find(y=>y.source+"|"+y.chat===k)||{}).mode})),m,`${todo.length} 个群改为${MODE[m][0]}`,()=>loadGroups());GSEL.clear()})})}
 }
 $("#g-q").addEventListener("input",debounce(drawGroups,150));
 /* 二级页：点一行进入，左上角返回（也支持浏览器返回手势） */
