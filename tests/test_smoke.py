@@ -6256,3 +6256,9 @@ def test_at_all_who_extra():
     from textclean import AT_ALL_RE
     for s in ["@所有女生 明早集合", "@各位舍友 查寝", "@全体人员 开会"]:
         assert AT_ALL_RE.search(s), s
+
+
+def test_at_all_more_forms():
+    from textclean import AT_ALL_RE
+    for s in ["@全部同学 开会", "@全部成员", "@在座各位", "@诸位", "@大伙 注意", "@大家伙儿"]:
+        assert AT_ALL_RE.search(s), s
