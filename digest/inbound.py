@@ -1,5 +1,5 @@
 """入站消息解析：时间容错 / CQ 码清洗 / 微信通知格式。0.34.37 从 app.py 拆出（纯函数，无状态）。"""
-import os, re, time
+import os, re, time, unicodedata
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -137,6 +137,12 @@ def qq_at_me(raw: str, self_id) -> bool:
     if str(self_id or "").strip():
         ids.add(str(self_id).strip())
     return any(m.group(1) in ids for m in re.finditer(r"\[CQ:at,[^\]]*?qq=(\w+)", raw or ""))
+
+
+def text_at_me(text, names) -> bool:
+    """正文里是否有「@我的昵称」。NFKC 让全角＠/空格/全角字母两边同样折叠；名字后面不能紧跟字/数字——我叫「小李」，@小李子 是在叫别人。"""
+    t = unicodedata.normalize("NFKC", text or "").replace("@ ", "@")
+    return any(n and re.search("@" + re.escape(unicodedata.normalize("NFKC", n)) + r"(?![\w\u4e00-\u9fff])", t, re.I) for n in (names or []))
 
 
 def wx_at_me(t: str) -> bool:
