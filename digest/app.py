@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.349"
+VERSION = "0.44.350"
 
 
 
@@ -2942,7 +2942,7 @@ def system_status(now, last, hb_ts, seen_wx, last_qq, last_wx):
     qq_on = bool(hb_ts and now - hb_ts < 180) or bool(last_qq and now - last_qq < 1800)
     wx_on = bool(wx_ts and now - wx_ts < 6 * 3600)
     return {"last_msg": last, "heartbeat": hb_ts, "online": qq_on or wx_on,
-            "qq": {"online": qq_on, "seen": hb_ts or last_qq, "last": last_qq},
+            "qq": {"online": qq_on, "seen": hb_ts or last_qq, "last": last_qq, "ready": bool(ONEBOT_TOKEN)},
             "wx": {"online": wx_on, "seen": wx_ts, "last": last_wx, "ready": bool(INGEST_TOKEN)},
             "llm": bool(LLM_KEY), "llm_err": llm_err_shown(), "push_fail": push_fail_count(),
             "llm_err_ts": LLM_STATE["ts"], "version": VERSION, "backup_age_h": backup_age_h(), "disk_free_mb": disk_free_mb(),
