@@ -6213,3 +6213,9 @@ def test_at_me_collapses_inner_spaces():
     assert text_at_me("@Li   Ming 开会", ["Li Ming"])
     assert text_at_me("@Li Ming 开会", ["Li  Ming"])
     assert not text_at_me("@Li Mingx", ["Li Ming"])
+
+
+def test_login_5xx_says_server_busy():
+    import pathlib
+    h = pathlib.Path(__file__).resolve().parent.parent.joinpath("digest", "login.html").read_text(encoding="utf-8")
+    assert "r.status>=500" in h and "过一会儿再试" in h
