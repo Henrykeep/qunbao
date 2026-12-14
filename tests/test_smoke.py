@@ -6341,3 +6341,11 @@ def test_body_of_logs_corrupt_body(caplog):
     with caplog.at_level("WARNING", logger="qunbao"):
         assert app_mod.body_of(c.execute("select * from d").fetchone()) == {}
     assert "摘要 #7" in caplog.text
+
+
+def test_config_gaps_lists_missing(monkeypatch):
+    monkeypatch.setattr(app_mod, "LLM_KEY", "")
+    monkeypatch.setattr(app_mod, "ONEBOT_TOKEN", "x")
+    monkeypatch.setattr(app_mod, "INGEST_TOKEN", "")
+    gaps = app_mod.config_gaps()
+    assert len(gaps) == 2 and "LLM_API_KEY" in gaps[0] and "INGEST_TOKEN" in gaps[1]
