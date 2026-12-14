@@ -1851,7 +1851,7 @@ function cfind(keep){const q=$("#cfq").value.trim(),n=$("#cfn"),cur=keep?$$("#cm
   const back=host&&off>=0?$$("#cmsgs .bub mark").indexOf(host.querySelectorAll("mark")[off]):-1;  // 加载更早消息后留在原来看的那一处，不跳走
   if(k)cfgo(back>=0?back:k-1,keep==="quiet");  // 否则先停在最新的一处：翻聊天记录找的多半是最近说的
   else if(q&&more&&CFAUTO<5){CFAUTO++;n.textContent="正在往前找…";o.click()}  // 没搜到就自动往前翻几页，不用手点
-  else n.textContent=!q?"":more?"已加载的消息里没有，点上方「更早」继续翻":"没有匹配"}
+  else n.textContent=!q?"":more?"已加载的消息里没有，点上方「更早」继续翻":"这个群的全部记录里都没有"}
 $("#cfprev").onclick=()=>cfgo(CFI-1);$("#cfnext").onclick=()=>cfgo(CFI+1);
 $("#cfq").addEventListener("input",debounce(()=>{CFAUTO=0;cfind()},200));
 $("#cfq").addEventListener("keydown",e=>{if(e.isComposing)return;
