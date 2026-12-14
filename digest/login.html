@@ -95,6 +95,7 @@ document.getElementById("eye").onclick=e=>{const s=p.type==="password";p.type=s?
 const caps=e=>{if(e.getModifierState&&!go.disabled)err.textContent=e.getModifierState("CapsLock")&&p.type==="password"?"大写锁定已开启，密码区分大小写":""};
 f.addEventListener("input",()=>{if(!go.disabled)err.textContent=""});
 p.addEventListener("keydown",caps);p.addEventListener("keyup",caps);
+document.getElementById("u").addEventListener("keydown",e=>{if(e.key==="Enter"&&!p.value){e.preventDefault();p.focus()}});  /* 用户名里按回车 = 下一项（键盘上写着「下一项」），别弹「请填写此字段」 */
 if(!p.value)setTimeout(()=>p.focus(),300);
 f.onsubmit=async e=>{
   e.preventDefault();err.textContent="";go.disabled=true;go.textContent="登录中…";
