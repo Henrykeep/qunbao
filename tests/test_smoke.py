@@ -6179,3 +6179,10 @@ def test_qq_reply_to_my_message_counts_as_at_me():
     ms = c.get("/api/messages?chat=引用我群", headers=AUTH).json()
     assert ms[1]["at_me"] and not ms[2]["at_me"]
     c.post("/api/settings", headers=AUTH, json={"my_names": []})
+
+
+def test_at_all_variants_0_44_303():
+    from textclean import is_at_all
+    for t in ("@全体成员 明早考试", "@全体同学 今晚查寝", "＠全体学生 交表", "@所有同学 开会", "@all", "@全体 集合"):
+        assert is_at_all(t), t
+    assert not is_at_all("@大家好") and not is_at_all("@allen 在吗")
