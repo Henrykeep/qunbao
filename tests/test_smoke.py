@@ -6151,3 +6151,11 @@ def test_qq_at_me_exact():
     assert not qq_at_me("[CQ:at,qq=1234] hi", "123")
     assert not qq_at_me("[CQ:at,qq=999] hi", "")
     assert not qq_at_me("hi", "123")
+
+
+def test_mentions_me_fullwidth_nick():
+    A = app_mod
+    s = {"my_names": ["Ａlex", "小李"]}
+    assert A.mentions_me("＠Alex 明天交表", s)
+    assert A.mentions_me("@ａｌｅｘ 在吗", s)
+    assert not A.mentions_me("@小李子 在吗", s)
