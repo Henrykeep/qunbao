@@ -6395,3 +6395,9 @@ def test_frontend_empty_sub_never_calm_without_messages():
 def test_hist_row_marks_manual_not_auto():
     h = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert 'x.auto?"":" · 手动"' in h and '" · 自动"' not in h
+
+
+def test_history_banner_has_step_buttons():
+    import os
+    h = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert "async function stepHist" in h and 'data-step="1"' in h and 'data-step="-1"' in h
