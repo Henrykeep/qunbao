@@ -6283,3 +6283,9 @@ def test_frontend_at_all_matches_backend():
     js = "const S=%s;const r=new RegExp(S,'i');console.log(JSON.stringify(%s.map(t=>r.test(t))))" % (src, json.dumps(samples, ensure_ascii=False))
     out = json.loads(subprocess.run([node, "-e", js], capture_output=True, text=True, check=True).stdout)
     assert out == [bool(is_at_all(t)) for t in samples]
+
+
+def test_chat_mode_changes_share_undo():
+    html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert "const putModes=" in html
+    assert html.count('api("/api/chat_mode"') == 2  # 提交与撤销都只在 putModes 里
