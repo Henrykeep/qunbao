@@ -1894,10 +1894,12 @@ $("#cback").onclick=()=>{tick();closeChat()};
 /* ================= 设置 ================= */
 let SET=null,SUB=null,SST=null,SCHATS=[],SILENT=false;
 const putSet=async(patch={})=>{const {modes,...rest}=SET;return SET=await api("/api/settings",{...rest,...patch})};  // 设置整体回写唯一出口：modes 由服务器管，不回传
+let saveFailed=false;
 const saveSet=debounce(async()=>{
-  try{await putSet();setSummary();if(SILENT){SILENT=false;return}const h=$("#savehint");h.textContent="已保存";h.classList.add("on");clearTimeout(h._t);h._t=setTimeout(()=>h.classList.remove("on"),ms(1.5))}
-  catch(e){failT("没保存上",e)}
+  try{await putSet();saveFailed=false;setSummary();if(SILENT){SILENT=false;return}const h=$("#savehint");h.textContent="已保存";h.classList.add("on");clearTimeout(h._t);h._t=setTimeout(()=>h.classList.remove("on"),ms(1.5))}
+  catch(e){saveFailed=true;failT("没保存上",e)}
 },500);
+addEventListener("online",()=>{if(saveFailed)saveSet()});  // 断网时没存上的设置，网络一回来自动再存一次，不用用户重改
 /* 切到后台/关页时把还没发出去的设置改动立刻存掉（iOS 主屏应用常被直接挂起） */
 addEventListener("pagehide",()=>saveSet.flush());
 /* 群设置：搜索、按 QQ/微信分组、按消息量排序、多选批量设档、吵闹群建议 */
