@@ -6355,3 +6355,11 @@ def test_config_gaps_lists_missing(monkeypatch):
 def test_config_gaps_flags_missing_web_pass(monkeypatch):
     monkeypatch.setattr(app_mod, "WEB_PASS", "")
     assert any("WEB_PASS" in g for g in app_mod.config_gaps())
+
+
+def test_status_qq_ready_and_frontend_conn_text(monkeypatch):
+    """QQ 口令没设时 status.qq.ready=false，前端据此显示「口令未设置」而不是含糊的「未连接」。"""
+    monkeypatch.setattr(app_mod, "ONEBOT_TOKEN", "")
+    r = TestClient(app_mod.app).get("/api/state", headers=AUTH).json()
+    assert r["status"]["qq"]["ready"] is False
+    assert "口令未设置" in open(os.path.join(os.path.dirname(app_mod.__file__), "index.html"), encoding="utf-8").read()
