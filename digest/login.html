@@ -105,9 +105,19 @@ f.onsubmit=async e=>{
     err.textContent=j.detail||(r.status>=500?"服务器暂时没响应（可能正在重启），过一会儿再试":"登录失败，请重试");
     const b=document.getElementById("box");b.classList.remove("lg-shake");void b.offsetWidth;b.classList.add("lg-shake");
     p.select();
+    const wait=r.status===429?parseInt(r.headers.get("Retry-After"),10):0;
+    if(wait>0){cool(wait);return}
   }catch(x){err.textContent="连不上服务器，检查一下网络"}
   go.disabled=false;go.textContent="登录";
 };
+function cool(n){  /* 被锁定：按钮倒计时，到点自动恢复，不让人空点 */
+  go.disabled=true;
+  const t=setInterval(()=>{
+    if(--n<=0){clearInterval(t);go.disabled=false;go.textContent="登录";err.textContent="";return}
+    go.textContent=`${n>=60?Math.ceil(n/60)+" 分钟":n+" 秒"}后可重试`;
+  },1000);
+  go.textContent=`${n>=60?Math.ceil(n/60)+" 分钟":n+" 秒"}后可重试`;
+}
 </script>
 </body>
 </html>
