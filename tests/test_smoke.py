@@ -6268,3 +6268,18 @@ def test_ad_sure_vetoed_by_any_at_all():
     from textclean import is_ad_sure
     for who in ("@全体同学", "@全部成员", "@所有女生"):
         assert not is_ad_sure(who + " 限时优惠 扫码 加微信 兼职日结 刷单")
+
+
+def test_frontend_at_all_matches_backend():
+    """前端 @全体 高亮/预览 📢 的正则与 textclean.AT_ALL_RE 同口径（0.44.327）。"""
+    import json, re, shutil, subprocess, pathlib
+    node = shutil.which("node")
+    if not node:
+        return
+    html = (pathlib.Path(__file__).parent.parent / "digest" / "index.html").read_text()
+    src = re.search(r'const AT_ALL_SRC=("(?:[^"\\]|\\.)*");', html).group(1)
+    samples = ["@全体成员 开会", "@所有女生 注意", "@全部同学 看", "＠各位舍友 查寝", "@大家 好", "@全年级 通知", "@all", "@各位同学好", "@我 在吗", "@大伙 快来"]
+    from textclean import is_at_all
+    js = "const S=%s;const r=new RegExp(S,'i');console.log(JSON.stringify(%s.map(t=>r.test(t))))" % (src, json.dumps(samples, ensure_ascii=False))
+    out = json.loads(subprocess.run([node, "-e", js], capture_output=True, text=True, check=True).stdout)
+    assert out == [bool(is_at_all(t)) for t in samples]
