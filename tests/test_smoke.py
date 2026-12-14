@@ -6100,3 +6100,9 @@ def test_parse_wx_skip_only_system_placeholder():
         assert parse_wx({"title": "高数群", "content": b}) is None
     assert parse_wx({"title": "高数群", "content": "张三: 服务器正在运行了"})[2] == "服务器正在运行了"
     assert parse_wx({"title": "高数群", "content": "李四: 有3条新消息要看"})[2] == "有3条新消息要看"
+
+
+def test_native_at_me_not_women():
+    from inbound import parse_wx
+    assert parse_wx({"chat": "g", "text": "@我们 明天聚餐"})[3] is False
+    assert parse_wx({"chat": "g", "text": "@我 明天交表"})[3] is True
