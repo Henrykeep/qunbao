@@ -6206,3 +6206,10 @@ def test_at_all_closing_punct():
     for t in ("（@大家）看下", "@大家；明天交", "【@各位】注意", "@同学们…速看"):
         assert is_at_all(t), t
     assert not is_at_all("@大家好")
+
+
+def test_at_me_collapses_inner_spaces():
+    from inbound import text_at_me
+    assert text_at_me("@Li   Ming 开会", ["Li Ming"])
+    assert text_at_me("@Li Ming 开会", ["Li  Ming"])
+    assert not text_at_me("@Li Mingx", ["Li Ming"])
