@@ -6186,3 +6186,10 @@ def test_at_all_variants_0_44_303():
     for t in ("@全体成员 明早考试", "@全体同学 今晚查寝", "＠全体学生 交表", "@所有同学 开会", "@all", "@全体 集合", "@各位同学 注意", "@全班同学 交表", "@全员 开会"):
         assert is_at_all(t), t
     assert not is_at_all("@大家好") and not is_at_all("@allen 在吗")
+
+
+def test_at_all_dajia_0_44_305():
+    from textclean import is_at_all
+    for t in ("@大家 明天交表", "@各位，注意", "@同学们 开会", "＠大家"):
+        assert is_at_all(t), t
+    assert not is_at_all("@大家好") and not is_at_all("@各位老师好")
