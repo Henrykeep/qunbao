@@ -6159,3 +6159,11 @@ def test_mentions_me_fullwidth_nick():
     assert A.mentions_me("＠Alex 明天交表", s)
     assert A.mentions_me("@ａｌｅｘ 在吗", s)
     assert not A.mentions_me("@小李子 在吗", s)
+
+
+def test_text_at_me_pure():
+    from inbound import text_at_me
+    assert text_at_me("＠Ａlex 在吗", ["alex"])
+    assert not text_at_me("@小李子 在吗", ["小李"])
+    assert not text_at_me("@小李", [])
+    assert not text_at_me(None, ["小李"])
