@@ -4,7 +4,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 import asyncio, logging, collections, contextlib, hashlib, json, math, os, re, secrets, shutil, unicodedata
 from datetime import datetime, timedelta
 from urllib.parse import parse_qs, quote, urlsplit
-from inbound import norm_ts, cq_images, clean_cq, parse_wx, qq_at_me, text_at_me, remember_qq, _QQ_NAMES  # noqa: F401 (0.34.37 拆出)
+from inbound import norm_ts, cq_images, clean_cq, parse_wx, qq_at_me, text_at_me, remember_qq, replies_to_me, _QQ_NAMES  # noqa: F401 (0.34.37 拆出)
 
 import httpx
 import watchdog as _watchdog
@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.301"
+VERSION = "0.44.302"
 
 
 
@@ -1025,12 +1025,14 @@ async def onebot(req: Request):
         chat, at_me = f"私聊·{sender}", True
     text = clean_cq(raw, self_id)
     q = re.search(r"\[CQ:reply,[^\]]*?id=(-?\d+)", raw)
-    if q and text and not is_noise(text) and len(text) <= 20:
-        # 一句很短的回复（「周五可以」「第二个」）单看没头没尾：把被回复那条的开头附在前面，整理和原文才读得懂
+    if q and text and not is_noise(text):
         with db() as c:
-            r = c.execute("SELECT text FROM msgs WHERE source='QQ' AND mid=?", (q.group(1),)).fetchone()
-        quoted = re.sub(r"\s+", " ", (r[0] if r else "") or "").strip()
-        if quoted and quoted != "撤回了一条消息":
+            r = c.execute("SELECT sender, text FROM msgs WHERE source='QQ' AND mid=?", (q.group(1),)).fetchone()
+        quoted = re.sub(r"\s+", " ", (r[1] if r else "") or "").strip()
+        if r and replies_to_me(r[0], settings().get("my_names")) and quoted != "撤回了一条消息":
+            at_me = True  # 有人引用回复我发的话：QQ 关了自动@时也算@我
+        if quoted and quoted != "撤回了一条消息" and len(text) <= 20:
+            # 一句很短的回复（「周五可以」「第二个」）单看没头没尾：把被回复那条的开头附在前面，整理和原文才读得懂
             text = f"↩「{quoted[:24]}」{text}"
     await save("QQ", chat, sender, text, e.get("time"), at_me, cq_images(raw), mid=e.get("message_id"))
     return {}
