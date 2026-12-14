@@ -6167,3 +6167,15 @@ def test_text_at_me_pure():
     assert not text_at_me("@小李子 在吗", ["小李"])
     assert not text_at_me("@小李", [])
     assert not text_at_me(None, ["小李"])
+
+
+def test_qq_reply_to_my_message_counts_as_at_me():
+    app_mod._group_names[78] = "引用我群"
+    c.post("/api/settings", headers=AUTH, json={"my_names": ["小林"]})
+    base = {"post_type": "message", "message_type": "group", "group_id": 78, "self_id": 9}
+    c.post("/onebot", json={**base, "user_id": 9, "sender": {"card": "小林"}, "message_id": 6001, "raw_message": "谁有上周的笔记发我一下", "time": 200})
+    c.post("/onebot", json={**base, "user_id": 3, "sender": {"card": "乙"}, "message_id": 6002, "raw_message": "[CQ:reply,id=6001]我有，晚点发你，先把作业交了", "time": 201})
+    c.post("/onebot", json={**base, "user_id": 4, "sender": {"card": "丙"}, "message_id": 6003, "raw_message": "[CQ:reply,id=6002]我也要一份", "time": 202})
+    ms = c.get("/api/messages?chat=引用我群", headers=AUTH).json()
+    assert ms[1]["at_me"] and not ms[2]["at_me"]
+    c.post("/api/settings", headers=AUTH, json={"my_names": []})
