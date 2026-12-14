@@ -1488,6 +1488,18 @@ def test_clean_qq_cache(tmp_path):
     assert (tmp_path / "nt_qq_x" / "nt_data" / "Pic").is_dir()
 
 
+def test_clean_qq_cache_logs_delete_failures(tmp_path, monkeypatch, caplog):
+    import os as _o
+    pic = tmp_path / "nt_qq_x" / "nt_data" / "Pic"; pic.mkdir(parents=True)
+    f = pic / "a.jpg"; f.write_bytes(b"x")
+    t = time.time(); _o.utime(f, (t - 86400, t - 86400))
+    def boom(p): raise PermissionError("no")
+    monkeypatch.setattr(_o, "remove", boom)
+    with caplog.at_level("WARNING", logger="qunbao.qqcache"):
+        n, _ = app_mod.clean_qq_cache(str(tmp_path), now=t)
+    assert n == 0 and "删除失败" in caplog.text
+
+
 def _today_cn():
     return __import__("datetime").datetime.now(app_mod.TZ).strftime("%m月%d日")
 
