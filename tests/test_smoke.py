@@ -6232,3 +6232,9 @@ def test_login_eye_aria():
     import pathlib
     h = pathlib.Path(__file__).resolve().parent.parent.joinpath("digest", "login.html").read_text(encoding="utf-8")
     assert 'aria-pressed="false"' in h and 'aria-controls="p"' in h
+
+
+def test_login_offline_message():
+    from pathlib import Path
+    s = (Path(__file__).parent.parent / "digest" / "login.html").read_text()
+    assert "手机现在没有网络" in s
