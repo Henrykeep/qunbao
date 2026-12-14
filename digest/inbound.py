@@ -145,6 +145,12 @@ def text_at_me(text, names) -> bool:
     return any(n and re.search("@" + re.escape(unicodedata.normalize("NFKC", n)) + r"(?![\w\u4e00-\u9fff])", t, re.I) for n in (names or []))
 
 
+def replies_to_me(sender, names) -> bool:
+    """被引用的那条是不是我发的：发送者名（NFKC 折叠）恰好等于我设置的某个昵称。"""
+    f = lambda x: unicodedata.normalize("NFKC", x or "").strip().lower()
+    return bool(f(sender)) and any(f(sender) == f(n) for n in (names or []) if f(n))
+
+
 def wx_at_me(t: str) -> bool:
     """微信通知文本是否@我：[有人@我] 标记、@我、@全体——原生格式与通知格式共用这一处。"""
     return "[有人@我]" in t or bool(AT_ME.search(t)) or is_at_all(t)
