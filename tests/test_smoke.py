@@ -6590,3 +6590,8 @@ def test_dark_contrast_line_visible():
 def test_press_feedback_covers_tabs():
     html = open(__import__("os").path.join(__import__("os").path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert ":is(.btn,.tabs button,button.chip):active" in html
+
+
+def test_scrim_blocks_background_scroll():
+    html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert ".scrim{position:absolute;inset:0;touch-action:none;" in html
