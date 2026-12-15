@@ -2115,6 +2115,7 @@ def test_digest_markdown_export():
     assert "群报导出于" in r.text.strip().splitlines()[-1]
     v = c.get("/api/digest.md?view=1", headers=AUTH)
     assert v.headers["content-type"].startswith("text/plain") and "attachment" not in v.headers.get("content-disposition", "")
+    assert "## " not in v.text and "- [" not in v.text and v.text.startswith("群报 ") and "【待办" in v.text  # 纯文字：无 Markdown 标记
     assert "（这一周）" in c.get("/api/digest.md?hours=168", headers=AUTH).text
     assert "（这 3 天）" in c.get("/api/digest.md?hours=72", headers=AUTH).text
     st = app_mod.state()
