@@ -6486,3 +6486,9 @@ def test_digest_markdown_group_gist_without_chat_name(monkeypatch):
 def test_export_copy_button_present():
     html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert 'id="mdcp"' in html and "mdUrl()" in html
+
+
+def test_todo_card_copy_button():
+    html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert 'class="btn line lg cp">复制</button>' in html and '.querySelector(".cp")' in html
+    assert ".tbody>.acts2>:last-child:nth-child(odd)" in html
