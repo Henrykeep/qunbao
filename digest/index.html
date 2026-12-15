@@ -179,7 +179,7 @@ mark.cur{background:var(--amber);color:var(--on)}
 .spin svg{animation:spin var(--dur-spin) linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .fade{animation:fi var(--dur-slow) var(--ease) both}
-.todo{transform:translateX(calc(1px*var(--dx)));touch-action:pan-y;transition:transform var(--dur-fast) var(--ease)}  /* 与 .crow 同：松手回弹 */
+.todo,.notice{transform:translateX(calc(1px*var(--dx)));touch-action:pan-y;transition:transform var(--dur-fast) var(--ease)}  /* 与 .crow 同：松手回弹 */
 .todo.fade{animation-delay:calc(var(--stg)*(var(--i,1) - 1))}
 .todo.fade:nth-child(2){--i:2}.todo.fade:nth-child(3){--i:3}.todo.fade:nth-child(4){--i:4}.todo.fade:nth-child(5){--i:5}.todo.fade:nth-child(6){--i:6}
 @keyframes fi{from{opacity:0;transform:translateY(var(--s2))}}
@@ -250,6 +250,8 @@ mark.cur{background:var(--amber);color:var(--on)}
 .todo.pinned:not(.done) .acts2 .pinb{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .todos.fold .todo.done{display:none}
 .todo.done{background:transparent;box-shadow:none;opacity:.55}
+.notice{position:relative;touch-action:pan-y;transition:transform var(--dur-fast) var(--ease)}
+.notice::after{content:"松手知道了";position:absolute;right:0;top:50%;translate:calc(1px*var(--dx,0)*-1) -50%;padding:var(--s1) var(--s3);border-radius:var(--r-pill);background:var(--accent);color:var(--on);font-size:var(--t-sm);opacity:calc(var(--dx,0)/-60);pointer-events:none}  /* 左滑「知道了」：和待办左滑同一套手势 */
 .todo:not(.done)::after{content:"松手完成";position:absolute;right:var(--s4);top:50%;translate:calc(1px*var(--dx,0)*-1) -50%;padding:var(--s1) var(--s3);border-radius:var(--r-pill);background:var(--accent);color:var(--on);font-size:var(--t-sm);opacity:calc(var(--dx,0)/-60);pointer-events:none}  /* 左滑时跟手露出的完成提示，过 60px 全亮 */
 .todo:not(.done).swr::after{content:"松手稍后提醒";right:auto;left:var(--s4);translate:calc(1px*var(--dx,0)*-1) -50%;background:var(--chip);color:var(--ink);opacity:calc(var(--dx,0)/60)}  /* 右滑：同位置换成「稍后提醒」，向右露出 */
 .todo.done::before,.todo.done .more{opacity:0}
@@ -1123,8 +1125,11 @@ function homeModel(st){
   const soon=open.filter(t=>t.due_ts&&t.due_ts-now<SOON).length;
   const gN=g=>ps[(g.source||"QQ")+"|"+g.chat]??per[g.chat]??0;
   const groups=(d.groups||[]).map(g=>({...g,n:gN(g)})).sort(byTier(g=>chatTier(g.focus?"focus":"normal",g.open||0,0),g=>g.n,g=>pinOf(g.source,g.chat,st.chat_pins)));
-  return {st,d,now,isDone,isPin,todos,notices:d.notices||[],ats,allAts,open,soon,groups,links:st.links||[],atBy:new Set(allAts.filter(a=>a.covered).map(a=>a.by||""))};
+  return {st,d,now,isDone,isPin,todos,notices:(d.notices||[]).filter(n=>!ntSeen().has(ntKey(n))),ats,allAts,open,soon,groups,links:st.links||[],atBy:new Set(allAts.filter(a=>a.covered).map(a=>a.by||""))};
 }
+const ntKey=n=>(n.chat||"")+"|"+(n.title||"");
+const ntSeen=()=>new Set(lsJson("qb_nt_seen",[]));  // 看过的「值得知道」（本机，最多留 100 条）
+const ntMark=(k,on)=>{const a=[...ntSeen()].filter(x=>x!==k);if(on)a.push(k);lsPut("qb_nt_seen",a.slice(-100))};
 const secHead=(title,n)=>`<h2>${title} <span class="c">${n||""}</span></h2>`;
 const moreBtn=(id,text)=>`<button class="btn line sm more-btn" id="${id}">${text}</button>`;
 /* 头条说实话：模型/规则写的是「群里没什么要你管的」，但还有 @你 的没进待办、或还有新消息没整理时，不能让人放心——换成真实的一句。
@@ -1332,7 +1337,8 @@ function longPress(el,fn){let t=null,x0=0,y0=0;
   el.addEventListener("touchend",e=>{if(t){clearTimeout(t);t=null}if(el._lp){el._lp=0;e.preventDefault()}});
   el.addEventListener("contextmenu",e=>{e.preventDefault()});
 }
-function bindAts(m){$$(".at,.notice").forEach(a=>{if(a._b)return;a._b=1;a.onclick=e=>{if(e.target.closest(".cp")){e.stopPropagation();copyItem("通知",m?.notices[+a.dataset.i]);return}openChat(a.dataset.chat,null,a.dataset.src,+a.dataset.id||null)}})}
+function bindAts(m){$$(".at,.notice").forEach(a=>{if(a._b)return;a._b=1;if(a.classList.contains("notice")){const n=m?.notices[+a.dataset.i];if(n)swipeRow(a,()=>{ntMark(ntKey(n),1);render(ST,true);toast("已知道，从首页拿掉",()=>{ntMark(ntKey(n),0);render(ST,true)})})}
+    a.onclick=e=>{if(a._sw){a._sw=0;return}if(e.target.closest(".cp")){e.stopPropagation();copyItem("通知",m?.notices[+a.dataset.i]);return}openChat(a.dataset.chat,null,a.dataset.src,+a.dataset.id||null)}})}
 // 首页「全部加到日历」条：有截止、还没到的待办攒了几条就给一个日历文件；导出过的记住，只有来了新待办才再出现
 function calBar(){
   const cb=$("#calbar");if(!cb)return;
