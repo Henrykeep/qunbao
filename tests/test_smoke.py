@@ -6452,3 +6452,15 @@ def test_digest_markdown_export_caps_done():
     finally:
         app_mod.state = old
     assert "## 已完成（11）" in t and "事7" in t and "事8" not in t and "另有 3 条已完成" in t
+
+
+def test_digest_markdown_export_flattens_newlines():
+    old = app_mod.state
+    app_mod.state = lambda **k: {"digest": {"headline": "头条\n第二行", "todos": [{"title": "交表\n再说", "chat": "群A", "due": "", "done": False}],
+                                            "notices": [{"title": "通知\r\n二", "chat": "群B"}], "groups": []},
+                                 "hours": 24, "is_latest": True, "digest_ts": None}
+    try:
+        t = c.get("/api/digest.md", headers=AUTH).text
+    finally:
+        app_mod.state = old
+    assert "> 头条 第二行" in t and "- [ ] 交表 再说（群A）" in t and "- 通知 二（群B）" in t
