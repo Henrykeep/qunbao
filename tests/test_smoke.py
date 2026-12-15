@@ -6595,3 +6595,9 @@ def test_press_feedback_covers_tabs():
 def test_scrim_blocks_background_scroll():
     html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert ".scrim{position:absolute;inset:0;touch-action:none;" in html
+
+
+def test_ask_dialog_blocks_background_scroll():
+    html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert "dialog.ask::backdrop{background:var(--scrim);touch-action:none}" in html
+    assert "html:has(dialog.ask[open]){overflow:hidden}" in html
