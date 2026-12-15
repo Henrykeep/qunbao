@@ -6627,3 +6627,4 @@ def test_parse_due_nianqian_is_new_year_eve():
     now = datetime(2026, 12, 16, 3, 0, tzinfo=timezone(timedelta(hours=8)))
     assert parse_due("年前交材料", now).date().isoformat() == "2027-02-05"
     assert parse_due("三年前的事", now) is None
+    assert parse_due("这两天交材料", now).date().isoformat() == (now + timedelta(days=2)).date().isoformat()
