@@ -179,6 +179,7 @@ mark.cur{background:var(--amber);color:var(--on)}
 .spin svg{animation:spin var(--dur-spin) linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .fade{animation:fi var(--dur-slow) var(--ease) both}
+.todo{transform:translateX(calc(1px*var(--dx)));touch-action:pan-y}
 .todo.fade{animation-delay:calc(var(--stg)*(var(--i,1) - 1))}
 .todo.fade:nth-child(2){--i:2}.todo.fade:nth-child(3){--i:3}.todo.fade:nth-child(4){--i:4}.todo.fade:nth-child(5){--i:5}.todo.fade:nth-child(6){--i:6}
 @keyframes fi{from{opacity:0;transform:translateY(var(--s2))}}
@@ -210,7 +211,7 @@ mark.cur{background:var(--amber);color:var(--on)}
 /* 待办卡片 */
 .diffline{margin:calc(-1 * var(--s1)) 0 var(--s3);font-size:var(--t-xs);color:var(--faint)}
 .diffline b{color:var(--ink);font-weight:600}
-.todo{display:flex;gap:var(--s3);position:relative;overflow:hidden;margin-bottom:var(--s2);padding:var(--s3) var(--s4) var(--s3) var(--s4);transition:opacity var(--dur),background var(--dur)}
+.todo{display:flex;gap:var(--s3);position:relative;overflow:hidden;margin-bottom:var(--s2);padding:var(--s3) var(--s4) var(--s3) var(--s4);transition:opacity var(--dur),background var(--dur),transform var(--dur-fast) var(--ease)}
 .todo::before{content:"";position:absolute;left:0;top:var(--s3);bottom:var(--s3);width:var(--s1q);border-radius:0 var(--r-xs) var(--r-xs) 0;background:var(--u);transition:opacity var(--dur)}
 .todo.high{--u:var(--accent)} .todo.mid{--u:var(--amber)} .todo.low{--u:var(--calm)}
 .check{flex:none;width:var(--hit);height:var(--hit);margin:calc(-1*var(--s2)) calc(-1*var(--s2)) calc(-1*var(--s2)) calc(-1*var(--s2h));border:0;background:none;display:grid;place-items:center}
@@ -1234,7 +1235,8 @@ function bindTodo(el,m){
       forceQuiet()}).catch(e=>{el.classList.toggle("done",!on);T.done=!on;chk.setAttribute("aria-pressed",!on);tick();updateProg();sortTodos(true);fail(e)});
     if(on&&!el._q)toast("已完成",()=>chk.onclick());el._q=0;
   };
-  el.querySelector(".tbody").addEventListener("click",e=>{if(e.target.closest(".acts2,.snzmenu"))return;
+  swipeRow(el,()=>{if(!el.classList.contains("done"))chk.onclick()});  // 单手：左滑待办 = 完成（有「已完成」撤销）
+  el.querySelector(".tbody").addEventListener("click",e=>{if(e.target.closest(".acts2,.snzmenu"))return;if(el._sw){el._sw=0;return}
     const on=!el.classList.contains("open");el.classList.toggle("open",on);
     if(on)navPush({t:"todo",el,close:()=>el.classList.remove("open")});else{const l=NAV.find(x=>x.el===el);if(l)navClose(l)}});
   el.querySelector(".snz")?.addEventListener("click",e=>{
@@ -1671,14 +1673,14 @@ function renderChats(){
   if(!S.length)$("#towx")?.addEventListener("click",()=>{tick();go("set");openSub("conn")});
   [["onlynew","new"],["onlyat","at"]].forEach(([id,m])=>$("#"+id)?.addEventListener("click",()=>{tick();ONLYNEW=ONLYNEW===m?"":m;renderChats()}));
   $("#allrd")?.addEventListener("click",()=>{tick();const was=unreadBase();lsSet("qb_read_base",Math.max(was,...CHATS.map(c=>c.last_id||0)));renderChats();toast(`${nn} 个群已标为已读`,()=>{lsSet("qb_read_base",was);renderChats()})});  // 只清小点，@我 标记不动
-  $$(".crow").forEach(b=>{b.onclick=()=>{if(b._sw){b._sw=0;return}tick();openChat(b.dataset.chat,null,b.dataset.src)};swipeRow(b);longPress(b,()=>modeSheet(b.dataset.src,b.dataset.chat))});
+  $$(".crow").forEach(b=>{b.onclick=()=>{if(b._sw){b._sw=0;return}tick();openChat(b.dataset.chat,null,b.dataset.src)};swipeRow(b,()=>modeSheet(b.dataset.src,b.dataset.chat));longPress(b,()=>modeSheet(b.dataset.src,b.dataset.chat))});
 }
-/* 原文群列表：左滑一行 → 怎么盯 */
-function swipeRow(b){let x0=null,y0=0,dx=0;
+/* 左滑一行 → fn（原文群列表：怎么盯；首页待办：完成）；跟手位移走 --dx，过 60px 触发 */
+function swipeRow(b,fn){let x0=null,y0=0,dx=0;
   b.addEventListener("touchstart",e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0},{passive:true});
   b.addEventListener("touchmove",e=>{if(x0==null)return;dx=e.touches[0].clientX-x0;if(Math.abs(e.touches[0].clientY-y0)>Math.abs(dx)){x0=null;sv(b,"--dx");return}
     if(dx<0)sv(b,"--dx",Math.max(dx,-90))},{passive:true});
-  b.addEventListener("touchend",()=>{sv(b,"--dx");if(x0!=null&&dx<-60){b._sw=1;tick();modeSheet(b.dataset.src,b.dataset.chat)}x0=null});
+  b.addEventListener("touchend",()=>{sv(b,"--dx");if(x0!=null&&dx<-60){b._sw=1;tick();fn()}x0=null});
 }
 const emptyBox=(title,sub="",btn="")=>`<div class="empty"><div class="big">${title}</div>${sub?`<div>${sub}</div>`:""}${btn}</div>`;
 /* 加载失败统一出口：说明原因 + 一个「重试」按钮（各页不再各自显示一行光秃秃的报错） */
