@@ -6529,3 +6529,19 @@ def test_notice_swipe_seen():
 def test_swipe_hint_mentions_snooze():
     html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert "右滑稍后提醒" in html
+
+
+def test_prune_drops_orphan_chat_state():
+    import app as A
+    now = 2_000_000_000
+    with A.db() as c:
+        c.execute("DELETE FROM chat_state WHERE chat IN ('旧群X','活群X')")
+        c.execute("INSERT INTO chat_state(source,chat,last_msg_id,summary,updated_ts) VALUES('qq','旧群X',5,'s',1)")
+        c.execute("INSERT INTO chat_state(source,chat,last_msg_id,summary,updated_ts) VALUES('qq','活群X',5,'s',1)")
+        c.execute("DELETE FROM msgs WHERE chat IN ('旧群X','活群X')")
+        c.execute("INSERT INTO msgs(source,chat,sender,text,ts) VALUES('qq','活群X','a','hi',?)", (now,))
+    A.prune_db(now)
+    with A.db() as c:
+        left = [r[0] for r in c.execute("SELECT chat FROM chat_state WHERE chat IN ('旧群X','活群X')")]
+        c.execute("DELETE FROM msgs WHERE chat='活群X'"); c.execute("DELETE FROM chat_state WHERE chat='活群X'")
+    assert left == ["活群X"]
