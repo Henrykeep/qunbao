@@ -6601,3 +6601,8 @@ def test_ask_dialog_blocks_background_scroll():
     html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert "dialog.ask::backdrop{background:var(--scrim);touch-action:none}" in html
     assert "html:has(dialog.ask[open]){overflow:hidden}" in html
+
+
+def test_textarea_autogrows():
+    html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert "field-sizing:content;overscroll-behavior:contain}" in html
