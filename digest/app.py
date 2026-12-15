@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.379"
+VERSION = "0.44.380"
 
 
 
@@ -2931,8 +2931,7 @@ def digest_md(hours: int | None = None, id: int | None = None):
             out.extend(["", f"## {title}"] + rows[:8] + ([f"- …另有 {len(rows) - 8} 条{label}"] if len(rows) > 8 else []))
     section(f"已完成（{len(dones)}）", [f"- [x] {t['title']}（{t['chat']}）" for t in dones], "已完成")
     section("通知", [f"- {n['title']}（{n['chat']}）" for n in b["notices"]], "通知")
-    if b["groups"]:
-        out += ["", "## 各群要点"] + [f"- {g['chat']}：{g['gist']}" for g in b["groups"]]
+    section("各群要点", [f"- {g['chat']}：{g['gist']}" for g in b["groups"]], "群要点")
     out += ["", f"—— 群报导出于 {_nowdt().strftime('%m-%d %H:%M')}（之后的变化不在内）"]  # 转发出去的文字是快照，注明时间
     return PlainTextResponse("\n".join(out) + "\n", media_type="text/markdown; charset=utf-8",
                              headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote('群报-' + day + '.md')}"})  # 按日期命名，多次导出不互相覆盖
