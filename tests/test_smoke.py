@@ -6606,3 +6606,7 @@ def test_ask_dialog_blocks_background_scroll():
 def test_textarea_autogrows():
     html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert "field-sizing:content;overscroll-behavior:contain}" in html
+
+
+def test_no_fake_italic_cjk():
+    assert "font-synthesis-style:none" in open("digest/index.html", encoding="utf-8").read()
