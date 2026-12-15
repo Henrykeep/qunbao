@@ -179,7 +179,7 @@ mark.cur{background:var(--amber);color:var(--on)}
 .spin svg{animation:spin var(--dur-spin) linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .fade{animation:fi var(--dur-slow) var(--ease) both}
-.todo{transform:translateX(calc(1px*var(--dx)));touch-action:pan-y}
+.todo{transform:translateX(calc(1px*var(--dx)));touch-action:pan-y;transition:transform var(--dur-fast) var(--ease)}  /* 与 .crow 同：松手回弹 */
 .todo.fade{animation-delay:calc(var(--stg)*(var(--i,1) - 1))}
 .todo.fade:nth-child(2){--i:2}.todo.fade:nth-child(3){--i:3}.todo.fade:nth-child(4){--i:4}.todo.fade:nth-child(5){--i:5}.todo.fade:nth-child(6){--i:6}
 @keyframes fi{from{opacity:0;transform:translateY(var(--s2))}}
@@ -1680,7 +1680,7 @@ function renderChats(){
 /* 左滑一行 → fn（原文群列表：怎么盯；首页待办：完成；右滑待办：稍后提醒）；跟手位移走 --dx，过 60px 触发 */
 function swipeRow(b,fn,fnR){let x0=null,y0=0,dx=0;  // fnR（可选）：右滑
   const end=()=>{sv(b,"--dx");b.classList.remove("swr");x0=null};
-  b.addEventListener("touchstart",e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0},{passive:true});
+  b.addEventListener("touchstart",e=>{if(b.classList.contains("done"))return;x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0},{passive:true});
   b.addEventListener("touchmove",e=>{if(x0==null)return;dx=e.touches[0].clientX-x0;if(Math.abs(e.touches[0].clientY-y0)>Math.abs(dx)){end();return}
     if(dx<0||fnR){b.classList.toggle("swr",dx>0);sv(b,"--dx",Math.min(Math.max(dx,-90),fnR?90:0))}},{passive:true});
   b.addEventListener("touchend",()=>{const was=x0!=null,d=dx;end();if(was&&(d<-60||fnR&&d>60)){b._sw=1;setTimeout(()=>b._sw=0,ms(.4));tick();(d<0?fn:fnR)()}});  // _sw 只吞紧随其后的那一下点击，不留到下次
