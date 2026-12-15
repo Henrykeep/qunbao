@@ -275,7 +275,7 @@ mark.cur{background:var(--amber);color:var(--on)}
 /* 各群在聊 */
 .groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2)}
 .groups.fold .g.extra{display:none}
-.g{position:relative;width:100%;min-width:0;overflow:hidden;padding:var(--s3) var(--s3) 0;border:0;text-align:left}
+.g{content-visibility:auto;contain-intrinsic-block-size:auto 5rem;position:relative;width:100%;min-width:0;overflow:hidden;padding:var(--s3) var(--s3) 0;border:0;text-align:left}
 .g:active{transform:scale(.98)}
 .g .gh{display:flex;align-items:baseline;gap:var(--s1);min-width:0}
 .g .gn{flex:1;min-width:0;font-size:var(--t-sm);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
