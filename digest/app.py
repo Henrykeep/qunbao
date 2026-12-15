@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.381"
+VERSION = "0.44.382"
 
 
 
@@ -2918,7 +2918,8 @@ def digest_md(hours: int | None = None, id: int | None = None):
     st = state(id=id, hours=hours)
     b = st["digest"] or {"todos": [], "notices": [], "groups": []}
     day = _ymd(st["digest_ts"]) if st.get("digest_ts") and not st["is_latest"] else _today()
-    out = [f"# 群报 {day}（{ {24: '今天', 72: '这 3 天', 168: '这一周'}.get(st['hours'], '最近') }）", ""]
+    rng = {24: '今天', 72: '这 3 天', 168: '这一周'}.get(st['hours'], '最近')
+    out = [f"# 群报 {day}（{rng}）", ""]
     if b.get("headline"):  # 导出的文字也先给一句结论，转发给别人一眼知道重点
         out += [f"> {b['headline']}", ""]
     opens = sorted((t for t in b["todos"] if not t["done"]), key=lambda t: t.get("due_ts") or 1 << 62)  # 有截止的按时间先后排前面，与首页一致
@@ -2935,7 +2936,7 @@ def digest_md(hours: int | None = None, id: int | None = None):
     section("各群要点", [f"- {g['chat']}：{g['gist']}" for g in b["groups"]], "群要点")
     out += ["", f"—— 群报导出于 {_nowdt().strftime('%m-%d %H:%M')}（之后的变化不在内）"]  # 转发出去的文字是快照，注明时间
     return PlainTextResponse("\n".join(out) + "\n", media_type="text/markdown; charset=utf-8",
-                             headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote('群报-' + day + '.md')}"})  # 按日期命名，多次导出不互相覆盖
+                             headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote('群报-' + day + {72: '-3天', 168: '-一周'}.get(st['hours'], '') + '.md')}"})  # 按日期命名，多次导出不互相覆盖
 
 
 def latest_digest(c, cols="*", where=""):
