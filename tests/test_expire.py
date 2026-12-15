@@ -36,7 +36,9 @@ def test_restored_immediate_not_recollapsed():
         c.execute("INSERT INTO items(kind,title,detail,due,quote,status,pinned,first_ts,updated_ts,chat) VALUES('todo','马上来开会','','','','open',0,?,?,'g')",
                   (now - 10 * 3600, now - 10 * 3600))
     assert A.expire_items(now) == 1
-    A.restore_expired()
+    import base64
+    from fastapi.testclient import TestClient
+    TestClient(A.app).post("/api/expired/restore", json={}, headers={"Authorization": "Basic " + base64.b64encode(b"me:pw").decode()})
     assert A.expire_items(A._now()) == 0
 
 
