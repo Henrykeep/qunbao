@@ -2130,6 +2130,13 @@ def test_digest_markdown_overdue_sorted(monkeypatch):
     assert txt.index("早的") < txt.index("晚的") < txt.index("无截止") and "昨天，已逾期" in txt and "明天，已逾期" not in txt
 
 
+def test_digest_markdown_past_overdue_uses_digest_time(monkeypatch):
+    now = int(time.time())
+    todos = [{"title": "当时没过", "chat": "甲", "due": "昨天", "due_ts": now - 100, "done": False}]
+    monkeypatch.setattr(app_mod, "state", lambda **k: {"digest": {"todos": todos, "notices": [], "groups": []}, "hours": 24, "is_latest": False, "digest_ts": now - 5000})
+    assert "已逾期" not in c.get("/api/digest.md?id=1", headers=AUTH).text
+
+
 def test_db_wal_and_busy_timeout():
     c = app_mod.db() if 'app_mod' in globals() else None
     if c is None:
