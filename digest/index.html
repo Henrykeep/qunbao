@@ -2141,7 +2141,7 @@ fill("#s-hour",hs.map(([h,l])=>[h,"每天 "+l]),s.digest_hour);fill("#s-hour2",[
 }
 function loadSeen(){const sn=ntSeen(),live=ST?[...(ST.digest?.notices||[]).map(ntKey),...(ST.at_me||[]).map(atKey)]:[...sn],n=new Set(live.filter(k=>sn.has(k))).size;  // 只数首页现在真被拿掉的；早已不在这期里的不算
   $("#seenbox").hidden=!n;if(n)$("#seen-d").textContent=`在首页左滑「知道了」拿掉的，本机记着 ${n} 条`}
-$("#seen-all").onclick=()=>{tick();lsPut("qb_nt_seen",[]);ST=null;loadSeen();toast("已放回首页")};
+$("#seen-all").onclick=()=>{tick();const old=[...ntSeen()],put=a=>{lsPut("qb_nt_seen",a);ST=null;loadSeen()};put([]);toast("已放回首页",()=>{put(old);toast("已重新拿掉")})};  // 和待办「已完成」同款可撤销
 async function loadExpired(){
   const show=on=>["#exp-gl","#expbox","#exp-gd"].forEach(i=>{$(i).hidden=!on});
   try{const R=await api("/api/expired"),L=R.items;const on=L.length>0;show(on);
