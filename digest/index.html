@@ -761,6 +761,7 @@ details.howto[open] summary svg{transform:rotate(180deg)}
     <div class="gl" id="exp-gl" hidden>自动收起的待办</div>
     <div class="group card" id="expbox" hidden></div>
     <div class="gd" id="exp-gd" hidden>没写截止、14 天没人提也没人动的待办会自动收起；点「恢复」放回首页。</div>
+    <div class="group card" id="seenbox" hidden><div class="row"><span class="rl">首页划掉的通知和 @<small id="seen-d"></small></span><button class="btn ghost" id="seen-all">全部放回</button></div></div>
     <div class="gl">高级</div>
     <div class="group card">
       <div class="row"><span class="rl">完整重新整理<small>平时只整理新消息；这里会从最近 24 小时的消息重新整理一遍（已完成、置顶的保留），较慢也较费钱</small></span><button class="btn ghost" id="s-full">重新整理</button></div>
@@ -2128,7 +2129,7 @@ fill("#s-hour",hs.map(([h,l])=>[h,"每天 "+l]),s.digest_hour);fill("#s-hour2",[
     const S=st.status||{};
     const dot=(id,o)=>{const e=$(id);e.className="stat-dot "+(o?.online?"ok":o?.seen?"bad":"");e.querySelector("span").textContent=connText(o,true)};
     dot("#st-qq",S.qq);dot("#st-wx",S.wx);$("#st-ver span").textContent=S.version?`v${S.version}`:"—";
-    loadIngest();loadExpired();
+    loadIngest();loadExpired();loadSeen();
     $("#st-last span").textContent=S.last_msg?ago(S.last_msg):"还没有";
     $("#st-calls span").textContent=callsText(st);
     const lh=st.llm_hour||{};$("#st-hour span").textContent=`${lh.total||0} 次`;
@@ -2138,6 +2139,8 @@ fill("#s-hour",hs.map(([h,l])=>[h,"每天 "+l]),s.digest_hour);fill("#s-hour2",[
     setSummary();return true
   }catch(e){failBox($("#set-fail"),"设置加载失败",e,loadSettings);return false}  // 以前只弹一下 toast，页面留一片空白且改了也存不上
 }
+function loadSeen(){const n=ntSeen().size;$("#seenbox").hidden=!n;if(n)$("#seen-d").textContent=`在首页左滑「知道了」拿掉的，本机记着 ${n} 条`}
+$("#seen-all").onclick=()=>{tick();lsPut("qb_nt_seen",[]);ST=null;loadSeen();toast("已放回首页")};
 async function loadExpired(){
   const show=on=>["#exp-gl","#expbox","#exp-gd"].forEach(i=>{$(i).hidden=!on});
   try{const R=await api("/api/expired"),L=R.items;const on=L.length>0;show(on);
