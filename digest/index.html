@@ -504,7 +504,7 @@ details.howto[open] summary svg{transform:rotate(180deg)}
 /* ================= 底部面板：问答 / 往期 / 怎么盯 ================= */
 .sheet{position:fixed;inset:0;z-index:var(--z-sheet);pointer-events:none;visibility:hidden;transition:visibility 0s var(--dur-slow)}
 .sheet.on{pointer-events:auto;visibility:visible;transition:none}
-.scrim{position:absolute;inset:0;background:var(--scrim);opacity:0;transition:opacity var(--dur)}
+.scrim{position:absolute;inset:0;touch-action:none;background:var(--scrim);opacity:0;transition:opacity var(--dur)}
 .sheet.on .scrim{opacity:1}
 .panel{position:absolute;left:0;right:0;bottom:0;height:84vh;display:flex;flex-direction:column;background:var(--bg);border-radius:var(--r-xl) var(--r-xl) 0 0;transform:translateY(100%);transition:transform var(--dur-slow) var(--ease)}
 .panel.short{height:72vh}
