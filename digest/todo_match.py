@@ -43,7 +43,7 @@ def parse_due(text: str, now: datetime) -> datetime | None:
         if not m.group(1) and day.date() < now.date() - timedelta(days=30):
             day = day.replace(year=y + 1)
     else:
-        for w, n in (("大后天", 3), ("今明", 1), ("明后天", 1), ("后天", 2), ("明天", 1), ("明儿", 1), ("今儿", 0), ("明早", 1), ("明晚", 1), ("今天", 0), ("今日", 0), ("当天", 0), ("当日", 0), ("今晚", 0), ("今早", 0)):
+        for w, n in (("大后天", 3), ("今明", 1), ("明后天", 1), ("后天", 2), ("明天", 1), ("明日", 1), ("后日", 2), ("明晨", 1), ("今夜", 0), ("明儿", 1), ("今儿", 0), ("明早", 1), ("明晚", 1), ("今天", 0), ("今日", 0), ("当天", 0), ("当日", 0), ("今晚", 0), ("今早", 0)):
             if w in t:
                 day = (now + timedelta(days=n)).replace(hour=0, minute=0, second=0, microsecond=0)
                 break
@@ -159,9 +159,9 @@ def parse_due(text: str, now: datetime) -> datetime | None:
     m = re.search(r"(\d{1,2})\s*[:：点时]\s*(\d{1,2})?", t)
     if m:
         hh, mm = int(m.group(1)), int(m.group(2) or (30 if re.search(r"\d\s*点半", t) else 0))
-        if re.search(r"晚", t) and hh == 12 and not mm:  # 「今晚12点前」= 当天午夜，不是中午
+        if re.search(r"晚|今夜", t) and hh == 12 and not mm:  # 「今晚12点前」= 当天午夜，不是中午
             hh, mm = 23, 59
-        elif re.search(r"下午|晚|PM|pm", t) and hh < 12:
+        elif re.search(r"下午|晚|今夜|PM|pm", t) and hh < 12:
             hh += 12
         elif re.search(r"中午", t) and hh < 6:
             hh += 12
