@@ -6371,6 +6371,7 @@ def test_qq_names_survive_restart():
     assert inbound.clean_cq("[CQ:at,qq=90210] 好", "1") == "@张三 好"
     assert ("qq_names", "ts", 400, "") in A.RETENTION
     assert ("chat_brief", "ts", 30, "") in A.RETENTION
+    assert ("pins", "ts", 365, "") in A.RETENTION
 
 
 def test_body_of_logs_corrupt_body(caplog):
