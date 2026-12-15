@@ -6585,3 +6585,8 @@ def test_forced_colors_borders():
 def test_dark_contrast_line_visible():
     html = open(__import__("os").path.join(__import__("os").path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert "--line:#7A756C" in html
+
+
+def test_press_feedback_covers_tabs():
+    html = open(__import__("os").path.join(__import__("os").path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert ":is(.btn,.tabs button,button.chip):active" in html
