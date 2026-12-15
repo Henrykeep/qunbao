@@ -55,7 +55,7 @@ def parse_due(text: str, now: datetime) -> datetime | None:
                      else [datetime(*d) + timedelta(days=_LUNAR_DAYS[w][0]) for d in _LUNAR_HOLIDAY[_LUNAR_DAYS[w][1]]])
             day = next((d.replace(tzinfo=now.tzinfo) for d in cands if d.date() >= now.date()), None)
     if day is None:  # 「3天内」「三天后」「两天之内」「这两天」：从今天往后数
-        m = re.search(r"(\d{1,2}|[一二两三四五六七八九十]{1,2})\s*天\s*(?:之?内|以内|后|之后)|这(两|2)天()", t)
+        m = re.search(r"(\d{1,2}|[一二两三四五六七八九十]{1,2})\s*[天日]\s*(?:之?内|以内|后|之后)|这(两|2)天()", t)
         if m:
             g = m.group(1) or m.group(2)
             n = int(g) if g.isdigit() else _cn_hour(g)
@@ -146,7 +146,7 @@ def parse_due(text: str, now: datetime) -> datetime | None:
             hh, mm = 8, 0
         elif "凌晨" in t:  # 「后天凌晨」是那天一早，不是深夜 23:59
             hh, mm = 6, 0
-        elif re.search(r"上午|早上|早晨|中午|午前", t):
+        elif re.search(r"上午|早上|早晨|中午|(?<!端)午前", t):
             hh, mm = 12, 0
         elif re.search(r"下午", t):
             hh, mm = 18, 0
