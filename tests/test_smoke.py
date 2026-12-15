@@ -6644,3 +6644,12 @@ def test_parse_due_ri_nei_duanwu():
     now = datetime.datetime(2026, 12, 16, 3, 0)
     assert parse_due("三日内", now) == datetime.datetime(2026, 12, 19, 23, 59)  # 以前被读成 1月3日
     assert parse_due("端午前", now) == datetime.datetime(2027, 6, 9, 23, 59)  # 以前「午前」被当中午 12 点
+
+
+def test_parse_due_mingri():
+    import datetime
+    from todo_match import parse_due
+    now = datetime.datetime(2026, 12, 16, 3, 0)
+    assert parse_due("明日提交", now) == datetime.datetime(2026, 12, 17, 23, 59)
+    assert parse_due("后日截止", now) == datetime.datetime(2026, 12, 18, 23, 59)
+    assert parse_due("今夜十点前", now) == datetime.datetime(2026, 12, 16, 22, 0)
