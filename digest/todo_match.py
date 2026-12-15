@@ -54,10 +54,11 @@ def parse_due(text: str, now: datetime) -> datetime | None:
             cands = ([datetime(y, *_FIXED_DAYS[w]) for y in (now.year, now.year + 1)] if w in _FIXED_DAYS
                      else [datetime(*d) + timedelta(days=_LUNAR_DAYS[w][0]) for d in _LUNAR_HOLIDAY[_LUNAR_DAYS[w][1]]])
             day = next((d.replace(tzinfo=now.tzinfo) for d in cands if d.date() >= now.date()), None)
-    if day is None:  # 「3天内」「三天后」「两天之内」：从今天往后数
-        m = re.search(r"(\d{1,2}|[一二两三四五六七八九十]{1,2})\s*天\s*(?:之?内|以内|后|之后)", t)
+    if day is None:  # 「3天内」「三天后」「两天之内」「这两天」：从今天往后数
+        m = re.search(r"(\d{1,2}|[一二两三四五六七八九十]{1,2})\s*天\s*(?:之?内|以内|后|之后)|这(两|2)天()", t)
         if m:
-            n = int(m.group(1)) if m.group(1).isdigit() else _cn_hour(m.group(1))
+            g = m.group(1) or m.group(2)
+            n = int(g) if g.isdigit() else _cn_hour(g)
             day = (now + timedelta(days=int(n))).replace(hour=0, minute=0, second=0, microsecond=0)
     if day is None:  # 「一周内」「两周后」：从今天往后数 7 天的倍数（以前被「周内」误判成本周日）
         m = re.search(r"(\d{1,2}|[一二两三四五六七八九十]{1,2})\s*(?:个)?\s*(?:周|星期|礼拜)\s*(?:之?内|以内|后|之后)", t)
