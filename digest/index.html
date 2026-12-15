@@ -263,6 +263,7 @@ mark.cur{background:var(--amber);color:var(--on)}
 .at .msg{margin-top:var(--s0);font-size:var(--t-md)}
 .notice .lt{font-weight:600}
 .notice .d{margin-top:var(--s0)}
+.notice .cp{align-self:flex-start;flex:none}
 .lk .lt,.lk .lm{display:block}
 .lk .lu{display:block;font-size:var(--t-xs);color:var(--sub);word-break:break-all}
 .lk.extra{display:none} .links.all .lk.extra{display:flex}
@@ -1172,10 +1173,13 @@ function atSection({ats}){
   if(!ats.length)return"";
   return `<section data-sec="at">${secHead("@ 我的",ats.length)}<div id="ats">${ats.slice(0,4).map(atRow).join("")}</div>${ats.length>4?moreBtn("moreat",`展开另外 ${ats.length-4} 条`):""}</section>`;
 }
+async function copyItem(tag,T={}){  // 待办/通知复制成能直接发到班群/室友群的纯文字（微信不渲染 Markdown）
+  const t=[`【${tag}】`+T.title,T.due&&"截止："+T.due,T.detail&&!dupText(T.title,T.detail)&&T.detail,T.chat&&"来自："+T.chat].filter(Boolean).join("\n");
+  toast(await copyText(t)?"已复制，可粘贴到微信/QQ":"复制失败，请长按选中文字")}
 function noticeSection({notices}){
   if(!notices.length)return"";
-  return `<section data-sec="notice">${secHead("值得知道",notices.length)}`+notices.map(n=>`<div class="notice lrow" role="button" tabindex="0" data-chat="${esc(n.chat)}" data-src="${esc(n.source||"")}" data-id="${esc(String(n.msg_ids||"").split(" ")[0])}"><div class="lb">
-      <div class="lt">${esc(n.title)}</div>${n.detail&&!dupText(n.title,n.detail)?`<div class="d">${esc(n.detail)}</div>`:""}<div class="lm">${esc(n.chat)}${n.due?` · ${esc(n.due)}`:""}</div></div></div>`).join("")+`</section>`;
+  return `<section data-sec="notice">${secHead("值得知道",notices.length)}`+notices.map((n,i)=>`<div class="notice lrow" data-i="${i}" role="button" tabindex="0" data-chat="${esc(n.chat)}" data-src="${esc(n.source||"")}" data-id="${esc(String(n.msg_ids||"").split(" ")[0])}"><div class="lb">
+      <div class="lt">${esc(n.title)}</div>${n.detail&&!dupText(n.title,n.detail)?`<div class="d">${esc(n.detail)}</div>`:""}<div class="lm">${esc(n.chat)}${n.due?` · ${esc(n.due)}`:""}</div></div><button class="btn ghost sm cp" aria-label="复制这条通知">${ICON.copy}</button></div>`).join("")+`</section>`;
 }
 function groupSection({groups}){
   if(!groups.length)return"";const SHOW=4;
@@ -1192,10 +1196,10 @@ function homeEmpty(st){
   return `<div class="greet fade">${greet()}</div><div class="headline fade">${st.today?`过去一天收到 ${st.today} 条群消息。<br>${st.auto_on?"有新消息会自动整理，几秒到一分半就出现在这里。":"点「整理」，看看哪些和你有关。"}`:"群报还没开张。<br>消息进来后，这里会是你的每日头条。"}</div>${tipCard(st)}`;
 }
 function bindHome(m){
-  once($("#moreat"),b=>b.addEventListener("click",()=>{$("#ats").innerHTML=m.ats.map(atRow).join("");b.remove();bindAts()}));
+  once($("#moreat"),b=>b.addEventListener("click",()=>{$("#ats").innerHTML=m.ats.map(atRow).join("");b.remove();bindAts(m)}));
   once($("#moregroups"),b=>b.addEventListener("click",e=>{$("#groups").classList.remove("fold");e.currentTarget.remove()}));
   once($("#morelinks"),b=>b.addEventListener("click",e=>{$("#links").classList.add("all");e.currentTarget.remove()}));
-  bindAts();
+  bindAts(m);
   $$(".stat[data-go]").forEach(b=>{if(b._b)return;b._b=1;b.onclick=()=>{tick();const sec=$(`[data-sec="${b.dataset.go}"]`)||$('[data-sec="todo"]');
     if(sec)scrl(pageTop(sec)-12,1)}});
   $$(".g").forEach(b=>{if(b._b)return;b._b=1;
@@ -1241,9 +1245,7 @@ function bindTodo(el,m){
       snz(h,1).catch(e=>failT("没设上",e))};
   });
   el.querySelector(".cp")?.addEventListener("click",async e=>{  // 复制成一段能直接发到班群/室友群的话（微信不渲染 Markdown，纯文字）
-    e.stopPropagation();const T=m.todos[+el.dataset.i]||{};
-    const t=["【待办】"+T.title,T.due&&"截止："+T.due,T.detail&&!dupText(T.title,T.detail)&&T.detail,T.chat&&"来自："+T.chat].filter(Boolean).join("\n");
-    toast(await copyText(t)?"已复制，可粘贴到微信/QQ":"复制失败，请长按选中文字")});
+    e.stopPropagation();copyItem("待办",m.todos[+el.dataset.i])});
   el.querySelector(".pinb")?.addEventListener("click",e=>{
     e.stopPropagation();const b=e.currentTarget,put=on=>{el.classList.toggle("pinned",on);b.textContent=on?"取消置顶":"置顶";const t=el.querySelector(".t");t.querySelector(".pinmark")?.remove();if(on)t.insertAdjacentHTML("afterbegin",PINMARK);T.pinned=on;tick();sortTodos(true)};
     const on=!el.classList.contains("pinned");put(on);
@@ -1323,7 +1325,7 @@ function longPress(el,fn){let t=null,x0=0,y0=0;
   el.addEventListener("touchend",e=>{if(t){clearTimeout(t);t=null}if(el._lp){el._lp=0;e.preventDefault()}});
   el.addEventListener("contextmenu",e=>{e.preventDefault()});
 }
-function bindAts(){$$(".at,.notice").forEach(a=>{if(a._b)return;a._b=1;a.onclick=()=>openChat(a.dataset.chat,null,a.dataset.src,+a.dataset.id||null);})}
+function bindAts(m){$$(".at,.notice").forEach(a=>{if(a._b)return;a._b=1;a.onclick=e=>{if(e.target.closest(".cp")){e.stopPropagation();copyItem("通知",m?.notices[+a.dataset.i]);return}openChat(a.dataset.chat,null,a.dataset.src,+a.dataset.id||null)}})}
 // 首页「全部加到日历」条：有截止、还没到的待办攒了几条就给一个日历文件；导出过的记住，只有来了新待办才再出现
 function calBar(){
   const cb=$("#calbar");if(!cb)return;
