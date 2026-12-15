@@ -6610,3 +6610,7 @@ def test_textarea_autogrows():
 
 def test_no_fake_italic_cjk():
     assert "font-synthesis-style:none" in open("digest/index.html", encoding="utf-8").read()
+
+
+def test_cjk_autospace():
+    assert "text-autospace:normal" in open("digest/index.html", encoding="utf-8").read()
