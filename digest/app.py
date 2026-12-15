@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.382"
+VERSION = "0.44.383"
 
 
 
@@ -2919,6 +2919,10 @@ def digest_md(hours: int | None = None, id: int | None = None):
     b = st["digest"] or {"todos": [], "notices": [], "groups": []}
     day = _ymd(st["digest_ts"]) if st.get("digest_ts") and not st["is_latest"] else _today()
     rng = {24: '今天', 72: '这 3 天', 168: '这一周'}.get(st['hours'], '最近')
+    one = lambda x: " ".join(str(x or "").split())  # 模型给的标题/要点里偶有换行：折成一行，否则 Markdown 列表会断开
+    for k in ("todos", "notices", "groups"):
+        b = {**b, k: [{f: (one(v) if isinstance(v, str) else v) for f, v in x.items()} for x in b.get(k) or []]}
+    b["headline"] = one(b.get("headline"))
     out = [f"# 群报 {day}（{rng}）", ""]
     if b.get("headline"):  # 导出的文字也先给一句结论，转发给别人一眼知道重点
         out += [f"> {b['headline']}", ""]
