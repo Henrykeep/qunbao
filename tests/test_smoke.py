@@ -6619,3 +6619,11 @@ def test_cjk_autospace():
 
 def test_cjk_spacing_trim():
     assert "text-spacing-trim:trim-start" in open("digest/index.html", encoding="utf-8").read()
+
+
+def test_parse_due_nianqian_is_new_year_eve():
+    from datetime import datetime, timezone, timedelta
+    from todo_match import parse_due
+    now = datetime(2026, 12, 16, 3, 0, tzinfo=timezone(timedelta(hours=8)))
+    assert parse_due("年前交材料", now).date().isoformat() == "2027-02-05"
+    assert parse_due("三年前的事", now) is None
