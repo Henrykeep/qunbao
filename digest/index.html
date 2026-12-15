@@ -385,7 +385,8 @@ button.cite::after{content:"";position:absolute;inset:calc(-1*var(--s2h)) calc(-
 dialog.ask{width:min(86vw,320px);padding:var(--s5);border:0;border-radius:var(--r-xl);background:var(--card);color:var(--ink);box-shadow:var(--shadow);font-size:var(--t-md);line-height:1.55;max-height:80dvh;overflow-y:auto;overscroll-behavior:contain}
 dialog.ask[open]{animation:vin var(--dur-fast) var(--ease)}
 dialog.ask p{text-wrap:pretty}
-dialog.ask::backdrop{background:var(--scrim)}
+dialog.ask::backdrop{background:var(--scrim);touch-action:none}
+html:has(dialog.ask[open]){overflow:hidden}  /* 确认框打开时背景页不跟着滚 */
 dialog.ask .row{display:flex;gap:var(--s2);margin-top:var(--s4)}
 dialog.ask .btn{flex:1}
 #imgbox{position:fixed;inset:0;z-index:var(--z-top);display:flex;align-items:center;justify-content:center;background:var(--scrim-img)}
