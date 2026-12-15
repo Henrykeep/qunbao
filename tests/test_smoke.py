@@ -6518,3 +6518,8 @@ def test_notice_swipe_seen():
     h = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert "ntMark(k,1)" in h and 'qb_nt_seen' in h and "松手知道了" in h and "!seen.has(ntKey(n))" in h
     assert "!seen.has(atKey(a))" in h and 'atKey({id:a.dataset.id})' in h  # @我 左滑知道了
+
+
+def test_swipe_hint_mentions_snooze():
+    html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert "右滑稍后提醒" in html
