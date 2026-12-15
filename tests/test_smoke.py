@@ -6572,3 +6572,10 @@ def test_print_style_unclips_text():
     html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     pr = html[html.index("@media print"):]
     assert "text-overflow:clip!important" in pr and "-webkit-line-clamp:unset" in pr
+
+
+def test_forced_colors_borders():
+    import os
+    html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    fc = html[html.index("@media (forced-colors:active)"):]
+    assert "CanvasText" in fc[:300] and "Highlight" in fc[:300]
