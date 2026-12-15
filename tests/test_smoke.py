@@ -6512,3 +6512,8 @@ def test_todo_swipe_cue():
 def test_todo_swipe_right_snooze():
     h = open("digest/index.html", encoding="utf-8").read()
     assert ".todo:not(.done).swr::after{content:\"松手稍后提醒\"" in h and '.snz")?.click()' in h
+
+
+def test_notice_swipe_seen():
+    h = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert "ntMark(ntKey(n),1)" in h and 'qb_nt_seen' in h and "松手知道了" in h and "!ntSeen().has(ntKey(n))" in h
