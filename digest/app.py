@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.412"
+VERSION = "0.44.413"
 
 
 
@@ -3162,13 +3162,28 @@ def expired_todos():
 
 
 @app.post("/api/expired/restore", dependencies=[Depends(auth)])
-def restore_expired():
-    """「全部恢复」一次请求、一个事务放回首页（以前前端逐条请求，断网半路停下只恢复一部分，还受列表 30 条上限限制）。"""
+async def restore_expired(req: Request):
+    """放回首页：一次请求、一个事务（逐条请求断网会只恢复一部分，还受列表 30 条上限限制）。body {ids:[...]} 只放回这几条（单条恢复），不带则全部；
+    返回 ids 供前端「撤销」原样收起。单条与全部同走这里：first_ts 都重置，否则「马上开会」类恢复后下一轮又被收起。"""
+    d = await json_obj(req)
+    want = [int(i) for i in d.get("ids") or [] if str(i).lstrip("-").isdigit()]
     now = _now()
     with db() as c:
-        n = c.execute("UPDATE items SET status='open', updated_ts=?, first_ts=? WHERE " + EXPIRED_TODO_WHERE,  # first_ts 重置：「马上开会」类恢复后重新给 IMMEDIATE_HOURS，否则下一轮又被收起
-                      (now, now, now - EXPIRED_VIEW_DAYS * 86400)).rowcount
-    return {"ok": True, "n": n}
+        rows = c.execute("SELECT id FROM items WHERE " + EXPIRED_TODO_WHERE, (now - EXPIRED_VIEW_DAYS * 86400,)).fetchall()
+        ids = [r[0] for r in rows if not want or r[0] in want]
+        c.executemany("UPDATE items SET status='open', updated_ts=?, first_ts=? WHERE id=?", [(now, now, i) for i in ids])
+    return {"ok": True, "n": len(ids), "ids": ids}
+
+
+@app.post("/api/expired/undo", dependencies=[Depends(auth)])
+async def undo_restore_expired(req: Request):
+    """撤销「恢复」：把刚放回的这几条（仍是未完成的）再收起。"""
+    d = await json_obj(req)
+    ids = [int(i) for i in d.get("ids") or [] if str(i).lstrip("-").isdigit()]
+    with db() as c:
+        ids = [i for i in ids if c.execute("SELECT 1 FROM items WHERE id=? AND status='open'", (i,)).fetchone()]
+        _expire_items(c, ids, _now())
+    return {"ok": True, "n": len(ids)}
 
 
 @app.post("/api/todo", dependencies=[Depends(auth)])
