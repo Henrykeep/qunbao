@@ -1342,7 +1342,7 @@ function longPress(el,fn){let t=null,x0=0,y0=0;
 function bindAts(m){$$(".at,.notice").forEach(a=>{if(a._b)return;a._b=1;
     const k=a.classList.contains("notice")?(n=>n&&ntKey(n))(m?.notices[+a.dataset.i]):a.dataset.id&&atKey({id:a.dataset.id});
     if(k)swipeRow(a,()=>{ntMark(k,1);render(ST,true);toast("已知道，从首页拿掉",()=>{ntMark(k,0);render(ST,true)})});
-    a.onclick=e=>{if(a._sw){a._sw=0;return}if(e.target.closest(".cp")){e.stopPropagation();copyItem("通知",m?.notices[+a.dataset.i]);return}openChat(a.dataset.chat,null,a.dataset.src,+a.dataset.id||null)}})}
+    a.onclick=e=>{if(a._sw){a._sw=0;return}if(e.target.closest(".cp")){e.stopPropagation();copyItem("通知",m?.notices[+a.dataset.i]);return}if(k&&!lsGet("qb_sw_hint2")){lsSet("qb_sw_hint2",1);toast("小提示：通知和 @ 看过了，左滑就能从首页拿掉")}openChat(a.dataset.chat,null,a.dataset.src,+a.dataset.id||null)}})}
 // 首页「全部加到日历」条：有截止、还没到的待办攒了几条就给一个日历文件；导出过的记住，只有来了新待办才再出现
 function calBar(){
   const cb=$("#calbar");if(!cb)return;
