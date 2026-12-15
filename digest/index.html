@@ -1233,7 +1233,7 @@ function bindTodo(el,m){
     if(on)swapHead(T,m.todos.filter(x=>x!==T&&!m.isDone(x)));
     api("/api/todo",{...who,done:on}).then(r=>{if(r&&r.headline)setHead(r.headline)
       forceQuiet()}).catch(e=>{el.classList.toggle("done",!on);T.done=!on;chk.setAttribute("aria-pressed",!on);tick();updateProg();sortTodos(true);fail(e)});
-    if(on&&!el._q)toast("已完成",()=>chk.onclick());el._q=0;
+    if(on&&!el._q){const tip=!el._sw&&!lsGet("qb_sw_hint");if(tip)lsSet("qb_sw_hint",1);toast(tip?"已完成（小提示：待办左滑也能完成）":"已完成",()=>chk.onclick())}el._q=0;
   };
   swipeRow(el,()=>{if(!el.classList.contains("done"))chk.onclick()});  // 单手：左滑待办 = 完成（有「已完成」撤销）
   el.querySelector(".tbody").addEventListener("click",e=>{if(e.target.closest(".acts2,.snzmenu"))return;if(el._sw){el._sw=0;return}
