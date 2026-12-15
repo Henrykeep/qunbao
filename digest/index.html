@@ -1938,7 +1938,7 @@ $("#imgbox").onclick=imgOff;
   c.addEventListener("touchstart",e=>{const b=e.target.closest(".bub");if(!b||e.target.closest("a,img"))return;x0=e.touches[0].clientX;y0=e.touches[0].clientY;pb=b;b.classList.add("lp");
     t=setTimeout(()=>{t=null;lp=1;tick();{const m=b.closest(".m"),w=m.dataset.s;copyT(w?`${w}：${m.dataset.t}`:m.dataset.t,w?"已复制这条消息（带发言人）":"已复制这条消息")};rel()},ms(.52))},{passive:true});
   c.addEventListener("touchmove",e=>{if(t&&Math.hypot(e.touches[0].clientX-x0,e.touches[0].clientY-y0)>10)rel()},{passive:true});
-  c.addEventListener("touchcancel",rel);
+  c.addEventListener("touchcancel",()=>{rel();lp=0});  // 长按已触发后被系统打断：同步清 lp，否则下一次正常点击会被吞掉
   c.addEventListener("touchend",e=>{rel();if(lp){lp=0;e.preventDefault()}});
   c.addEventListener("click",e=>{if(!e.target.closest(".bub")||e.target.closest("a,img")||lsGet("qb_lp_hint")||getSelection().toString())return;lsSet("qb_lp_hint",1);toast("小提示：长按消息可复制整条")});  // 第一次点气泡提示一次，长按复制才找得到
 })();
