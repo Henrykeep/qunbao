@@ -6471,3 +6471,10 @@ def test_digest_markdown_export_flattens_newlines():
     finally:
         app_mod.state = old
     assert "> 头条 第二行" in t and "- [ ] 交表 再说（群A）" in t and "- 通知 二（群B）" in t
+
+
+def test_digest_markdown_group_gist_without_chat_name(monkeypatch):
+    groups = [{"chat": "", "gist": "没群名的要点"}, {"chat": "甲", "gist": "有群名"}]
+    monkeypatch.setattr(app_mod, "state", lambda **k: {"digest": {"todos": [], "notices": [], "groups": groups}, "hours": 24, "is_latest": True})
+    txt = c.get("/api/digest.md", headers=AUTH).text
+    assert "- 没群名的要点" in txt and "- 甲：有群名" in txt and "- ：" not in txt
