@@ -367,8 +367,8 @@ button.cite::after{content:"";position:absolute;inset:calc(-1*var(--s2h)) calc(-
 .m .who{margin:0 0 var(--s1q) var(--s0);font-size:var(--t-xs);color:var(--faint)}
 .m .bub{padding:var(--s2) var(--s3);border-radius:var(--r-xs) var(--r-lg) var(--r-lg) var(--r-lg);background:var(--bubble);box-shadow:var(--shadow);font-size:var(--t-md);line-height:1.55;white-space:pre-wrap}
 .m.cont .bub{border-radius:var(--r-lg)}
-@media(hover:none){.m .bub{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}  /* 触屏长按整条复制（和微信一致）；鼠标仍可划选 */
-.m .bub.lp{opacity:.72}  /* 长按中：按下即变淡，让人知道在按 */
+@media(hover:none){.m .bub,#ats .at{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}  /* 触屏长按整条复制（和微信一致）；鼠标仍可划选 */
+.m .bub.lp,#ats .at.lp{opacity:.72}  /* 长按中：按下即变淡，让人知道在按 */
 .m.atme .bub{background:var(--mine)}
 .m.flash .bub{animation:flash var(--dur-hl)}
 @keyframes flash{0%,60%{box-shadow:0 0 0 3px var(--amber)}}
@@ -1168,7 +1168,7 @@ function todoSection(m){
   const body=m.todos.length?m.todos.map((t,i)=>todoCard(m,t,i)).join(""):emptyBox("没有要你动手的事",`<span id="emptysub">${emptySub(m.st)}</span>`);
   return `<section data-sec="todo">${secHead("要你做的",m.open.length)}<div class="diffline" hidden></div><div class="todos" id="todos">${body}</div><button class="donebar" id="donebar"></button><button class="donebar" id="latebar"></button><button class="donebar" id="calbar"></button></section>`;
 }
-const atRow=a=>`<div class="at lrow" role="button" tabindex="0" data-chat="${esc(a.chat)}" data-src="${esc(a.source)}" data-id="${a.id}">${avEl(a.sender)}
+const atRow=a=>`<div class="at lrow" role="button" tabindex="0" data-t="${esc(a.text)}" data-s="${esc(a.sender)}" data-chat="${esc(a.chat)}" data-src="${esc(a.source)}" data-id="${a.id}">${avEl(a.sender)}
   <div class="lb"><div class="lh"><span><b>${esc(a.sender)}</b> · ${esc(a.chat)}${srcTag(a.source)}</span><span class="tm">${ago(a.ts)}</span></div>
   <div class="msg">${hlAt(a.text)}</div></div></div>`;
 function atSection({ats}){
@@ -1933,15 +1933,16 @@ $("#cmsgs").addEventListener("click",e=>{const t=e.target.closest(".av.sm,.who")
 document.body.insertAdjacentHTML("beforeend",'<div id="imgbox" role="dialog" aria-modal="true" aria-label="图片预览，点按关闭" hidden><img alt="图片预览"></div>');
 let IMGFROM=null;const imgOff=()=>{$("#imgbox").hidden=true;if(IMGFROM&&IMGFROM.isConnected)IMGFROM.focus({preventScroll:true});IMGFROM=null};
 $("#imgbox").onclick=imgOff;
-(()=>{let t=null,x0=0,y0=0,lp=0,pb=null;const c=$("#cmsgs");  // 长按气泡复制整条消息；按下即变淡
+/* 长按整条复制（群聊气泡、首页「@ 我的」行共用）：按下即变淡；复制成功/滑开/被系统打断即恢复；长按后吞掉随后的点击 */
+function lpCopy(c,sel,hint){let t=null,x0=0,y0=0,lp=0,pb=null;
   const rel=()=>{if(t){clearTimeout(t);t=null}pb?.classList.remove("lp");pb=null};
-  c.addEventListener("touchstart",e=>{const b=e.target.closest(".bub");if(!b||e.target.closest("a,img"))return;x0=e.touches[0].clientX;y0=e.touches[0].clientY;pb=b;b.classList.add("lp");
-    t=setTimeout(()=>{t=null;lp=1;tick();{const m=b.closest(".m"),w=m.dataset.s;copyT(w?`${w}：${m.dataset.t}`:m.dataset.t,w?"已复制这条消息（带发言人）":"已复制这条消息")};rel()},ms(.52))},{passive:true});
+  c.addEventListener("touchstart",e=>{const b=e.target.closest(sel);if(!b||e.target.closest("a,img"))return;x0=e.touches[0].clientX;y0=e.touches[0].clientY;pb=b;b.classList.add("lp");
+    t=setTimeout(()=>{t=null;lp=1;tick();{const m=b.closest("[data-t]"),w=m.dataset.s;copyT(w?`${w}：${m.dataset.t}`:m.dataset.t,w?"已复制这条消息（带发言人）":"已复制这条消息")};rel()},ms(.52))},{passive:true});
   c.addEventListener("touchmove",e=>{if(t&&Math.hypot(e.touches[0].clientX-x0,e.touches[0].clientY-y0)>10)rel()},{passive:true});
   c.addEventListener("touchcancel",()=>{rel();lp=0});  // 长按已触发后被系统打断：同步清 lp，否则下一次正常点击会被吞掉
   c.addEventListener("touchend",e=>{rel();if(lp){lp=0;e.preventDefault()}});
-  c.addEventListener("click",e=>{if(!e.target.closest(".bub")||e.target.closest("a,img")||lsGet("qb_lp_hint")||getSelection().toString())return;lsSet("qb_lp_hint",1);toast("小提示：长按消息可复制整条")});  // 第一次点气泡提示一次，长按复制才找得到
-})();
+  if(hint)c.addEventListener("click",e=>{if(!e.target.closest(sel)||e.target.closest("a,img")||lsGet("qb_lp_hint")||getSelection().toString())return;lsSet("qb_lp_hint",1);toast("小提示：长按消息可复制整条")})}  // 第一次点气泡提示一次，长按复制才找得到
+lpCopy($("#cmsgs"),".bub",1);lpCopy(document.body,"#ats .at",0);
 $("#cmsgs").addEventListener("click",e=>{const t=e.target;if(t.tagName==="IMG"&&t.closest(".thumbs")){$("#imgbox img").src=t.src;IMGFROM=t;$("#imgbox").hidden=false}});
 function closeChatUI(prev,sy){chatSeq++;chatName=null;$("#msgs-chat").hidden=true;$("#msgs-list").hidden=false;$("#brief").hidden=true;$("#dock").classList.remove("chat");$("#tolatestmsg").hidden=true;
   // 回到进群前的位置，不跳回顶部（右滑时露出来的也是这个位置，松手不闪）
