@@ -6496,14 +6496,19 @@ def test_todo_card_copy_button():
 
 def test_todo_swipe_done():
     h = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
-    assert "function swipeRow(b,fn)" in h and "swipeRow(el,()=>" in h
+    assert "function swipeRow(b,fn,fnR)" in h and "swipeRow(el,()=>" in h
 
 
 def test_swiperow_clears_flag_and_cancel():
     h = open("digest/index.html", encoding="utf-8").read()
-    assert 'addEventListener("touchcancel",()=>{sv(b,"--dx");x0=null})' in h and "b._sw=0,ms(.4)" in h
+    assert 'addEventListener("touchcancel",end)' in h and "b._sw=0,ms(.4)" in h
 
 
 def test_todo_swipe_cue():
     h = open("digest/index.html", encoding="utf-8").read()
     assert '.todo:not(.done)::after{content:"松手完成"' in h
+
+
+def test_todo_swipe_right_snooze():
+    h = open("digest/index.html", encoding="utf-8").read()
+    assert ".todo:not(.done).swr::after{content:\"松手稍后提醒\"" in h and '.snz")?.click()' in h
