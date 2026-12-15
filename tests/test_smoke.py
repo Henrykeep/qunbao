@@ -5128,8 +5128,13 @@ def test_expired_todos_listed_and_restorable():
         c.execute(f"INSERT INTO items({cols}) VALUES('todo','expired','有截止','', '明天','群A','','',0,0,0,'QQ',?, '',?)", (now - 99999, now - 3600))
     R = A.expired_todos(); L = R["items"]; assert R["total"] == 1
     assert [x["title"] for x in L] == ["无截止"]
-    assert A.restore_expired()["n"] == 1  # 一次放回，带截止的不动
+    app_cli = TestClient(A.app)
+    r = app_cli.post("/api/expired/restore", headers=AUTH, json={}).json()
+    assert r["n"] == 1 and len(r["ids"]) == 1  # 一次放回，带截止的不动
     assert A.expired_todos()["items"] == []
+    assert app_cli.post("/api/expired/undo", headers=AUTH, json={"ids": r["ids"]}).json()["n"] == 1  # 撤销：再收起
+    assert [x["title"] for x in A.expired_todos()["items"]] == ["无截止"]
+    assert app_cli.post("/api/expired/restore", headers=AUTH, json={"ids": r["ids"]}).json()["n"] == 1  # 单条
     with A.db() as c:
         assert sorted(r[0] for r in c.execute("SELECT status FROM items")) == ["expired", "open"]
 
