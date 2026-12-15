@@ -6564,4 +6564,4 @@ def test_prune_stale_push_subs():
 
 def test_search_escape_clears():
     h = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
-    assert 'e.key==="Escape"&&$("#sq").value' in h and '$("#sclr").onclick()' in h
+    assert 'i.id==="sq"&&i.value)$("#sclr").onclick()' in h and h.count('$("#sclr").onclick()')>=1 and 'e.key==="Escape"&&$("#sq").value' not in h
