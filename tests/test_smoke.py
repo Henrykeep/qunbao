@@ -6516,4 +6516,5 @@ def test_todo_swipe_right_snooze():
 
 def test_notice_swipe_seen():
     h = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
-    assert "ntMark(ntKey(n),1)" in h and 'qb_nt_seen' in h and "松手知道了" in h and "!ntSeen().has(ntKey(n))" in h
+    assert "ntMark(k,1)" in h and 'qb_nt_seen' in h and "松手知道了" in h and "!seen.has(ntKey(n))" in h
+    assert "!seen.has(atKey(a))" in h and 'atKey({id:a.dataset.id})' in h  # @我 左滑知道了
