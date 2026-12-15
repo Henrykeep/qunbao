@@ -6545,3 +6545,17 @@ def test_prune_drops_orphan_chat_state():
         left = [r[0] for r in c.execute("SELECT chat FROM chat_state WHERE chat IN ('旧群X','活群X')")]
         c.execute("DELETE FROM msgs WHERE chat='活群X'"); c.execute("DELETE FROM chat_state WHERE chat='活群X'")
     assert left == ["活群X"]
+
+
+def test_prune_stale_push_subs():
+    import time
+    from digest import app as m
+    now = int(time.time())
+    with m.db() as c:
+        c.execute("DELETE FROM push_subs")
+        c.executemany("INSERT INTO push_subs(endpoint,p256dh,auth,ts,ok_ts,fails) VALUES(?,?,?,?,?,0)",
+                      [("old-never", "p", "a", now - 200 * 86400, 0), ("old-ok", "p", "a", now - 200 * 86400, now - 86400), ("new", "p", "a", now - 86400, 0)])
+    m.prune_db(now)
+    with m.db() as c:
+        eps = {r["endpoint"] for r in c.execute("SELECT endpoint FROM push_subs")}
+    assert eps == {"old-ok", "new"}
