@@ -6502,3 +6502,8 @@ def test_todo_swipe_done():
 def test_swiperow_clears_flag_and_cancel():
     h = open("digest/index.html", encoding="utf-8").read()
     assert 'addEventListener("touchcancel",()=>{sv(b,"--dx");x0=null})' in h and "b._sw=0,ms(.4)" in h
+
+
+def test_todo_swipe_cue():
+    h = open("digest/index.html", encoding="utf-8").read()
+    assert '.todo:not(.done)::after{content:"松手完成"' in h
