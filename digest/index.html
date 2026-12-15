@@ -367,6 +367,7 @@ button.cite::after{content:"";position:absolute;inset:calc(-1*var(--s2h)) calc(-
 .m .who{margin:0 0 var(--s1q) var(--s0);font-size:var(--t-xs);color:var(--faint)}
 .m .bub{padding:var(--s2) var(--s3);border-radius:var(--r-xs) var(--r-lg) var(--r-lg) var(--r-lg);background:var(--bubble);box-shadow:var(--shadow);font-size:var(--t-md);line-height:1.55;white-space:pre-wrap}
 .m.cont .bub{border-radius:var(--r-lg)}
+@media(hover:none){.m .bub{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}  /* 触屏长按整条复制（和微信一致）；鼠标仍可划选 */
 .m.atme .bub{background:var(--mine)}
 .m.flash .bub{animation:flash var(--dur-hl)}
 @keyframes flash{0%,60%{box-shadow:0 0 0 3px var(--amber)}}
@@ -1931,6 +1932,12 @@ $("#cmsgs").addEventListener("click",e=>{const t=e.target.closest(".av.sm,.who")
 document.body.insertAdjacentHTML("beforeend",'<div id="imgbox" role="dialog" aria-modal="true" aria-label="图片预览，点按关闭" hidden><img alt="图片预览"></div>');
 let IMGFROM=null;const imgOff=()=>{$("#imgbox").hidden=true;if(IMGFROM&&IMGFROM.isConnected)IMGFROM.focus({preventScroll:true});IMGFROM=null};
 $("#imgbox").onclick=imgOff;
+(()=>{let t=null,x0=0,y0=0,lp=0;const c=$("#cmsgs");  // 长按气泡复制整条消息
+  c.addEventListener("touchstart",e=>{const b=e.target.closest(".bub");if(!b||e.target.closest("a,img"))return;x0=e.touches[0].clientX;y0=e.touches[0].clientY;
+    t=setTimeout(()=>{t=null;lp=1;tick();copyT(b.closest(".m").dataset.t,"已复制这条消息")},ms(.52))},{passive:true});
+  c.addEventListener("touchmove",e=>{if(t&&Math.hypot(e.touches[0].clientX-x0,e.touches[0].clientY-y0)>10){clearTimeout(t);t=null}},{passive:true});
+  c.addEventListener("touchend",e=>{if(t){clearTimeout(t);t=null}if(lp){lp=0;e.preventDefault()}});
+})();
 $("#cmsgs").addEventListener("click",e=>{const t=e.target;if(t.tagName==="IMG"&&t.closest(".thumbs")){$("#imgbox img").src=t.src;IMGFROM=t;$("#imgbox").hidden=false}});
 function closeChatUI(prev,sy){chatSeq++;chatName=null;$("#msgs-chat").hidden=true;$("#msgs-list").hidden=false;$("#brief").hidden=true;$("#dock").classList.remove("chat");$("#tolatestmsg").hidden=true;
   // 回到进群前的位置，不跳回顶部（右滑时露出来的也是这个位置，松手不闪）
