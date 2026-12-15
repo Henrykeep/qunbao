@@ -1936,7 +1936,7 @@ $("#imgbox").onclick=imgOff;
 (()=>{let t=null,x0=0,y0=0,lp=0,pb=null;const c=$("#cmsgs");  // 长按气泡复制整条消息；按下即变淡
   const rel=()=>{if(t){clearTimeout(t);t=null}pb?.classList.remove("lp");pb=null};
   c.addEventListener("touchstart",e=>{const b=e.target.closest(".bub");if(!b||e.target.closest("a,img"))return;x0=e.touches[0].clientX;y0=e.touches[0].clientY;pb=b;b.classList.add("lp");
-    t=setTimeout(()=>{t=null;lp=1;tick();{const m=b.closest(".m"),w=m.dataset.s;copyT(w?`${w}：${m.dataset.t}`:m.dataset.t,"已复制这条消息（带发言人）")};rel()},ms(.52))},{passive:true});
+    t=setTimeout(()=>{t=null;lp=1;tick();{const m=b.closest(".m"),w=m.dataset.s;copyT(w?`${w}：${m.dataset.t}`:m.dataset.t,w?"已复制这条消息（带发言人）":"已复制这条消息")};rel()},ms(.52))},{passive:true});
   c.addEventListener("touchmove",e=>{if(t&&Math.hypot(e.touches[0].clientX-x0,e.touches[0].clientY-y0)>10)rel()},{passive:true});
   c.addEventListener("touchcancel",rel);
   c.addEventListener("touchend",e=>{rel();if(lp){lp=0;e.preventDefault()}});
