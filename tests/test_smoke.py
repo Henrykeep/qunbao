@@ -6572,6 +6572,7 @@ def test_print_style_unclips_text():
     html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     pr = html[html.index("@media print"):]
     assert "text-overflow:clip!important" in pr and "-webkit-line-clamp:unset" in pr
+    assert "*:not(.bub){white-space:normal" in pr  # 气泡换行（pre-wrap）打印不能被压成一行
 
 
 def test_forced_colors_borders():
