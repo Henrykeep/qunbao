@@ -6492,3 +6492,8 @@ def test_todo_card_copy_button():
     html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     assert 'class="btn line lg cp">复制</button>' in html and '.querySelector(".cp")' in html
     assert ".tbody>.acts2>:last-child:nth-child(odd)" in html
+
+
+def test_todo_swipe_done():
+    h = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert "function swipeRow(b,fn)" in h and "swipeRow(el,()=>" in h
