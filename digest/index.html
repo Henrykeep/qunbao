@@ -2139,7 +2139,8 @@ fill("#s-hour",hs.map(([h,l])=>[h,"每天 "+l]),s.digest_hour);fill("#s-hour2",[
     setSummary();return true
   }catch(e){failBox($("#set-fail"),"设置加载失败",e,loadSettings);return false}  // 以前只弹一下 toast，页面留一片空白且改了也存不上
 }
-function loadSeen(){const n=ntSeen().size;$("#seenbox").hidden=!n;if(n)$("#seen-d").textContent=`在首页左滑「知道了」拿掉的，本机记着 ${n} 条`}
+function loadSeen(){const sn=ntSeen(),live=ST?[...(ST.digest?.notices||[]).map(ntKey),...(ST.at_me||[]).map(atKey)]:[...sn],n=new Set(live.filter(k=>sn.has(k))).size;  // 只数首页现在真被拿掉的；早已不在这期里的不算
+  $("#seenbox").hidden=!n;if(n)$("#seen-d").textContent=`在首页左滑「知道了」拿掉的，本机记着 ${n} 条`}
 $("#seen-all").onclick=()=>{tick();lsPut("qb_nt_seen",[]);ST=null;loadSeen();toast("已放回首页")};
 async function loadExpired(){
   const show=on=>["#exp-gl","#expbox","#exp-gd"].forEach(i=>{$(i).hidden=!on});
