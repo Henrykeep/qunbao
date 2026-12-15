@@ -6580,3 +6580,8 @@ def test_forced_colors_borders():
     html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
     fc = html[html.index("@media (forced-colors:active)"):]
     assert "CanvasText" in fc[:300] and "Highlight" in fc[:300]
+
+
+def test_dark_contrast_line_visible():
+    html = open(__import__("os").path.join(__import__("os").path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert "--line:#7A756C" in html
