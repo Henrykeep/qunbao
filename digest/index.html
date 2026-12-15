@@ -1476,7 +1476,7 @@ setInterval(()=>{if(document.hidden)return;tickLeft();if(curView==="home")updLab
 
 const mdUrl=()=>"/api/digest.md?"+(viewId?"id="+viewId:"hours="+hours);  // 导出/复制的都是首页正看着的那份
 $("#mdexp").addEventListener("click",e=>{e.currentTarget.href=mdUrl()});
-$("#mdcp").onclick=async()=>{try{const r=await fetch(mdUrl(),{signal:tmo(40000)});if(r.status===401){toLogin();return}if(!r.ok||!await copyText(await r.text()))throw 0;toast("已复制，可直接粘贴到微信/QQ")}catch(e){toast("复制失败，请改用「导出」")}};
+$("#mdcp").onclick=async()=>{try{const r=await fetch(mdUrl(),{signal:tmo(40000)});if(r.status===401){toLogin();return}if(!r.ok||!await copyText(await r.text()))throw 0;toast("已复制，可直接粘贴到微信/QQ")}catch(e){toast("不能直接复制，已打开文字，长按全选复制");open(mdUrl()+"&view=1","_blank")}};
 /* 往期 */
 let stepping=false,DLIST=[];
 const digestList=async()=>DLIST=await api("/api/digests");  // 往期列表唯一取法，顺手留一份给顶部条判断到头了没有
