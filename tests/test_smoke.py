@@ -2113,6 +2113,8 @@ def test_digest_markdown_export():
     assert r.status_code == 200 and r.text.startswith("# 群报") and "## 待办" in r.text
     assert c.get("/api/digest.md").status_code == 401
     assert "群报导出于" in r.text.strip().splitlines()[-1]
+    v = c.get("/api/digest.md?view=1", headers=AUTH)
+    assert v.headers["content-type"].startswith("text/plain") and "attachment" not in v.headers.get("content-disposition", "")
     assert "（这一周）" in c.get("/api/digest.md?hours=168", headers=AUTH).text
     assert "（这 3 天）" in c.get("/api/digest.md?hours=72", headers=AUTH).text
     st = app_mod.state()
