@@ -244,7 +244,8 @@ mark.cur{background:var(--amber);color:var(--on)}
 .todo.open .acts2{display:grid}
 .acts2 .btn{padding:0 var(--s2)}
 .todo:has(.chip.late) .acts2 .cal{display:none}  /* 逾期（含停在页面上跨过截止点）不再给「加到日历」，只由红标 .late 一处决定 */
-.acts2 .snz:last-child,.todo:has(.chip.late) .acts2 .snz{grid-column:1/-1}  /* 没有日历键时三键不留空位：「稍后提醒」占满整行 */
+.tbody>.acts2>:last-child:nth-child(odd){grid-column:1/-1}  /* 按钮数为奇数时最后一个占满整行，不留空位；逾期隐藏的「加到日历」不算 */
+.todo:has(.chip.late) .acts2 .cp{grid-column:1/-1}
 .todo.pinned:not(.done) .acts2 .pinb{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .todos.fold .todo.done{display:none}
 .todo.done{background:transparent;box-shadow:none;opacity:.55}
@@ -1158,7 +1159,7 @@ function todoCard(m,t,i){
     <div class="tbody"><div class="t">${pin?PINMARK:""}${esc(t.title)}</div>${det?`<div class="d">${esc(det)}</div>`:""}
     <div class="meta">${t.due?`<span class="chip due ${late?"late":""}">${ICON.clock}${esc(t.due)}<span class="lt" data-ts="${t.due_ts||""}">${leftTxt(t.due_ts,now,dn)}</span></span>`:""}<span class="mi" title="${esc(src||"")}">${srcIcon(src)}<span class="cn2">${esc(t.chat)}</span>${(t.also||[]).length?`<span class="tag" title="${esc(t.also.join("、"))}">另 ${t.also.length} 个群也提到</span>`:""}${atBy.has(t.key)?'<span class="tag at">@我</span>':""}</span></div>
     ${t.quote?`<div class="quote"><div><blockquote>${hlAt(t.quote)}<cite>— ${esc(t.sender||"")}${t.sender?" · ":""}${esc(t.chat)}</cite></blockquote></div></div>`:""}
-    <div class="acts2"><button class="btn line lg go">去原文${ICON.arrow}</button><button class="btn line lg pinb">${pin?"取消置顶":"置顶"}</button><button class="btn line lg snz">${snzLbl(t.snz)}</button>${t.due?`<a class="btn line lg acc cal" href="/api/ics?${new URLSearchParams({title:t.title,due:t.due,detail:t.detail||"",chat:t.chat||""})}">加到日历</a>`:""}</div></div>${ICON.down.replace("<svg",'<svg class="more" aria-hidden="true"')}</div>`;
+    <div class="acts2"><button class="btn line lg go">去原文${ICON.arrow}</button><button class="btn line lg pinb">${pin?"取消置顶":"置顶"}</button><button class="btn line lg snz">${snzLbl(t.snz)}</button><button class="btn line lg cp">复制</button>${t.due?`<a class="btn line lg acc cal" href="/api/ics?${new URLSearchParams({title:t.title,due:t.due,detail:t.detail||"",chat:t.chat||""})}">加到日历</a>`:""}</div></div>${ICON.down.replace("<svg",'<svg class="more" aria-hidden="true"')}</div>`;
 }
 function todoSection(m){
   const body=m.todos.length?m.todos.map((t,i)=>todoCard(m,t,i)).join(""):emptyBox("没有要你动手的事",`<span id="emptysub">${emptySub(m.st)}</span>`);
@@ -1239,6 +1240,10 @@ function bindTodo(el,m){
       const was=T.snz>nowS()?T.snz:0,snz=(hours,undo)=>api("/api/todo/snooze",{...who,hours}).then(r=>{T.snz=r.until;el.querySelector(".snz").textContent=snzLbl(r.until);toast(r.warn||r.msg||"已设好提醒",undo?()=>snz(was?(was-nowS())/HR:"off").catch(e=>failT("没改回",e)):null)});  // 点错档位：撤销回原来的提醒（没有就取消）
       snz(h,1).catch(e=>failT("没设上",e))};
   });
+  el.querySelector(".cp")?.addEventListener("click",async e=>{  // 复制成一段能直接发到班群/室友群的话（微信不渲染 Markdown，纯文字）
+    e.stopPropagation();const T=m.todos[+el.dataset.i]||{};
+    const t=["【待办】"+T.title,T.due&&"截止："+T.due,T.detail&&!dupText(T.title,T.detail)&&T.detail,T.chat&&"来自："+T.chat].filter(Boolean).join("\n");
+    toast(await copyText(t)?"已复制，可粘贴到微信/QQ":"复制失败，请长按选中文字")});
   el.querySelector(".pinb")?.addEventListener("click",e=>{
     e.stopPropagation();const b=e.currentTarget,put=on=>{el.classList.toggle("pinned",on);b.textContent=on?"取消置顶":"置顶";const t=el.querySelector(".t");t.querySelector(".pinmark")?.remove();if(on)t.insertAdjacentHTML("afterbegin",PINMARK);T.pinned=on;tick();sortTodos(true)};
     const on=!el.classList.contains("pinned");put(on);
