@@ -1120,15 +1120,16 @@ function homeModel(st){
   const d=st.digest,done=new Set(st.done||[]),pins=new Set(st.pins||[]),ps=st.per_src||{},per=st.per_chat||{},now=nowS();
   const isDone=t=>!!t.done||done.has(doneKey(t)),isPin=t=>!!t.pinned||pins.has(doneKey(t));
   const todos=d.todos||[],allAts=st.at_me||[];
-  const ats=allAts.filter(a=>!a.covered);  // 已整理进待办的 @我 不再单列，在那张待办上标「@我」
+  const seen=ntSeen(),ats=allAts.filter(a=>!a.covered&&!seen.has(atKey(a)));  // 已整理进待办的 @我 不再单列，在那张待办上标「@我」
   const open=todos.filter(t=>!isDone(t));
   const soon=open.filter(t=>t.due_ts&&t.due_ts-now<SOON).length;
   const gN=g=>ps[(g.source||"QQ")+"|"+g.chat]??per[g.chat]??0;
   const groups=(d.groups||[]).map(g=>({...g,n:gN(g)})).sort(byTier(g=>chatTier(g.focus?"focus":"normal",g.open||0,0),g=>g.n,g=>pinOf(g.source,g.chat,st.chat_pins)));
-  return {st,d,now,isDone,isPin,todos,notices:(d.notices||[]).filter(n=>!ntSeen().has(ntKey(n))),ats,allAts,open,soon,groups,links:st.links||[],atBy:new Set(allAts.filter(a=>a.covered).map(a=>a.by||""))};
+  return {st,d,now,isDone,isPin,todos,notices:(d.notices||[]).filter(n=>!seen.has(ntKey(n))),ats,allAts,open,soon,groups,links:st.links||[],atBy:new Set(allAts.filter(a=>a.covered).map(a=>a.by||""))};
 }
 const ntKey=n=>(n.chat||"")+"|"+(n.title||"");
 const ntSeen=()=>new Set(lsJson("qb_nt_seen",[]));  // 看过的「值得知道」（本机，最多留 100 条）
+const atKey=a=>"at"+a.id;  // @我 左滑「知道了」与通知共用同一份本机已看名单
 const ntMark=(k,on)=>{const a=[...ntSeen()].filter(x=>x!==k);if(on)a.push(k);lsPut("qb_nt_seen",a.slice(-100))};
 const secHead=(title,n)=>`<h2>${title} <span class="c">${n||""}</span></h2>`;
 const moreBtn=(id,text)=>`<button class="btn line sm more-btn" id="${id}">${text}</button>`;
@@ -1337,7 +1338,9 @@ function longPress(el,fn){let t=null,x0=0,y0=0;
   el.addEventListener("touchend",e=>{if(t){clearTimeout(t);t=null}if(el._lp){el._lp=0;e.preventDefault()}});
   el.addEventListener("contextmenu",e=>{e.preventDefault()});
 }
-function bindAts(m){$$(".at,.notice").forEach(a=>{if(a._b)return;a._b=1;if(a.classList.contains("notice")){const n=m?.notices[+a.dataset.i];if(n)swipeRow(a,()=>{ntMark(ntKey(n),1);render(ST,true);toast("已知道，从首页拿掉",()=>{ntMark(ntKey(n),0);render(ST,true)})})}
+function bindAts(m){$$(".at,.notice").forEach(a=>{if(a._b)return;a._b=1;
+    const k=a.classList.contains("notice")?(n=>n&&ntKey(n))(m?.notices[+a.dataset.i]):a.dataset.id&&atKey({id:a.dataset.id});
+    if(k)swipeRow(a,()=>{ntMark(k,1);render(ST,true);toast("已知道，从首页拿掉",()=>{ntMark(k,0);render(ST,true)})});
     a.onclick=e=>{if(a._sw){a._sw=0;return}if(e.target.closest(".cp")){e.stopPropagation();copyItem("通知",m?.notices[+a.dataset.i]);return}openChat(a.dataset.chat,null,a.dataset.src,+a.dataset.id||null)}})}
 // 首页「全部加到日历」条：有截止、还没到的待办攒了几条就给一个日历文件；导出过的记住，只有来了新待办才再出现
 function calBar(){
