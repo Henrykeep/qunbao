@@ -2137,6 +2137,13 @@ def test_digest_markdown_past_overdue_uses_digest_time(monkeypatch):
     assert "已逾期" not in c.get("/api/digest.md?id=1", headers=AUTH).text
 
 
+def test_digest_markdown_skips_empty_gist(monkeypatch):
+    groups = [{"chat": "空群", "gist": ""}, {"chat": "有话群", "gist": "改到周三"}]
+    monkeypatch.setattr(app_mod, "state", lambda **k: {"digest": {"todos": [], "notices": [], "groups": groups}, "hours": 24, "is_latest": True})
+    txt = c.get("/api/digest.md", headers=AUTH).text
+    assert "有话群：改到周三" in txt and "空群" not in txt
+
+
 def test_db_wal_and_busy_timeout():
     c = app_mod.db() if 'app_mod' in globals() else None
     if c is None:
