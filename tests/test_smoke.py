@@ -6560,3 +6560,8 @@ def test_prune_stale_push_subs():
     with m.db() as c:
         eps = {r["endpoint"] for r in c.execute("SELECT endpoint FROM push_subs")}
     assert eps == {"old-ok", "new"}
+
+
+def test_search_escape_clears():
+    h = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert 'e.key==="Escape"&&$("#sq").value' in h and '$("#sclr").onclick()' in h
