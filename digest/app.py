@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.380"
+VERSION = "0.44.381"
 
 
 
@@ -2924,7 +2924,8 @@ def digest_md(hours: int | None = None, id: int | None = None):
     opens = sorted((t for t in b["todos"] if not t["done"]), key=lambda t: t.get("due_ts") or 1 << 62)  # 有截止的按时间先后排前面，与首页一致
     dones = [t for t in b["todos"] if t["done"]]
     out.append(f"## 待办（{len(opens)}）")
-    late = lambda t: bool(t.get("due_ts") and t["due_ts"] < _now())  # 已过截止的明说，转发出去对方才知道急
+    ref = _now() if st["is_latest"] or not st.get("digest_ts") else st["digest_ts"]  # 往期以那一期整理时的时刻为准，别拿今天去判昨天的待办逾期
+    late = lambda t: bool(t.get("due_ts") and t["due_ts"] < ref)  # 已过截止的明说，转发出去对方才知道急
     out += [f"- [ ] {t['title']}（{t['chat']}{'，' + t['due'] if t['due'] else ''}{'，已逾期' if late(t) else ''}）" for t in opens] or ["- 暂无"]
     def section(title, rows, label):  # 已完成/通知同一个收口：转发出去的文字最多列 8 条，其余合并一行
         if rows:
