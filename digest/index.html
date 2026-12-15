@@ -1940,6 +1940,7 @@ $("#imgbox").onclick=imgOff;
   c.addEventListener("touchmove",e=>{if(t&&Math.hypot(e.touches[0].clientX-x0,e.touches[0].clientY-y0)>10)rel()},{passive:true});
   c.addEventListener("touchcancel",rel);
   c.addEventListener("touchend",e=>{rel();if(lp){lp=0;e.preventDefault()}});
+  c.addEventListener("click",e=>{if(!e.target.closest(".bub")||e.target.closest("a,img")||lsGet("qb_lp_hint")||getSelection().toString())return;lsSet("qb_lp_hint",1);toast("小提示：长按消息可复制整条")});  // 第一次点气泡提示一次，长按复制才找得到
 })();
 $("#cmsgs").addEventListener("click",e=>{const t=e.target;if(t.tagName==="IMG"&&t.closest(".thumbs")){$("#imgbox img").src=t.src;IMGFROM=t;$("#imgbox").hidden=false}});
 function closeChatUI(prev,sy){chatSeq++;chatName=null;$("#msgs-chat").hidden=true;$("#msgs-list").hidden=false;$("#brief").hidden=true;$("#dock").classList.remove("chat");$("#tolatestmsg").hidden=true;
