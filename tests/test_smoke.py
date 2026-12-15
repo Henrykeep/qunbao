@@ -6437,6 +6437,12 @@ def test_digest_md_dated_filename():
     assert "filename*=UTF-8''" in r.headers["content-disposition"] and ".md" in r.headers["content-disposition"]
 
 
+def test_digest_md_filename_has_range():
+    from urllib.parse import quote
+    assert quote("-一周") in c.get("/api/digest.md?hours=168", headers=AUTH).headers["content-disposition"]
+    assert quote("-3天") in c.get("/api/digest.md?hours=72", headers=AUTH).headers["content-disposition"]
+
+
 def test_digest_markdown_export_caps_done():
     old = app_mod.state
     todos = [{"id": i, "title": f"事{i}", "chat": "群", "due": "", "due_ts": 0, "done": True} for i in range(11)]
