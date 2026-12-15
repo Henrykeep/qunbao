@@ -6628,3 +6628,11 @@ def test_parse_due_nianqian_is_new_year_eve():
     assert parse_due("年前交材料", now).date().isoformat() == "2027-02-05"
     assert parse_due("三年前的事", now) is None
     assert parse_due("这两天交材料", now).date().isoformat() == (now + timedelta(days=2)).date().isoformat()
+
+
+def test_parse_due_jinr():
+    import datetime
+    from todo_match import parse_due
+    now = datetime.datetime(2026, 12, 16, 3, 0)
+    assert parse_due("今儿晚上交", now) == datetime.datetime(2026, 12, 16, 23, 59)
+    assert parse_due("今儿下午3点前", now) == datetime.datetime(2026, 12, 16, 15, 0)
