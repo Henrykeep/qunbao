@@ -2146,13 +2146,11 @@ async function loadExpired(){
   const show=on=>["#exp-gl","#expbox","#exp-gd"].forEach(i=>{$(i).hidden=!on});
   try{const R=await api("/api/expired"),L=R.items;const on=L.length>0;show(on);
     $("#expbox").innerHTML=L.map((x,i)=>`<div class="row"><span class="rl">${esc(x.title)}<small>${esc(x.chat)} · ${ago(x.ts)}收起</small></span><button class="btn ghost" data-i="${i}">恢复</button></div>`).join("")+(L.length>1?`<div class="row"><span class="rl"><small>共 ${R.total} 条</small></span><button class="btn ghost" id="exp-all">全部恢复</button></div>`:"");
-    const ea=$("#exp-all");if(ea)ea.onclick=async()=>R.total>=5&&!await sure(`把 ${R.total} 条没截止的待办全放回首页？`,"全部恢复",1)?0:busy(ea,"恢复中…",async()=>{
-      try{const r=await api("/api/expired/restore",{});toast(`已放回首页 ${r.n} 条`)}catch(e){failT("没恢复完",e)}
-      loadExpired()});
-    $$("#expbox button[data-i]").forEach(b=>b.onclick=()=>busy(b,"恢复中…",async()=>{
-      try{await api("/api/todo",{key:L[+b.dataset.i].key,done:false});toast("已放回首页")}
-      catch(e){failT("没恢复上",e);return}
-      loadExpired()}))}  // 重新拉一遍：「共 N 条」「全部恢复」跟着变，不再留旧数
+    const back=(ids,done)=>api("/api/expired/restore",ids?{ids}:{}).then(r=>{  // 单条/全部同一出口，撤销条把刚放回的再收起
+      toast(done(r),()=>api("/api/expired/undo",{ids:r.ids}).then(()=>{toast("已重新收起");loadExpired()}).catch(e=>failT("没撤销上",e)));
+      return loadExpired()});
+    const ea=$("#exp-all");if(ea)ea.onclick=async()=>R.total>=5&&!await sure(`把 ${R.total} 条没截止的待办全放回首页？`,"全部恢复",1)?0:busy(ea,"恢复中…",()=>back(0,r=>`已放回首页 ${r.n} 条`).catch(e=>failT("没恢复完",e)));
+    $$("#expbox button[data-i]").forEach(b=>b.onclick=()=>busy(b,"恢复中…",()=>back([+L[+b.dataset.i].key.slice(5)],()=>"已放回首页").catch(e=>failT("没恢复上",e))))}  // 重新拉一遍：「共 N 条」「全部恢复」跟着变，不再留旧数
   catch(e){show(false)}  // 读不到就收起整块：留着旧列表会让已恢复的待办还显示在这
 }
 $("#s-profile").oninput=e=>{SET.profile=e.target.value;saveSet()};
