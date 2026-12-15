@@ -395,6 +395,7 @@ dialog.ask .btn{flex:1}
 .sub .chat-head{margin-bottom:var(--s1h)}
 .row{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);min-height:var(--sw-w);padding:var(--s3h) var(--s4);border-bottom:var(--bw) solid var(--line)}
 .row:last-child{border-bottom:0}
+.row .acts{display:flex;gap:var(--s1);flex-shrink:0}
 .row .rl{min-width:0;font-size:var(--t-md);overflow-wrap:anywhere}
 .row .rl small{display:block;font-size:var(--t-xs);color:var(--faint)}
 .row input[type=text],.row input[type=url]{flex:1;min-width:0;min-height:var(--hit);text-align:right;border:0;background:none;outline:none;color:var(--sub)}
@@ -723,7 +724,7 @@ details.howto[open] summary svg{transform:rotate(180deg)}
       <div class="row"><span class="rl">消息保留天数<small>超过的原文每天凌晨清理</small></span><select id="s-keep"><option value="7">7 天</option><option value="30">30 天</option><option value="90">90 天</option><option value="365">365 天</option></select></div>
       <div class="row"><span class="rl">导出备份<small>消息、总结、设置打包成 JSON</small></span><a class="btn" href="/api/export" download>导出</a></div>
       <div class="row"><span class="rl">数据库快照<small>原样 sqlite 文件；服务器上用 restore.py 还原（见 README）</small></span><a class="btn" href="/api/backup.db" download>下载</a></div>
-      <div class="row"><span class="rl">导出群报文字<small>首页正看着的那份（今天/3 天/一周/往期），Markdown 格式</small></span><a class="btn" id="mdexp" href="/api/digest.md" download>导出</a></div>
+      <div class="row"><span class="rl">导出群报文字<small>首页正看着的那份（今天/3 天/一周/往期），Markdown 格式；转发到微信直接复制</small></span><span class="acts"><button class="btn ghost" id="mdcp">复制</button><a class="btn" id="mdexp" href="/api/digest.md" download>导出</a></span></div>
     </div>
   </div>
   <div class="sub" id="sub-acct" hidden>
@@ -1473,7 +1474,9 @@ const pollRev=solo(async()=>{
   pollRev().finally(()=>setTimeout(loop,ms(document.hidden?30:working?2.5:8)))})();
 setInterval(()=>{if(document.hidden)return;tickLeft();if(curView==="home")updLabel();pollChat()},20000);  // 唯一的前台定时刷新：倒计时文字 + 首页状态行 + 群聊新消息
 
-$("#mdexp").addEventListener("click",e=>{e.currentTarget.href="/api/digest.md?"+(viewId?"id="+viewId:"hours="+hours)});  // 导出的就是首页正看着的那份
+const mdUrl=()=>"/api/digest.md?"+(viewId?"id="+viewId:"hours="+hours);  // 导出/复制的都是首页正看着的那份
+$("#mdexp").addEventListener("click",e=>{e.currentTarget.href=mdUrl()});
+$("#mdcp").onclick=async()=>{try{const r=await fetch(mdUrl(),{signal:tmo(40000)});if(r.status===401){toLogin();return}if(!r.ok||!await copyText(await r.text()))throw 0;toast("已复制，可直接粘贴到微信/QQ")}catch(e){toast("复制失败，请改用「导出」")}};
 /* 往期 */
 let stepping=false,DLIST=[];
 const digestList=async()=>DLIST=await api("/api/digests");  // 往期列表唯一取法，顺手留一份给顶部条判断到头了没有
