@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.388"
+VERSION = "0.44.389"
 
 
 
@@ -2940,8 +2940,15 @@ def digest_md(hours: int | None = None, id: int | None = None, view: int = 0):
     section("通知", [f"- {n['title']}{tag(n.get('chat'))}" for n in b["notices"]], "通知")
     section("各群要点", [f"- {g['chat'] + '：' if g.get('chat') else ''}{g['gist']}" for g in b["groups"] if g.get("gist")], "群要点")  # 没写出要点的群不留空行
     out += ["", f"—— 群报导出于 {_nowdt().strftime('%m-%d %H:%M')}（之后的变化不在内）"]  # 转发出去的文字是快照，注明时间
-    if view:  # 复制失败（无 HTTPS 时 iOS 异步里不让写剪贴板）：直接在浏览器里显示纯文本，长按全选即可复制
-        return PlainTextResponse("\n".join(out) + "\n", media_type="text/plain; charset=utf-8")
+    if view:  # 复制/直接看（微信、QQ 不渲染 Markdown）：去掉 # > - [ ] 标记，换成 ☐ ✅ •，粘贴出去就是干净的文字
+        mark = (("# ", ""), ("## ", "【"), ("> ", "▎"), ("- [ ] ", "☐ "), ("- [x] ", "✅ "), ("- ", "• "))
+        def plain(ln):
+            for a, z in mark:
+                if ln.startswith(a):
+                    ln = z + ln[len(a):]
+                    return ln + "】" if a == "## " else ln
+            return ln
+        return PlainTextResponse("\n".join(plain(ln) for ln in out) + "\n", media_type="text/plain; charset=utf-8")
     return PlainTextResponse("\n".join(out) + "\n", media_type="text/markdown; charset=utf-8",
                              headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote('群报-' + day + {72: '-3天', 168: '-一周'}.get(st['hours'], '') + '.md')}"})  # 按日期命名，多次导出不互相覆盖
 
