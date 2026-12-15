@@ -6478,3 +6478,8 @@ def test_digest_markdown_group_gist_without_chat_name(monkeypatch):
     monkeypatch.setattr(app_mod, "state", lambda **k: {"digest": {"todos": [], "notices": [], "groups": groups}, "hours": 24, "is_latest": True})
     txt = c.get("/api/digest.md", headers=AUTH).text
     assert "- 没群名的要点" in txt and "- 甲：有群名" in txt and "- ：" not in txt
+
+
+def test_export_copy_button_present():
+    html = open(os.path.join(os.path.dirname(__file__), "..", "digest", "index.html"), encoding="utf-8").read()
+    assert 'id="mdcp"' in html and "mdUrl()" in html
