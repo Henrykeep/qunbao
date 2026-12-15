@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.414"
+VERSION = "0.44.415"
 
 
 
@@ -2781,6 +2781,8 @@ def prune_db(now=None):
         for table, col, days, cond in RETENTION:
             c.execute(f"DELETE FROM {table} WHERE {col}<?" + (f" AND {cond}" if cond else ""), (now - days * 86400,))
         c.execute("DELETE FROM msgs WHERE ts<?", (now - keep * 86400,))
+        # 群状态（水位+要点）：群已没有任何保留期内的消息、也这么久没整理过（退群/改名的旧群）就清掉；msgs.id 只增不减，群再活跃会从新消息重新开始，不会重复整理
+        c.execute("DELETE FROM chat_state WHERE updated_ts<? AND NOT EXISTS (SELECT 1 FROM msgs m WHERE m.source=chat_state.source AND m.chat=chat_state.chat)", (now - keep * 86400,))
     with contextlib.suppress(Exception):
         c = db(); c.execute("PRAGMA optimize"); c.execute("PRAGMA wal_checkpoint(TRUNCATE)"); c.close()
     probs = []
