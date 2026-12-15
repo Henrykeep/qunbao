@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.378"
+VERSION = "0.44.379"
 
 
 
@@ -2926,12 +2926,11 @@ def digest_md(hours: int | None = None, id: int | None = None):
     out.append(f"## 待办（{len(opens)}）")
     late = lambda t: bool(t.get("due_ts") and t["due_ts"] < _now())  # 已过截止的明说，转发出去对方才知道急
     out += [f"- [ ] {t['title']}（{t['chat']}{'，' + t['due'] if t['due'] else ''}{'，已逾期' if late(t) else ''}）" for t in opens] or ["- 暂无"]
-    if dones:
-        out += ["", f"## 已完成（{len(dones)}）"] + [f"- [x] {t['title']}（{t['chat']}）" for t in dones[:8]]  # 转发出去的文字不被已办事项淹没：最多列 8 条
-        if len(dones) > 8:
-            out.append(f"- …另有 {len(dones) - 8} 条已完成")
-    if b["notices"]:
-        out += ["", "## 通知"] + [f"- {n['title']}（{n['chat']}）" for n in b["notices"]]
+    def section(title, rows, label):  # 已完成/通知同一个收口：转发出去的文字最多列 8 条，其余合并一行
+        if rows:
+            out.extend(["", f"## {title}"] + rows[:8] + ([f"- …另有 {len(rows) - 8} 条{label}"] if len(rows) > 8 else []))
+    section(f"已完成（{len(dones)}）", [f"- [x] {t['title']}（{t['chat']}）" for t in dones], "已完成")
+    section("通知", [f"- {n['title']}（{n['chat']}）" for n in b["notices"]], "通知")
     if b["groups"]:
         out += ["", "## 各群要点"] + [f"- {g['chat']}：{g['gist']}" for g in b["groups"]]
     out += ["", f"—— 群报导出于 {_nowdt().strftime('%m-%d %H:%M')}（之后的变化不在内）"]  # 转发出去的文字是快照，注明时间
