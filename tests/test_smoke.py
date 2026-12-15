@@ -6614,3 +6614,4 @@ def test_no_fake_italic_cjk():
 
 def test_cjk_autospace():
     assert "text-autospace:normal" in open("digest/index.html", encoding="utf-8").read()
+    assert "line-break:strict" in open("digest/index.html", encoding="utf-8").read()
