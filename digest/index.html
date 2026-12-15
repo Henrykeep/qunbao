@@ -1754,7 +1754,8 @@ function renderRecent(){const el=$("#srecent"),cur=$("#sq").value.trim(),on=!cur
     if(b.dataset.clr){const old=rsList();lsSet(RS_KEY,"[]");renderRecent();toast("已清除搜索记录",()=>{lsPut(RS_KEY,old);renderRecent()});return}
     const i=$("#sq"),w=b.dataset.s;i.value=w?(b.dataset.comp?i.value.trim().replace(/\S+$/,w):!i.value.trim()?w:i.value.trim()+" "+w):b.dataset.q;$("#sbox").classList.add("has");renderRecent();if(w&&/[:：]$/.test(w)){i.focus();return}search(i.value)})}
 $("#sq").addEventListener("input",e=>{$("#sbox").classList.toggle("has",!!e.target.value);renderRecent();search(e.target.value.trim())});
-$("#sq").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){const q=e.target.value.trim();rsPend=q;if($("#clist .sres"))rsSave(q)}});
+$("#sq").addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#sq").value){e.preventDefault();$("#sclr").onclick();return}  // 电脑/iPad 键盘：Esc 清空搜索，和右侧 × 同一个动作
+  if(e.key==="Enter"&&!e.isComposing){const q=e.target.value.trim();rsPend=q;if($("#clist .sres"))rsSave(q)}});
 $("#sclr").onclick=()=>{$("#sq").value="";$("#sbox").classList.remove("has");renderRecent();search("");$("#sq").focus()};
 renderRecent();
 
