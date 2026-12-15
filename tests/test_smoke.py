@@ -6428,3 +6428,14 @@ def test_digest_md_dated_filename():
     r = c.get("/api/digest.md", headers=AUTH)
     assert r.status_code == 200
     assert "filename*=UTF-8''" in r.headers["content-disposition"] and ".md" in r.headers["content-disposition"]
+
+
+def test_digest_markdown_export_caps_done():
+    old = app_mod.state
+    todos = [{"id": i, "title": f"事{i}", "chat": "群", "due": "", "due_ts": 0, "done": True} for i in range(11)]
+    app_mod.state = lambda **k: {"digest": {"todos": todos, "notices": [], "groups": []}, "digest_ts": 0, "is_latest": True, "hours": 24}
+    try:
+        t = c.get("/api/digest.md", headers=AUTH).text
+    finally:
+        app_mod.state = old
+    assert "## 已完成（11）" in t and "事7" in t and "事8" not in t and "另有 3 条已完成" in t
