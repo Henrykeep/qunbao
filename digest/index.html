@@ -1173,9 +1173,10 @@ function atSection({ats}){
   if(!ats.length)return"";
   return `<section data-sec="at">${secHead("@ 我的",ats.length)}<div id="ats">${ats.slice(0,4).map(atRow).join("")}</div>${ats.length>4?moreBtn("moreat",`展开另外 ${ats.length-4} 条`):""}</section>`;
 }
+const copyT=async(t,ok="已复制，可粘贴到微信/QQ")=>toast(await copyText(t)?ok:"复制失败，请长按选中文字");  // 复制 + 统一提示：成功/失败文案只此一处
 async function copyItem(tag,T={}){  // 待办/通知复制成能直接发到班群/室友群的纯文字（微信不渲染 Markdown）
   const t=[`【${tag}】`+T.title,T.due&&"截止："+T.due,T.detail&&!dupText(T.title,T.detail)&&T.detail,T.chat&&"来自："+T.chat].filter(Boolean).join("\n");
-  toast(await copyText(t)?"已复制，可粘贴到微信/QQ":"复制失败，请长按选中文字")}
+  copyT(t)}
 function noticeSection({notices}){
   if(!notices.length)return"";
   return `<section data-sec="notice">${secHead("值得知道",notices.length)}`+notices.map((n,i)=>`<div class="notice lrow" data-i="${i}" role="button" tabindex="0" data-chat="${esc(n.chat)}" data-src="${esc(n.source||"")}" data-id="${esc(String(n.msg_ids||"").split(" ")[0])}"><div class="lb">
@@ -1540,7 +1541,7 @@ async function copyText(t){ // 无 HTTPS 时 navigator.clipboard 不存在，回
   try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);return true}}catch(e){}
   const x=document.createElement("textarea");x.value=t;x.setAttribute("readonly","");x.className="sr-copy";document.body.appendChild(x);x.select();
   let ok=false;try{ok=document.execCommand("copy")}catch(e){}x.remove();return ok}
-function bindQa(el,a,cites){bindCites(el,cites);el.querySelector(".cp")&&(el.querySelector(".cp").onclick=async()=>toast(await copyText(a.replace(/\[\d+\]/g,""))?"已复制":"复制失败，请长按选中文字"))}
+function bindQa(el,a,cites){bindCites(el,cites);el.querySelector(".cp")&&(el.querySelector(".cp").onclick=()=>copyT(a.replace(/\[\d+\]/g,""),"已复制"))}
 function renderHist(){$("#ti").innerHTML="";for(const x of histLoad()){const d=document.createElement("div");d.innerHTML=qaHtml(x.q,x.a,x.c);$("#ti").appendChild(d);bindQa(d,x.a,x.c)}}
 function openAsk(scope){
   const sh=$("#askSheet"),same=sh.classList.contains("on")&&ASKSCOPE.chat===scope.chat&&ASKSCOPE.source===scope.source;
