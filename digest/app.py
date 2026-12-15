@@ -14,7 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
 HERE = os.path.dirname(__file__)
-VERSION = "0.44.415"
+VERSION = "0.44.416"
 
 
 
@@ -2508,6 +2508,7 @@ RETENTION = [
     ("todo_done", "ts", 90, ""),                 # 勾掉记录
     ("snooze", "until", 30, ""),                 # 早已触发的稍后提醒
     ("chat_brief", "ts", 30, ""),                # 群聊速览缓存（整段摘要，改名/退群/不再点开的群会一直留着）；过期重算即可
+    ("push_subs", "ts", 180, "ok_ts=0"),         # 订阅了半年从没推成功过的设备（换机/清缓存后残留，发了也到不了）
     ("qq_names", "ts", 400, ""),                 # QQ 号→名字缓存（@ 还原人名用）
     ("items", "updated_ts", 90, "status!='open' AND pinned=0"),  # 已完成/过期的旧事项
 ]
