@@ -467,6 +467,7 @@ details.howto[open] summary svg{transform:rotate(180deg)}
 .grow select.focus{color:var(--amber)} .grow select.off{color:var(--faint)}
 .gmodes{display:flex;gap:var(--s1h);overflow-x:auto;margin:var(--s2) 0;scrollbar-width:none}
 .gmodes::-webkit-scrollbar{display:none}
+.srcs,.gmodes,.suggest{overscroll-behavior-x:contain}  /* 横向滑动条滑到头不再触发 iOS 边缘返回手势/带动整页 */
 .gmodes .btn{background:var(--chip);color:var(--sub)}
 .gmodes .btn.on{background:var(--ink);color:var(--bg)}
 .batch{position:sticky;bottom:calc(var(--dockh) + var(--s2));z-index:3;display:flex;flex-wrap:wrap;gap:var(--s1h);align-items:center;margin-top:var(--s3);padding:var(--s2h) var(--s3);border-radius:var(--r-lg);background:var(--ink);color:var(--bg);font-size:var(--t-sm)}
