@@ -1680,7 +1680,8 @@ function swipeRow(b,fn){let x0=null,y0=0,dx=0;
   b.addEventListener("touchstart",e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0},{passive:true});
   b.addEventListener("touchmove",e=>{if(x0==null)return;dx=e.touches[0].clientX-x0;if(Math.abs(e.touches[0].clientY-y0)>Math.abs(dx)){x0=null;sv(b,"--dx");return}
     if(dx<0)sv(b,"--dx",Math.max(dx,-90))},{passive:true});
-  b.addEventListener("touchend",()=>{sv(b,"--dx");if(x0!=null&&dx<-60){b._sw=1;tick();fn()}x0=null});
+  b.addEventListener("touchend",()=>{sv(b,"--dx");if(x0!=null&&dx<-60){b._sw=1;setTimeout(()=>b._sw=0,ms(.4));tick();fn()}x0=null});  // _sw 只吞紧随其后的那一下点击，不留到下次
+  b.addEventListener("touchcancel",()=>{sv(b,"--dx");x0=null});
 }
 const emptyBox=(title,sub="",btn="")=>`<div class="empty"><div class="big">${title}</div>${sub?`<div>${sub}</div>`:""}${btn}</div>`;
 /* 加载失败统一出口：说明原因 + 一个「重试」按钮（各页不再各自显示一行光秃秃的报错） */
