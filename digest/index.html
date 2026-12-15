@@ -251,6 +251,7 @@ mark.cur{background:var(--amber);color:var(--on)}
 .todos.fold .todo.done{display:none}
 .todo.done{background:transparent;box-shadow:none;opacity:.55}
 .todo:not(.done)::after{content:"松手完成";position:absolute;right:var(--s4);top:50%;translate:calc(1px*var(--dx,0)*-1) -50%;padding:var(--s1) var(--s3);border-radius:var(--r-pill);background:var(--accent);color:var(--on);font-size:var(--t-sm);opacity:calc(var(--dx,0)/-60);pointer-events:none}  /* 左滑时跟手露出的完成提示，过 60px 全亮 */
+.todo:not(.done).swr::after{content:"松手稍后提醒";right:auto;left:var(--s4);translate:calc(1px*var(--dx,0)*-1) -50%;background:var(--chip);color:var(--ink);opacity:calc(var(--dx,0)/60)}  /* 右滑：同位置换成「稍后提醒」，向右露出 */
 .todo.done::before,.todo.done .more{opacity:0}
 .todo.done .check i{background:var(--ink);border-color:var(--ink)}
 .todo.done .check svg{stroke-dashoffset:0}
@@ -1236,7 +1237,7 @@ function bindTodo(el,m){
       forceQuiet()}).catch(e=>{el.classList.toggle("done",!on);T.done=!on;chk.setAttribute("aria-pressed",!on);tick();updateProg();sortTodos(true);fail(e)});
     if(on&&!el._q){const tip=!el._sw&&!lsGet("qb_sw_hint");if(tip)lsSet("qb_sw_hint",1);toast(tip?"已完成（小提示：待办左滑也能完成）":"已完成",()=>chk.onclick())}el._q=0;
   };
-  swipeRow(el,()=>{if(!el.classList.contains("done"))chk.onclick()});  // 单手：左滑待办 = 完成（有「已完成」撤销）
+  swipeRow(el,()=>{if(!el.classList.contains("done"))chk.onclick()},()=>{if(!el.classList.contains("done")&&!el.querySelector(".snzmenu")){el.classList.add("open");el.querySelector(".snz")?.click()}});  // 单手：左滑待办 = 完成（有「已完成」撤销）
   el.querySelector(".tbody").addEventListener("click",e=>{if(e.target.closest(".acts2,.snzmenu"))return;if(el._sw){el._sw=0;return}
     const on=!el.classList.contains("open");el.classList.toggle("open",on);
     if(on)navPush({t:"todo",el,close:()=>el.classList.remove("open")});else{const l=NAV.find(x=>x.el===el);if(l)navClose(l)}});
@@ -1676,13 +1677,14 @@ function renderChats(){
   $("#allrd")?.addEventListener("click",()=>{tick();const was=unreadBase();lsSet("qb_read_base",Math.max(was,...CHATS.map(c=>c.last_id||0)));renderChats();toast(`${nn} 个群已标为已读`,()=>{lsSet("qb_read_base",was);renderChats()})});  // 只清小点，@我 标记不动
   $$(".crow").forEach(b=>{b.onclick=()=>{if(b._sw){b._sw=0;return}tick();openChat(b.dataset.chat,null,b.dataset.src)};swipeRow(b,()=>modeSheet(b.dataset.src,b.dataset.chat));longPress(b,()=>modeSheet(b.dataset.src,b.dataset.chat))});
 }
-/* 左滑一行 → fn（原文群列表：怎么盯；首页待办：完成）；跟手位移走 --dx，过 60px 触发 */
-function swipeRow(b,fn){let x0=null,y0=0,dx=0;
+/* 左滑一行 → fn（原文群列表：怎么盯；首页待办：完成；右滑待办：稍后提醒）；跟手位移走 --dx，过 60px 触发 */
+function swipeRow(b,fn,fnR){let x0=null,y0=0,dx=0;  // fnR（可选）：右滑
+  const end=()=>{sv(b,"--dx");b.classList.remove("swr");x0=null};
   b.addEventListener("touchstart",e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0},{passive:true});
-  b.addEventListener("touchmove",e=>{if(x0==null)return;dx=e.touches[0].clientX-x0;if(Math.abs(e.touches[0].clientY-y0)>Math.abs(dx)){x0=null;sv(b,"--dx");return}
-    if(dx<0)sv(b,"--dx",Math.max(dx,-90))},{passive:true});
-  b.addEventListener("touchend",()=>{sv(b,"--dx");if(x0!=null&&dx<-60){b._sw=1;setTimeout(()=>b._sw=0,ms(.4));tick();fn()}x0=null});  // _sw 只吞紧随其后的那一下点击，不留到下次
-  b.addEventListener("touchcancel",()=>{sv(b,"--dx");x0=null});
+  b.addEventListener("touchmove",e=>{if(x0==null)return;dx=e.touches[0].clientX-x0;if(Math.abs(e.touches[0].clientY-y0)>Math.abs(dx)){end();return}
+    if(dx<0||fnR){b.classList.toggle("swr",dx>0);sv(b,"--dx",Math.min(Math.max(dx,-90),fnR?90:0))}},{passive:true});
+  b.addEventListener("touchend",()=>{const was=x0!=null,d=dx;end();if(was&&(d<-60||fnR&&d>60)){b._sw=1;setTimeout(()=>b._sw=0,ms(.4));tick();(d<0?fn:fnR)()}});  // _sw 只吞紧随其后的那一下点击，不留到下次
+  b.addEventListener("touchcancel",end);
 }
 const emptyBox=(title,sub="",btn="")=>`<div class="empty"><div class="big">${title}</div>${sub?`<div>${sub}</div>`:""}${btn}</div>`;
 /* 加载失败统一出口：说明原因 + 一个「重试」按钮（各页不再各自显示一行光秃秃的报错） */
